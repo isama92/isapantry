@@ -7,6 +7,8 @@ const FIELD_LABELS = {
   first_name: 'common.firstName',
   last_name: 'common.lastName',
   new_password: 'profile.newPassword',
+  name: 'households.name',
+  timezone: 'households.timezone',
 } as const
 
 type Issue = { type?: string; loc?: unknown[]; msg?: string; ctx?: Record<string, unknown> }
@@ -17,6 +19,7 @@ function messageFor({ type, msg, ctx }: Issue): string | undefined {
   if (type === 'string_too_long')
     return i18n.t('errors.tooLong', { count: Number(ctx?.max_length) })
   if (msg?.startsWith('value is not a valid email address')) return i18n.t('errors.invalidEmail')
+  if (msg === 'Value error, unknown timezone') return i18n.t('errors.unknownTimezone')
   return msg
 }
 

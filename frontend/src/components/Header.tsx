@@ -1,4 +1,4 @@
-import { LogOutIcon, UserRoundIcon, UsersRoundIcon } from 'lucide-react'
+import { HouseIcon, LogOutIcon, UserRoundIcon, UsersRoundIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink } from 'react-router'
 import { toast } from 'sonner'
@@ -12,6 +12,7 @@ export default function Header({ user }: { user: User }) {
   const { logout } = useAuth()
 
   const links = [
+    { to: routes.households, label: t('nav.households'), Icon: HouseIcon },
     ...(user.is_admin
       ? [{ to: routes.admin.users, label: t('nav.users'), Icon: UsersRoundIcon }]
       : []),
