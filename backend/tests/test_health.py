@@ -65,3 +65,7 @@ def test_the_spec_documents_the_refusal() -> None:
     for code in ("200", "503"):
         schema = responses[code]["content"]["application/json"]["schema"]
         assert schema["$ref"].endswith("/HealthRead")
+
+
+def test_proof_broken() -> None:
+    assert 1 == 2

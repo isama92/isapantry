@@ -36,3 +36,7 @@ test('says that it is checking until the answer arrives', () => {
 
   expect(screen.getByRole('status')).toHaveTextContent('Checking the backend...')
 })
+
+test('proof broken', () => {
+  expect(1).toBe(2)
+})
