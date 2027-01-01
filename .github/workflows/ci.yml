@@ -16,11 +16,6 @@ concurrency:
   group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
-defaults:
-  run:
-    # Naming bash also turns on pipefail, which the default shell does not.
-    shell: bash
-
 # Branch protection finds a required check by its job name. Renaming a job here blocks every
 # pull request until the setting on GitHub is changed too.
 jobs:

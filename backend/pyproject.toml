@@ -60,4 +60,6 @@ concurrency = ["greenlet", "thread"]
 
 [tool.coverage.report]
 fail_under = 95
+# Without this, 94.5% is rounded up to 95% and passes.
+precision = 2
 show_missing = true
