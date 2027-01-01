@@ -1,2 +1,261 @@
 # isapantry
-Pantry and groceries helper
+
+Self-hosted pantry and grocery tracker for a household. It answers three questions: what is in
+the house, how much of it, and when it expires.
+
+It is built for a phone first, because that is what you are holding in front of the fridge.
+It can track everything you buy, but it never forces you to. Most groceries are expected to
+come from an online order at Albert Heijn (ah.nl), with the rest added by hand, such as meat
+from a farmers market.
+
+**Status: nothing is built yet.** This repository holds the plan and the licence. Setup
+instructions will arrive with the code they describe.
+
+## Stack
+
+isapantry uses the same stack and conventions as its sibling application isachore, and reuses
+its authentication, single sign-on, households, scheduler and UI where they fit.
+
+| Layer    | Tech                                                    |
+| -------- | ------------------------------------------------------- |
+| Backend  | FastAPI, async SQLAlchemy, Alembic, Python              |
+| Frontend | React, TypeScript, Vite, Tailwind CSS, shadcn/ui        |
+| Database | PostgreSQL                                              |
+| Infra    | Docker for development and production, images on GHCR    |
+
+## Licence
+
+GPLv3, see [LICENSE](LICENSE).
+
+## How it will work
+
+- **A product is not a batch.** A product is the thing you buy: name, barcodes, AH product ID,
+  pack size, minimum stock. A batch is what is in the house: quantity, expiry date, location.
+  Using a product takes from the batch that expires first.
+- **Stock is counted in packs.** A pack can be partly used, so two full packs and a half are stored
+  as 2.5 and shown as two packs and one at 50%. Every amount is an exact decimal stored with its
+  unit, and the percentage exists only on the screen. The list of units starts with just "pack".
+  Others, such as grams and millilitres, can be added later.
+- **Only what you want to fill in.** A product needs a name. Everything else is optional.
+- **Imports are reviewed.** Nothing from an order or receipt enters the pantry until somebody
+  confirms it.
+- **The app never places an order.** It offers a link per product. Filling the cart and checking out
+  are always done by a person, at Albert Heijn.
+- **Albert Heijn works through links.** The server never contacts Albert Heijn, and the app has no
+  login, token or session for it. People open links in their own browser and bring their orders in
+  themselves. Without Albert Heijn, the pantry works fully by hand.
+
+## Open questions
+
+Nobody has verified these yet. They are answered by hand, by a person trying a link or looking at
+a real email or receipt, and no real order data goes into this repository.
+
+| Question | Waiting for the answer |
+| -------- | ---------------------- |
+| Is there any form of cart link that works? | Nothing. 4.3 works without it |
+| Is there an order email that reflects what was delivered, including replacements? | 5.1 Order email |
+| In what format is a store receipt available: PDF, image or text? | 5.2 Store receipt |
+
+Albert Heijn has a link form that should add products to the cart,
+`https://www.ah.nl/mijnlijst/add-multiple?p=wi<ID>:<quantity>`. It was tried twice, each time with
+one product, and neither test added the product. The second test used a product with a current page
+on ah.nl. In the first test Albert Heijn even said that the product was added, so its message is not
+proof.
+
+## Roadmap
+
+The parts are in build order. Part 1 is done directly on `main`. From part 2 on, every item is
+one feature in one pull request, and it ships with its tests.
+
+"Depends on" lists what must be merged first. Each part ends with what can run in parallel.
+Items that can run in parallel may still both add a database migration, and
+[CLAUDE.md](CLAUDE.md) has the rule for that.
+
+### Part 1: Initial setup
+
+**Goal:** an empty application that runs, is tested, and lets a household log in.
+
+- [ ] **1.1 Skeleton and development stack.** Backend, frontend and Compose stack laid out as in
+  isachore, with the port and slot rule from [CLAUDE.md](CLAUDE.md).
+  - Depends on: nothing.
+  - Done when: the stack starts from a fresh clone, and two worktrees and isachore can all run
+    at the same time.
+- [ ] **1.2 Quality checks.** Formatting, linting, both test suites, the pre-commit hook and CI,
+  including a build of an empty database from the migrations and a check for a single
+  migration head.
+  - Depends on: 1.1.
+  - Done when: CI runs on a pull request and fails on a broken test, a broken migration or a
+    second head.
+- [ ] **1.3 Accounts and households.** Login, sessions, single sign-on, user administration, and
+  households with members, roles, invitations and a timezone, taken over from isachore.
+  - Depends on: 1.2.
+  - Done when: an admin can create a user, that user can create a household and invite somebody,
+    and the isachore tests for these areas pass here.
+- [ ] **1.4 Phone-first app shell.** Navigation, theme, translations and installation to the home
+  screen, designed for one hand on a small screen and then widened for a desktop. The languages are
+  English and Italian, as in isachore.
+  - Depends on: 1.3.
+  - Done when: every existing page works at phone width without sideways scrolling, every text
+    exists in both languages, and the app can be installed on a phone.
+- [ ] **1.5 Images and production files.** Published images on GHCR and the production Compose
+  files.
+  - Depends on: 1.2.
+  - Done when: a merge to `main` publishes images, and a server can run them without a clone of
+    this repository.
+- [ ] **1.6 Contributor documentation.** Code guidelines, architecture notes, setup instructions
+  and the commands in CLAUDE.md.
+  - Depends on: 1.1 to 1.5.
+  - Done when: somebody new can go from a clone to a running stack using only the documentation.
+- [ ] **1.7 Branch protection.** The maintainer turns on "Require branches to be up to date before
+  merging" for `main` in the GitHub repository settings, with the CI checks as required checks.
+  - Depends on: 1.2, 1.6. It is the last step, because direct work on `main` ends here.
+  - Done when: GitHub refuses to merge a branch that is behind `main`, and a pull request that only
+    changes documentation can still be merged.
+
+**In parallel:** nothing. This part is done in order on one branch.
+
+### Part 2: The pantry by hand
+
+**Goal:** a household can track its food from a phone, with no integration at all.
+
+- [ ] **2.1 Products.** Create, edit, search and archive products, with name, pack size,
+  minimum stock and usual shelf life. This item also adds the units table, with "pack" as its only
+  row. Pack size is stored as an amount and a unit label, such as 500 and "g", so that it can be
+  used for conversions later. The label comes from a fixed list: g, kg, ml, l and pieces. Minimum
+  stock is an amount in the same unit as the stock.
+  - Depends on: part 1.
+  - Done when: a product can be saved with only a name, a minimum stock of half a pack is possible,
+    and one household never sees the products of another.
+- [ ] **2.2 Locations.** A list of places per household, such as fridge, freezer and cupboard.
+  - Depends on: part 1.
+  - Done when: locations can be added, renamed and removed.
+- [ ] **2.3 Batches.** Add stock of a product with a quantity in packs, and optionally an expiry
+  date and a location. The quantity is an exact decimal, never a float, stored with its unit.
+  - Depends on: 2.1, 2.2.
+  - Done when: a batch of 2.5 packs is stored as exactly 2.5 and shown as two packs and one at 50%,
+    one product can hold several batches with different expiry dates, a batch can be edited or
+    moved, and removing a location does not lose the batches in it.
+- [ ] **2.4 Use and correct stock.** Take whole packs or part of a pack from the batch that expires
+  first, throw something away, or correct a wrong count. Every change is recorded and the last one
+  can be undone.
+  - Depends on: 2.3.
+  - Done when: half a pack can be used and leaves exactly the other half, using more than one batch
+    holds continues into the next one, batches without an expiry date are used last, and two people
+    using the same product at once cannot take stock that is not there.
+- [ ] **2.5 Pantry overview.** The main screen, with everything in the house, totals per product,
+  search, and a filter by location.
+  - Depends on: 2.3.
+  - Done when: a person can find out whether something is in the house, and where, from the
+    first screen.
+- [ ] **2.6 Expiring soon.** A view of what has expired or is about to, by the household's own
+  calendar day.
+  - Depends on: 2.3.
+  - Done when: a batch moves through the view on the right day in the household's timezone.
+- [ ] **2.7 Shopping list.** Products below their minimum stock, plus anything added by hand.
+  - Depends on: 2.3.
+  - Done when: a product appears when it drops below its minimum, products without a minimum
+    never appear by themselves, and items can be ticked off.
+- [ ] **2.8 Quick add.** Buttons for things bought without a barcode or an order, such as meat
+  from the market.
+  - Depends on: 2.3.
+  - Done when: a household can choose its own buttons, and a regular market item is added
+    without typing its name.
+
+**In parallel:** 2.1 and 2.2 together. Then 2.3 alone. Then 2.4 to 2.8 together.
+
+### Part 3: Scanning and alerts
+
+**Goal:** daily use takes less effort than remembering it yourself.
+
+- [ ] **3.1 Barcodes.** Several barcodes per product, added by hand, and a lookup by barcode.
+  - Depends on: 2.1.
+  - Done when: a barcode points to at most one product within a household.
+- [ ] **3.2 Scan screen with a hardware scanner.** A USB or Bluetooth scanner that types like a
+  keyboard, with an Add mode and a Use mode. An unknown barcode asks once which product it
+  belongs to.
+  - Depends on: 2.4, 3.1.
+  - Done when: a series of items can be scanned without touching the screen, the active mode is
+    always obvious, and a linked barcode is never asked about again.
+- [ ] **3.3 Scanning with the phone camera.** The same screen, using the camera.
+  - Depends on: 3.2.
+  - Done when: it works in the browsers on both Android and iOS, and refusing camera access
+    leaves the rest of the screen usable.
+- [ ] **3.4 Expiry alerts.** A scheduled notification through ntfy for items that expire soon.
+  - Depends on: 2.6.
+  - Done when: a household can set it up and test it from the app, a batch is not announced
+    twice for the same reason, and a failing ntfy server affects nothing else.
+
+**In parallel:** 3.4 with everything else in this part. 3.1, 3.2 and 3.3 go in that order.
+
+### Part 4: Albert Heijn by link
+
+**Goal:** open the right product at Albert Heijn straight from the pantry or the shopping list.
+
+- [ ] **4.1 AH link on products.** Link a product to Albert Heijn by pasting its link or ID. The ID
+  is what gets stored, and the product gets an "Open at AH" button.
+  - Depends on: 2.1.
+  - Done when: a link and a plain ID give the same result, and the ID is read from the pasted text
+    without contacting Albert Heijn.
+- [ ] **4.2 Broken links.** The app cannot check links itself, so this is manual. After opening a
+  link, a person reports it with a single tap as "not available now" or "gone". A "needs attention"
+  view lists the reported products.
+  - Depends on: 4.1.
+  - Done when: a product stays in the view until it gets a new link or somebody clears it, and the
+    view says that it only knows what people have reported.
+- [ ] **4.3 Shop from the list.** Work through the shopping list with the link per product. Open each
+  product at Albert Heijn, add it to the cart there by hand, and tick it off here. One link for the
+  whole cart is not offered, and only comes back if a working form is found.
+  - Depends on: 2.7, 4.1.
+  - Done when: the whole list can be worked through on a phone without losing your place, products
+    without an AH ID are listed separately, and part of a pack is rounded up to a whole one.
+    Opening a link ticks nothing off, only a person does.
+
+**In parallel:** 4.1 first, then 4.2 and 4.3 together. The part can run alongside part 3, and
+alongside part 2 once the items it depends on are merged.
+
+### Part 5: Importing purchases
+
+**Goal:** an order or a receipt ends up in the pantry without typing every product.
+
+- [ ] **5.1 Import from an order email.** A person pastes or uploads the email. It lists products
+  without links or IDs, so lines are matched by name. In the review screen, known products are ready
+  to confirm and unknown ones offer "create". Expiry dates are entered here too, with a suggestion
+  based on the product's usual shelf life.
+  - Depends on: 2.3, and the answer about the order email.
+  - Done when: a confirmed name is remembered for next time. Every line can be changed or left out,
+    because the delivery may differ from the email. Each line is imported only once, even if two
+    people confirm at the same time. Importing the same email twice is noticed, and a half-finished
+    review can be continued later. Only the product lines and what is needed to recognise the
+    import are kept. The email itself is never stored, logged or shown as HTML, and its remote
+    images are never loaded.
+- [ ] **5.2 Import from a store receipt.** The same review screen, the same matching by name and the
+  same privacy rules, for receipts from a physical store.
+  - Depends on: 5.1, and the answer about the receipt format.
+  - Done when: a receipt in the chosen format goes through the same review, and a name confirmed
+    from an email is also recognised on a receipt when it is written the same way.
+
+**In parallel:** 5.2 follows 5.1. The part does not need parts 3 or 4 and can run alongside both.
+
+### Part 6: Later and optional
+
+**Goal:** extras that the rest of the application never relies on.
+
+- [ ] **6.1 Price hints from Besparro.** Show a "good time to buy" hint when something on the
+  shopping list has a low price compared with its recent history. Showing that it is cheaper
+  elsewhere comes second. This only happens with a partner API key, because their terms forbid
+  scraping.
+  - Depends on: 2.7, 4.1, and a partner API key.
+  - Done when: without a key the feature is invisible, and losing the key costs only the hints.
+- [ ] **6.2 More units.** Count stock in grams, millilitres and other units, added as rows in the
+  units table and converted through the pack size of the product.
+  - Depends on: 2.4, 2.7.
+  - Done when: stock counted in packs stays correct without being entered again, and a product
+    without a pack size can still be counted in packs.
+- [ ] **6.3 Browser extension.** To be evaluated later, and only if the manual way is too much
+  work. It could send an order page to isapantry, pass on product IDs, report a missing product when
+  its page is opened, and perhaps fill the cart. It runs in the person's own browser and acts on
+  their click.
+  - Depends on: 4.2, 5.1, and a decision that it is worth building.
+  - Done when: to be written if it is chosen. Everything must keep working without it.
+
+**In parallel:** all three.
