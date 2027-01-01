@@ -260,12 +260,12 @@ test('deleting wants the name', async () => {
   await user.type(field, 'the flat')
   expect(confirm).toBeDisabled()
   await user.clear(field)
-  await user.type(field, 'The flat ')
+  await user.type(field, 'The  flat ')
   await user.click(confirm)
 
   expect(await screen.findByText('Household deleted')).toBeVisible()
   expect(await heading('Households')).toBeVisible()
-  expect(api.sent('POST', '/api/v1/households/7/delete')).toEqual([{ name: 'The flat ' }])
+  expect(api.sent('POST', '/api/v1/households/7/delete')).toEqual([{ name: 'The  flat ' }])
 })
 
 test('the typed name is gone when the question is opened again', async () => {

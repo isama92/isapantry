@@ -6,7 +6,8 @@ from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.households import get_access, visible_household_ids
+from app.api.v1.households import read_household
+from app.core.households import HouseholdAccess, get_access, visible_household_ids
 from app.core.security import COOKIE_NAME
 from app.models import Household, HouseholdInvitation, HouseholdMember, User, UserStatus
 from tests.conftest import MakeHousehold, MakeUser, SignIn, add_session
@@ -275,6 +276,26 @@ async def test_an_impossible_id_is_refused(
     assert (await client.get(f"{HOUSEHOLDS}/{household_id}")).status_code == 422
 
 
+async def test_several_spaces_become_one(client: AsyncClient, owner: User) -> None:
+    created = (await client.post(HOUSEHOLDS, json=NEW | {"name": "Main \t Street"})).json()
+    url = f"{HOUSEHOLDS}/{created['id']}"
+
+    assert created["name"] == "Main Street"
+    assert (await client.patch(url, json={"name": "Side  Street"})).json()["name"] == "Side Street"
+    assert (await client.post(f"{url}/delete", json={"name": "Side   Street"})).status_code == 204
+
+
+async def test_a_household_that_just_lost_its_last_member_can_be_read(
+    home: Household, owner: User, member: User, db_session: AsyncSession
+) -> None:
+    owner.status = member.status = UserStatus.disabled
+    await db_session.commit()
+
+    read = await read_household(db_session, HouseholdAccess(home, "owner"))
+
+    assert read.member_count == 0
+
+
 async def test_update(client: AsyncClient, home: Household) -> None:
     renamed = await client.patch(f"{HOUSEHOLDS}/{home.id}", json={"name": " New name "})
     moved = await client.patch(f"{HOUSEHOLDS}/{home.id}", json={"timezone": "Asia/Tokyo"})
@@ -370,7 +391,10 @@ async def test_the_owner_removes_a_member(
     sign_in: SignIn,
     db_session: AsyncSession,
 ) -> None:
+    # The member may have seen this link, for example in a group chat.
+    token = (await client.post(f"{HOUSEHOLDS}/{home.id}/invitations")).json()["token"]
     unknown = await client.delete(f"{HOUSEHOLDS}/{home.id}/members/{stranger.id}")
+    assert len((await client.get(f"{HOUSEHOLDS}/{home.id}/invitations")).json()) == 1
     removed = await client.delete(f"{HOUSEHOLDS}/{home.id}/members/{member.id}")
 
     assert unknown.status_code == 404
@@ -378,6 +402,8 @@ async def test_the_owner_removes_a_member(
     assert await roles(db_session, home) == {owner.id: "owner"}
     await sign_in(member)
     assert (await client.get(HOUSEHOLDS)).json() == []
+    back = await client.post("/api/v1/invitations/accept", json={"token": token})
+    assert back.status_code == 404
 
 
 async def test_transfer(

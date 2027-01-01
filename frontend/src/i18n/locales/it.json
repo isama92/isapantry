@@ -89,7 +89,7 @@
     "remove": "Rimuovi",
     "removeLabel": "Rimuovi {{name}}",
     "removeTitle": "Rimuovere {{name}}?",
-    "removeText": "Non vedrà più questa casa. Per tornare servirà un nuovo invito.",
+    "removeText": "Non vedrà più questa casa, e per tornare servirà un nuovo invito. I link di invito aperti smettono di funzionare.",
     "removed": "Membro rimosso",
     "leave": "Lascia la casa",
     "leaveTitle": "Lasciare {{name}}?",

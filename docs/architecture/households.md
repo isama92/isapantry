@@ -58,10 +58,10 @@ never waits for it.
   request. So it ends up in no access log and no `Referer` header.
 - Opening a link only shows what it is for. Joining takes a click.
 - Unknown, used, revoked and expired all give the same 404. Used and revoked links are deleted, and
-  expired ones are cleaned up when somebody creates a new one.
+  the expired ones of a household are cleaned up when its owner creates a new one.
 - A member who opens a link does not use it up.
-- **All links end when the owner changes.** Otherwise an owner could give the household away, be
-  removed, and come back with a link they had kept.
+- **All links end when the owner changes or a member is removed.** Otherwise somebody who is removed
+  could come back with a link that they had made or seen.
 - Guessing is not limited, because the token has 256 random bits.
 
 ## Deleting

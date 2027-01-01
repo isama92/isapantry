@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Annotated
 from zoneinfo import available_timezones
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field
 
 from app.schemas.common import MAX_ID
 from app.schemas.user import Name
@@ -22,8 +22,16 @@ def _known_timezone(value: str) -> str:
 Timezone = Annotated[str, Field(max_length=64), AfterValidator(_known_timezone)]
 
 
+def _single_spaces(value: object) -> object:
+    return " ".join(value.split()) if isinstance(value, str) else value
+
+
+# A browser shows several spaces as one, and the owner types over what they see to delete it.
+HouseholdName = Annotated[Name, BeforeValidator(_single_spaces)]
+
+
 class HouseholdCreate(BaseModel):
-    name: Name
+    name: HouseholdName
     # Without a default, because a wrong one would go unnoticed until a date is a day off.
     timezone: Timezone
 
@@ -31,14 +39,14 @@ class HouseholdCreate(BaseModel):
 class HouseholdUpdate(BaseModel):
     """What the owner may change. A field that is absent or null stays as it is."""
 
-    name: Name | None = None
+    name: HouseholdName | None = None
     timezone: Timezone | None = None
 
 
 class HouseholdDelete(BaseModel):
     """The name as the owner typed it, because a delete cannot be undone."""
 
-    name: Name
+    name: HouseholdName
 
 
 class HouseholdRead(BaseModel):

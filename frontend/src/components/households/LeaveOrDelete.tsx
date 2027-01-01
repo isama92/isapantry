@@ -46,7 +46,7 @@ export default function LeaveOrDelete({ path, household, onGone }: Props) {
             label={t('households.delete')}
             title={t('households.deleteTitle', { name })}
             text={t('households.deleteText')}
-            blocked={typed.trim() !== name}
+            blocked={typed.trim().replace(/\s+/g, ' ') !== name}
             onOpen={() => setTyped('')}
             onConfirm={() =>
               void go(() => api.post(`${path}/delete`, { name: typed }), t('households.deleted'))

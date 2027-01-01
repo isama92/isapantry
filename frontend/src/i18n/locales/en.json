@@ -89,7 +89,7 @@
     "remove": "Remove",
     "removeLabel": "Remove {{name}}",
     "removeTitle": "Remove {{name}}?",
-    "removeText": "They no longer see this household. They need a new invitation to come back.",
+    "removeText": "They no longer see this household, and need a new invitation to come back. Open invitation links stop working.",
     "removed": "Member removed",
     "leave": "Leave household",
     "leaveTitle": "Leave {{name}}?",

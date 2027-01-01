@@ -14,7 +14,7 @@ from app.core.households import (
     lock_household,
 )
 from app.core.security import hash_token
-from app.models import HouseholdInvitation, HouseholdMember, HouseholdRole, User
+from app.models import HouseholdInvitation, HouseholdMember, HouseholdRole, User, UserStatus
 from app.schemas import HouseholdRead, InvitationInfo, InvitationToken
 
 router = APIRouter()
@@ -58,6 +58,11 @@ async def preview_invitation(
 async def accept_invitation(
     payload: InvitationToken, user: CurrentUser, session: SessionDep, ip: ClientIp
 ) -> HouseholdRead:
+    # Holds on to the user as well, and before the household, in the same order as an admin who
+    # disables somebody. That admin then finds this membership, or this finds a disabled user.
+    await session.refresh(user, with_for_update={"read": True})
+    if user.status != UserStatus.active:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not authenticated")
     token_hash = hash_token(payload.token)
     # Only to find out which household to lock. Whether the link is valid is decided after that,
     # so that it cannot be used twice, or while the owner revokes it.

@@ -18,7 +18,12 @@ from app.api.deps import (
 )
 from app.api.responses import HOUSEHOLD_NOT_FOUND, OWNER_ONLY, refusal
 from app.core.audit import AuditEvent, log_event
-from app.core.households import HouseholdAccess, change_owner, count_members
+from app.core.households import (
+    HouseholdAccess,
+    change_owner,
+    close_invitations,
+    count_members,
+)
 from app.core.security import generate_token, hash_token
 from app.models import (
     Household,
@@ -52,7 +57,8 @@ async def read_household(session: AsyncSession, access: HouseholdAccess) -> Hous
         name=household.name,
         timezone=household.timezone,
         role=access.role,
-        member_count=counts[household.id],
+        # None left is possible, when the last one is disabled or deletes it at this moment.
+        member_count=counts.get(household.id, 0),
     )
 
 
@@ -65,7 +71,6 @@ async def _delete_member(session: AsyncSession, household_id: int, user_id: int)
             status.HTTP_409_CONFLICT, "The owner must transfer or delete the household first"
         )
     await session.delete(member)
-    await session.commit()
 
 
 @router.get("", response_model=list[HouseholdRead])
@@ -184,6 +189,9 @@ async def remove_member(
 ) -> None:
     household_id = access.household.id
     await _delete_member(session, household_id, user_id)
+    # Or they could come back with a link that they have seen.
+    await close_invitations(session, household_id)
+    await session.commit()
     log_event(
         AuditEvent.household_member_removed,
         user_id=user_id,
@@ -203,6 +211,7 @@ async def leave_household(
 ) -> None:
     household_id = access.household.id
     await _delete_member(session, household_id, user.id)
+    await session.commit()
     log_event(
         AuditEvent.household_left,
         user_id=user.id,
@@ -277,8 +286,13 @@ async def list_invitations(
 async def create_invitation(access: OwnedHousehold, session: SessionDep) -> InvitationCreated:
     now = datetime.now(UTC)
     # Expired links are refused anyway. Removing them here keeps the table small without a
-    # scheduled job.
-    await session.execute(delete(HouseholdInvitation).where(HouseholdInvitation.expires_at < now))
+    # scheduled job. Only those of this household, because that is the one that is locked.
+    await session.execute(
+        delete(HouseholdInvitation).where(
+            HouseholdInvitation.household_id == access.household.id,
+            HouseholdInvitation.expires_at < now,
+        )
+    )
     token = generate_token()
     invitation = HouseholdInvitation(
         token_hash=hash_token(token),

@@ -227,3 +227,19 @@ async def test_a_disabled_owner_leaves_no_link_behind(world: World, race) -> Non
         owner = await session.get(User, world.user_ids["owner"])
         assert owner is not None
         assert owner.status == UserStatus.disabled
+
+
+async def test_somebody_who_is_being_disabled_cannot_join(world: World) -> None:
+    async with world.factory() as admin:
+        guest = await admin.get(User, world.user_ids["guest"])
+        assert guest is not None
+        guest.status = UserStatus.disabled
+        # Written but not committed, so the accept still sees an active user.
+        await admin.flush()
+        accepting = asyncio.create_task(world.request(*accept("guest")(world)))
+        done, _ = await asyncio.wait([accepting], timeout=0.5)
+        assert not done
+        await admin.commit()
+
+    assert (await accepting).status_code == 401
+    assert world.user_ids["guest"] not in await world.members()

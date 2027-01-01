@@ -202,16 +202,28 @@ async def test_another_owner_cannot_revoke_the_link(
 
 
 async def test_expired_links_are_not_listed_and_cleaned_up(
-    client: AsyncClient, token: str, url: str, db_session: AsyncSession
+    client: AsyncClient,
+    token: str,
+    url: str,
+    home: Household,
+    owner: User,
+    make_household: MakeHousehold,
+    db_session: AsyncSession,
 ) -> None:
     await db_session.execute(
         update(HouseholdInvitation).values(expires_at=datetime.now(UTC) - timedelta(seconds=1))
     )
     assert (await client.get(url)).json() == []
+    # Of a household that is not locked here, so its rows have to be left alone.
+    other = await make_household(owner, name="Other")
+    past = datetime.now(UTC) - timedelta(days=1)
+    db_session.add(HouseholdInvitation(token_hash="old", household_id=other.id, expires_at=past))
+    await db_session.commit()
 
     await client.post(url)
 
-    assert len((await db_session.scalars(select(HouseholdInvitation))).all()) == 1
+    left = (await db_session.scalars(select(HouseholdInvitation))).all()
+    assert sorted(item.household_id for item in left) == sorted([home.id, other.id])
 
 
 async def test_the_token_is_not_repeated_in_a_refusal(client: AsyncClient, owner: User) -> None:
