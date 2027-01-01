@@ -1,0 +1,91 @@
+{
+  "common": {
+    "cancel": "Cancel",
+    "save": "Save",
+    "saving": "Saving…",
+    "loading": "Loading…",
+    "email": "Email",
+    "password": "Password",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "passwordMin": "At least 8 characters",
+    "sessionExpired": "Your session has ended. Please sign in again."
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "field": "{{field}}: {{message}}",
+    "invalidEmail": "Enter a valid email address",
+    "tooShort_one": "Must be at least {{count}} character",
+    "tooShort_other": "Must be at least {{count}} characters",
+    "tooLong_one": "Must be at most {{count}} character",
+    "tooLong_other": "Must be at most {{count}} characters"
+  },
+  "nav": {
+    "label": "Main navigation",
+    "users": "Users",
+    "profile": "Profile",
+    "signOut": "Sign out",
+    "signOutError": "Could not sign you out. Please try again."
+  },
+  "login": {
+    "title": "Sign in",
+    "submit": "Sign in",
+    "submitting": "Signing in…",
+    "remember": "Keep me signed in",
+    "hint": "No account yet? Ask an admin to create one.",
+    "invalid": "The email or password is not correct.",
+    "throttled": "Too many attempts. Please try again later."
+  },
+  "home": {
+    "greeting": "Hello {{name}}",
+    "empty": "You are signed in. The pantry itself is still being built."
+  },
+  "profile": {
+    "title": "Your profile",
+    "personal": "Personal details",
+    "emailHint": "Only an admin can change your email address.",
+    "nameSaved": "Name saved",
+    "language": "Language",
+    "languageSaved": "Language saved",
+    "password": "Password",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "repeatPassword": "Repeat new password",
+    "changePassword": "Change password",
+    "passwordHint": "This signs you out everywhere else.",
+    "passwordChanged": "Password changed",
+    "passwordMismatch": "The new passwords are not the same.",
+    "passwordWrong": "Your current password is not correct."
+  },
+  "users": {
+    "title": "Users",
+    "add": "Add user",
+    "search": "Search by name or email",
+    "none": "No users found.",
+    "total_one": "{{count}} user",
+    "total_other": "{{count}} users",
+    "page": "Page {{page}} of {{pages}}",
+    "previous": "Previous",
+    "next": "Next",
+    "you": "You",
+    "admin": "Admin",
+    "disabled": "Disabled",
+    "newTitle": "New user",
+    "editTitle": "Edit user",
+    "adminLabel": "Admin: can manage users",
+    "ownAdmin": "You cannot remove your own admin rights.",
+    "newPassword": "New password",
+    "passwordHint": "Leave empty to keep the current one. A new password signs the user out.",
+    "created": "User created",
+    "saved": "User saved",
+    "emailTaken": "Another user already has this email address.",
+    "notFound": "This user does not exist.",
+    "disable": "Disable user",
+    "disableTitle": "Disable {{name}}?",
+    "disableText": "They are signed out at once and cannot sign in again. Nothing is deleted.",
+    "disableDone": "User disabled",
+    "enable": "Enable user",
+    "enableText": "This user is disabled and cannot sign in.",
+    "enableDone": "User enabled"
+  }
+}

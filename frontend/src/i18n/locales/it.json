@@ -1,0 +1,91 @@
+{
+  "common": {
+    "cancel": "Annulla",
+    "save": "Salva",
+    "saving": "Salvataggio…",
+    "loading": "Caricamento…",
+    "email": "Email",
+    "password": "Password",
+    "firstName": "Nome",
+    "lastName": "Cognome",
+    "passwordMin": "Almeno 8 caratteri",
+    "sessionExpired": "La tua sessione è terminata. Accedi di nuovo."
+  },
+  "errors": {
+    "generic": "Qualcosa è andato storto. Riprova.",
+    "field": "{{field}}: {{message}}",
+    "invalidEmail": "Inserisci un indirizzo email valido",
+    "tooShort_one": "Deve contenere almeno {{count}} carattere",
+    "tooShort_other": "Deve contenere almeno {{count}} caratteri",
+    "tooLong_one": "Deve contenere al massimo {{count}} carattere",
+    "tooLong_other": "Deve contenere al massimo {{count}} caratteri"
+  },
+  "nav": {
+    "label": "Navigazione principale",
+    "users": "Utenti",
+    "profile": "Profilo",
+    "signOut": "Esci",
+    "signOutError": "Impossibile uscire. Riprova."
+  },
+  "login": {
+    "title": "Accedi",
+    "submit": "Accedi",
+    "submitting": "Accesso…",
+    "remember": "Resta connesso",
+    "hint": "Non hai un account? Chiedi a un amministratore di crearne uno.",
+    "invalid": "L'email o la password non è corretta.",
+    "throttled": "Troppi tentativi. Riprova più tardi."
+  },
+  "home": {
+    "greeting": "Ciao {{name}}",
+    "empty": "Hai effettuato l'accesso. La dispensa è ancora in costruzione."
+  },
+  "profile": {
+    "title": "Il tuo profilo",
+    "personal": "Dati personali",
+    "emailHint": "Solo un amministratore può cambiare il tuo indirizzo email.",
+    "nameSaved": "Nome salvato",
+    "language": "Lingua",
+    "languageSaved": "Lingua salvata",
+    "password": "Password",
+    "currentPassword": "Password attuale",
+    "newPassword": "Nuova password",
+    "repeatPassword": "Ripeti la nuova password",
+    "changePassword": "Cambia password",
+    "passwordHint": "Verrai disconnesso da tutti gli altri dispositivi.",
+    "passwordChanged": "Password modificata",
+    "passwordMismatch": "Le nuove password non coincidono.",
+    "passwordWrong": "La password attuale non è corretta."
+  },
+  "users": {
+    "title": "Utenti",
+    "add": "Aggiungi utente",
+    "search": "Cerca per nome o email",
+    "none": "Nessun utente trovato.",
+    "total_one": "{{count}} utente",
+    "total_other": "{{count}} utenti",
+    "page": "Pagina {{page}} di {{pages}}",
+    "previous": "Precedente",
+    "next": "Successiva",
+    "you": "Tu",
+    "admin": "Admin",
+    "disabled": "Disabilitato",
+    "newTitle": "Nuovo utente",
+    "editTitle": "Modifica utente",
+    "adminLabel": "Admin: può gestire gli utenti",
+    "ownAdmin": "Non puoi rimuovere i tuoi diritti di amministratore.",
+    "newPassword": "Nuova password",
+    "passwordHint": "Lascia vuoto per mantenere quella attuale. Una nuova password disconnette l'utente.",
+    "created": "Utente creato",
+    "saved": "Utente salvato",
+    "emailTaken": "Un altro utente ha già questo indirizzo email.",
+    "notFound": "Questo utente non esiste.",
+    "disable": "Disabilita utente",
+    "disableTitle": "Disabilitare {{name}}?",
+    "disableText": "Verrà disconnesso subito e non potrà più accedere. Non viene eliminato nulla.",
+    "disableDone": "Utente disabilitato",
+    "enable": "Riabilita utente",
+    "enableText": "Questo utente è disabilitato e non può accedere.",
+    "enableDone": "Utente riabilitato"
+  }
+}
