@@ -1,6 +1,16 @@
+"""Every route of the API. A route for admins only goes under /admin and takes AdminUser."""
+
 from fastapi import APIRouter
 
-from app.api.v1 import health
+from app.api.responses import ADMIN_ONLY, UNAUTHENTICATED
+from app.api.v1 import admin_users, auth, health, profile
 
 api_router = APIRouter()
 api_router.include_router(health.router, tags=["health"])
+api_router.include_router(auth.router, prefix="/auth", tags=["auth"])
+api_router.include_router(
+    profile.router, prefix="/profile", tags=["profile"], responses=UNAUTHENTICATED
+)
+api_router.include_router(
+    admin_users.router, prefix="/admin/users", tags=["admin-users"], responses=ADMIN_ONLY
+)
