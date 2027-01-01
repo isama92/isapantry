@@ -26,6 +26,8 @@ traps that bite before you would think to look anything up.
 - When a requirement is ambiguous, or a decision shapes UX or architecture, ask before building.
 - **Every feature ships with its tests in the same PR**, covering the negative paths too. Both
   suites must be green before you commit.
+- **Test coverage stays at 95% or higher**, for the backend and the frontend separately. CI fails
+  below it. Write tests with real assertions, and do not exclude a file to reach the number.
 - **The pre-commit hook must pass.** Never skip it with `--no-verify`. CI runs the same linters and
   formatters, and a PR is not ready until CI is green on its last commit.
 - **Before opening the PR, run a read-only review subagent** over the changes. It has none of your
@@ -110,6 +112,7 @@ docker compose up -d --build --wait
 
 # backend
 docker compose exec backend pytest
+docker compose exec backend pytest --cov     # with coverage, fails below 95%
 docker compose exec backend ruff check .
 docker compose exec backend ruff format .
 
@@ -117,6 +120,7 @@ docker compose exec backend ruff format .
 cd frontend
 npm ci
 npm run test
+npm run test:coverage   # with coverage, fails below 95%
 npm run lint
 npm run format
 npm run build        # also type checks, tests included
@@ -175,6 +179,8 @@ docker compose exec frontend npm ci && docker compose restart frontend   # packa
 - **Some versions are written down twice, and CI fails when they differ**: Python in the Dockerfile
   and `backend/.python-version`, ruff in `backend/uv.lock` and `.pre-commit-config.yaml`, and the
   Node major in the Dockerfile and `@types/node`. Dependabot leaves ruff alone for this reason.
+- **Coverage counts files that no test imports.** The settings and the few exclusions, each with its
+  reason, are in `backend/pyproject.toml` and `frontend/vite.config.ts`.
 
 **This repository is public**
 

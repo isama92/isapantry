@@ -11,9 +11,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  # A new push replaces the run of a pull request. Every commit on main keeps its own result.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # A new push replaces the run of a pull request. On main every run is a group of its own,
+  # because GitHub also cancels a run that is still waiting when a newer one joins its group.
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
 
 defaults:
   run:
@@ -37,8 +38,8 @@ jobs:
       - uses: ./.github/actions/backend
       - run: uv run --frozen ruff check .
       - run: uv run --frozen ruff format --check .
-      # Exits with an error by itself when it collects no tests.
-      - run: uv run --frozen pytest
+      # Exits with an error by itself when it collects no tests, or below the minimum coverage.
+      - run: uv run --frozen pytest --cov
 
   migrations:
     name: Migrations
@@ -96,7 +97,8 @@ jobs:
       - run: npm run format:check
       # Type checks first, tests included.
       - run: npm run build
-      - run: npm run test -- --reporter=default --reporter=json --outputFile.json="$RUNNER_TEMP/vitest.json"
+      # Fails below the minimum coverage too.
+      - run: npm run test:coverage -- --reporter=default --reporter=json --outputFile.json="$RUNNER_TEMP/vitest.json"
       # A Node upgrade once made vitest collect nothing in the sibling application, and the
       # run still passed.
       - name: Tests were collected and passed

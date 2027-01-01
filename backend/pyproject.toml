@@ -17,6 +17,7 @@ dev = [
     "httpx>=0.29.0",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
+    "pytest-cov>=7.1.0",
     "ruff>=0.17.8",
 ]
 
@@ -47,3 +48,16 @@ asyncio_default_test_loop_scope = "session"
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-ra"
+
+# Used by `pytest --cov`. Migrations and tests are outside app/, so they are not measured.
+[tool.coverage.run]
+# The whole package, so that a file that no test imports counts as not covered.
+source = ["app"]
+branch = true
+# SQLAlchemy runs async code in greenlets and FastAPI runs sync endpoints in threads. Without
+# one of them, code that did run can be reported as not covered.
+concurrency = ["greenlet", "thread"]
+
+[tool.coverage.report]
+fail_under = 95
+show_missing = true
