@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from typing import Annotated
 
@@ -10,6 +11,9 @@ from app.schemas import HealthRead
 
 logger = logging.getLogger(__name__)
 
+# Below the 3 seconds that the health check in compose.yml waits.
+TIMEOUT_SECONDS = 2
+
 router = APIRouter()
 
 
@@ -21,7 +25,9 @@ async def health(
     session: Annotated[AsyncSession, Depends(get_session)], response: Response
 ) -> HealthRead:
     try:
-        await session.execute(text("SELECT 1"))
+        # A database that accepts connections but never answers would hang the request.
+        async with asyncio.timeout(TIMEOUT_SECONDS):
+            await session.execute(text("SELECT 1"))
     except Exception:
         # Broad on purpose: a refused connection, an unknown host and a wrong password each
         # raise a different type, and not all of them are wrapped by SQLAlchemy.
