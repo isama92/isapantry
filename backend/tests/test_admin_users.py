@@ -189,8 +189,13 @@ async def test_two_admins_cannot_remove_each_other_at_once(
     both_ready = asyncio.Barrier(2)
 
     class SlowSession(AsyncSession):
+        waited = False
+
         async def scalars(self, *args: object, **kwargs: object):  # type: ignore[no-untyped-def]
-            await both_ready.wait()
+            # Only the first time, because the one that succeeds goes on alone.
+            if not self.waited:
+                self.waited = True
+                await both_ready.wait()
             return await super().scalars(*args, **kwargs)
 
     async def own_session() -> AsyncIterator[AsyncSession]:

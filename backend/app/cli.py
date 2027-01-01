@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import is_dev_environment, settings
+from app.core.households import settle_ownership
 from app.core.rate_limit import clear_login_throttle
 from app.core.security import hash_password
 from app.core.sessions import end_sessions
@@ -45,6 +46,7 @@ async def init_admin(session: AsyncSession, admin: UserCreate) -> str:
         user.password_hash = hash_password(admin.password)
         # An old session must not come back as the session of an admin.
         await end_sessions(session, user.id)
+        await settle_ownership(session, user.id)
         result = f"{admin.email} is an active admin again, with a new password and no sessions"
     await session.commit()
     return result
@@ -106,7 +108,9 @@ def main() -> None:
     clear = commands.add_parser("clear-login-throttle", help="lift every login limit right away")
     clear.set_defaults(run=_clear_login_throttle)
 
-    seed_parser = commands.add_parser("seed", help="add fake users, only in development")
+    seed_parser = commands.add_parser(
+        "seed", help="add fake users and households, only in development"
+    )
     seed_parser.set_defaults(run=_seed)
 
     args = parser.parse_args()

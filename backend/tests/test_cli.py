@@ -9,10 +9,10 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app import cli
 from app.core.config import settings
 from app.core.security import verify_password
-from app.db.seed import SEED_PASSWORD, SEED_USERS
-from app.models import AuthToken, User, UserStatus
+from app.db.seed import SEED_HOUSEHOLDS, SEED_PASSWORD, SEED_USERS
+from app.models import AuthToken, HouseholdMember, User, UserStatus
 from app.schemas import UserCreate
-from tests.conftest import MakeUser, add_session
+from tests.conftest import MakeHousehold, MakeUser, add_session
 
 ADMIN = UserCreate(
     email="Admin@example.com",
@@ -73,6 +73,22 @@ async def test_init_restores_an_account(
     assert (await db_session.scalars(select(AuthToken))).all() == []
 
 
+async def test_init_gives_a_household_that_waited_an_owner(
+    db_session: AsyncSession, make_user: MakeUser, make_household: MakeHousehold
+) -> None:
+    owner = await make_user("owner@example.com", status=UserStatus.disabled)
+    member = await make_user("admin@example.com", status=UserStatus.disabled)
+    household = await make_household(owner, member)
+
+    await cli.init_admin(db_session, ADMIN)
+
+    membership = await db_session.get(
+        HouseholdMember, (household.id, member.id), populate_existing=True
+    )
+    assert membership is not None
+    assert membership.role == "owner"
+
+
 def test_init_from_the_command_line(run, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(getpass, "getpass", lambda _: "first password")
 
@@ -95,13 +111,14 @@ def test_init_explains_a_refused_password_without_showing_it(run) -> None:
     assert refused.value.code == "error: password: String should have at least 8 characters"
 
 
-def test_seed_adds_fake_users_once(run, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_seed_adds_fake_data_once(run, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "environment", "dev")
 
     first = run("seed")
 
     assert all(str(user["email"]) in first for user in SEED_USERS)
     assert all(str(user["email"]).endswith("@example.com") for user in SEED_USERS)
+    assert all(str(household["name"]) in first for household in SEED_HOUSEHOLDS)
     assert SEED_PASSWORD in first
     assert "added nothing" in run("seed")
 
