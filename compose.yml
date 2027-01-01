@@ -1,0 +1,76 @@
+# Development stack. Several checkouts can run at the same time, so never set
+# `container_name`, or a fixed `name` on a volume or network. Every host port ends in SLOT
+# from .env, and containers keep their standard ports.
+#
+# Ports are published on loopback only, because the credentials are placeholders. Both
+# address families are listed so that "localhost" works whichever one it resolves to. On a
+# host without IPv6, remove the [::1] lines.
+services:
+  backend:
+    build:
+      context: ./backend
+      # Resolved from the context, not from this file.
+      dockerfile: ../docker/backend.Dockerfile
+      target: dev
+    env_file: .env
+    ports:
+      - "127.0.0.1:820${SLOT:?copy .env.example to .env and set SLOT}:8000"
+      - "[::1]:820${SLOT}:8000"
+    volumes:
+      - ./backend:/app
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      # python:slim has no curl. urlopen raises on a 503, which makes this exit non-zero.
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen("http://localhost:8000/api/v1/health", timeout=3)
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: ../docker/frontend.Dockerfile
+      target: dev
+    environment:
+      BACKEND_ORIGIN: http://backend:8000
+    ports:
+      - "127.0.0.1:518${SLOT}:5173"
+      - "[::1]:518${SLOT}:5173"
+    volumes:
+      - ./frontend:/app
+      # Hides the host's node_modules, which is built for another libc.
+      - frontend_node_modules:/app/node_modules
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "127.0.0.1:550${SLOT}:5432"
+      - "[::1]:550${SLOT}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      # Over TCP, because on first start the image runs a temporary server that only listens on
+      # the Unix socket. Without -h the check would pass before the real server is up.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  pgdata:
+  frontend_node_modules:

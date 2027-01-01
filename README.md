@@ -8,8 +8,8 @@ It can track everything you buy, but it never forces you to. Most groceries are 
 come from an online order at Albert Heijn (ah.nl), with the rest added by hand, such as meat
 from a farmers market.
 
-**Status: nothing is built yet.** This repository holds the plan and the licence. Setup
-instructions will arrive with the code they describe.
+**Status: only the skeleton exists.** The development stack runs and shows a start page that
+checks the backend and the database. There is nothing to use yet.
 
 ## Stack
 
@@ -22,6 +22,28 @@ its authentication, single sign-on, households, scheduler and UI where they fit.
 | Frontend | React, TypeScript, Vite, Tailwind CSS, shadcn/ui        |
 | Database | PostgreSQL                                              |
 | Infra    | Docker for development and production, images on GHCR    |
+
+## Development setup
+
+You need Git and Docker with the Compose plugin.
+
+```bash
+git clone https://github.com/isama92/isapantry.git
+cd isapantry
+cp .env.example .env
+mkdir -p frontend/node_modules   # otherwise Docker creates it, owned by root
+docker compose up -d --build --wait
+```
+
+Open <http://localhost:5180>. The page says whether the backend and the database work. Database
+migrations run each time the backend container starts.
+
+To run a second checkout at the same time, give it another `SLOT` in its `.env` before you start it.
+The slot is the last digit of every port, so slot 3 has its page on 5183.
+[CLAUDE.md](CLAUDE.md#ports-compose-names-and-volumes-one-slot-per-checkout) has the full rule, and
+the commands for tests and linting.
+
+`docker compose down` stops the stack. Adding `-v` also deletes its database.
 
 ## Licence
 
@@ -64,8 +86,8 @@ proof.
 
 ## Roadmap
 
-The parts are in build order. Part 1 is done directly on `main`. From part 2 on, every item is
-one feature in one pull request, and it ships with its tests.
+The parts are in build order. Every item is one feature in one pull request, and it ships with its
+tests.
 
 "Depends on" lists what must be merged first. Each part ends with what can run in parallel.
 Items that can run in parallel may still both add a database migration, and
@@ -75,7 +97,7 @@ Items that can run in parallel may still both add a database migration, and
 
 **Goal:** an empty application that runs, is tested, and lets a household log in.
 
-- [ ] **1.1 Skeleton and development stack.** Backend, frontend and Compose stack laid out as in
+- [x] **1.1 Skeleton and development stack.** Backend, frontend and Compose stack laid out as in
   isachore, with the port and slot rule from [CLAUDE.md](CLAUDE.md).
   - Depends on: nothing.
   - Done when: the stack starts from a fresh clone, and two worktrees and isachore can all run
@@ -108,11 +130,11 @@ Items that can run in parallel may still both add a database migration, and
   - Done when: somebody new can go from a clone to a running stack using only the documentation.
 - [ ] **1.7 Branch protection.** The maintainer turns on "Require branches to be up to date before
   merging" for `main` in the GitHub repository settings, with the CI checks as required checks.
-  - Depends on: 1.2, 1.6. It is the last step, because direct work on `main` ends here.
+  - Depends on: 1.2, 1.6. It is the last step, because the required checks must exist first.
   - Done when: GitHub refuses to merge a branch that is behind `main`, and a pull request that only
     changes documentation can still be merged.
 
-**In parallel:** nothing. This part is done in order on one branch.
+**In parallel:** nothing. The items are done in order, each in its own pull request.
 
 ### Part 2: The pantry by hand
 
