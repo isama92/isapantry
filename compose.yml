@@ -21,6 +21,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     healthcheck:
       # python:slim has no curl. urlopen raises on a 503, which makes this exit non-zero.
       test:
@@ -70,6 +72,17 @@ services:
       timeout: 5s
       retries: 10
       start_period: 10s
+
+  # Counts the login attempts. No host port: only the backend uses it, and for a look inside
+  # there is `docker compose exec redis redis-cli`.
+  redis:
+    image: redis:8-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
 
 volumes:
   pgdata:
