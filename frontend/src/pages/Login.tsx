@@ -33,7 +33,7 @@ export default function Login() {
     try {
       await login(email, password, remember)
     } catch (err) {
-      setError(errorMessage(err, { 401: t('login.invalid'), 429: t('login.throttled') }))
+      setError(errorMessage(err, { 401: t('login.invalid'), 429: t('errors.throttled') }))
       setSubmitting(false)
     }
   }

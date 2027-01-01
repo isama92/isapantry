@@ -171,8 +171,8 @@ async def test_login_works_without_redis(
     assert resp.status_code == 200
     warnings = [r.getMessage() for r in caplog.records if r.levelname == "WARNING"]
     assert warnings == [
-        "Login attempt not limited: Redis is unavailable",
-        "Login attempt not given back: Redis is unavailable",
+        "Attempt not limited: Redis is unavailable",
+        "Attempt not given back: Redis is unavailable",
     ]
 
 
@@ -216,3 +216,42 @@ def test_client_ip(
 
 def test_client_ip_can_be_unknown() -> None:
     assert client_ip(Request({"type": "http", "headers": [], "client": None})) is None
+
+
+async def test_a_burst_on_one_account_does_not_use_up_the_limit_of_the_ip(
+    fake_redis: Redis, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    everybody = asyncio.Barrier(20)
+    read = fake_redis.get
+
+    async def read_together(key: str) -> str | None:
+        value = await read(key)
+        await everybody.wait()
+        return value
+
+    with monkeypatch.context() as patch:
+        patch.setattr(fake_redis, "get", read_together)
+        await asyncio.gather(
+            *(count_login_attempt(fake_redis, email=EMAIL, ip=IP) for _ in range(20)),
+            return_exceptions=True,
+        )
+
+    assert await fake_redis.mget(EMAIL_KEY, IP_KEY) == ["5", "5"]
+    await count_login_attempt(fake_redis, email="other@example.com", ip=IP)
+
+
+@pytest.mark.parametrize(
+    ("ip", "key"),
+    [
+        ("2001:db8:1:2:aaaa::1", "login:ip:2001:db8:1:2::/64"),
+        ("2001:db8:1:2:bbbb::2", "login:ip:2001:db8:1:2::/64"),
+        ("2001:db8:1:3::1", "login:ip:2001:db8:1:3::/64"),
+        # IPv4 in the notation of IPv6, which must not put everybody in one network.
+        ("::ffff:192.0.2.1", IP_KEY),
+        ("not an address", "login:ip:not an address"),
+    ],
+)
+async def test_an_ipv6_network_counts_as_one_client(fake_redis: Redis, ip: str, key: str) -> None:
+    await count_login_attempt(fake_redis, email=EMAIL, ip=ip)
+
+    assert set(await fake_redis.keys()) == {EMAIL_KEY, key}

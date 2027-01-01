@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, Path, Query, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,12 +12,16 @@ from app.core.security import hash_password
 from app.core.sessions import end_sessions
 from app.models import User, UserStatus
 from app.schemas import Page, UserCreate, UserRead, UserUpdate
+from app.schemas.user import NO_NUL
 
 router = APIRouter()
 
+# The range of the column. Postgres gives an error for anything larger.
+UserId = Annotated[int, Path(ge=1, le=2**31 - 1)]
+
 NOT_FOUND = refusal(404, "No user with this id")
 EMAIL_TAKEN = refusal(409, "Another user already has this email address")
-NOT_YOURSELF = refusal(400, "You cannot demote or disable yourself")
+NOT_YOURSELF = refusal(400, "You cannot demote or disable yourself, or reset your own password")
 
 
 async def _get_user(session: AsyncSession, user_id: int) -> User:
@@ -63,7 +67,7 @@ async def _protect_last_admin(session: AsyncSession, admin: User, user_id: int) 
 async def list_users(
     _: AdminUser,
     session: SessionDep,
-    search: Annotated[str, Query(max_length=255)] = "",
+    search: Annotated[str, Query(max_length=255, pattern=NO_NUL)] = "",
     page: Annotated[int, Query(ge=1, le=100_000)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> Page[UserRead]:
@@ -92,7 +96,7 @@ async def list_users(
 
 
 @router.get("/{user_id}", response_model=UserRead, responses=NOT_FOUND)
-async def get_user(user_id: int, _: AdminUser, session: SessionDep) -> User:
+async def get_user(user_id: UserId, _: AdminUser, session: SessionDep) -> User:
     return await _get_user(session, user_id)
 
 
@@ -119,8 +123,11 @@ async def create_user(
     responses=NOT_YOURSELF | NOT_FOUND | EMAIL_TAKEN,
 )
 async def update_user(
-    user_id: int, payload: UserUpdate, admin: AdminUser, session: SessionDep, ip: ClientIp
+    user_id: UserId, payload: UserUpdate, admin: AdminUser, session: SessionDep, ip: ClientIp
 ) -> User:
+    if payload.password is not None and user_id == admin.id:
+        # The profile asks for the current password, and this must not be a way around that.
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Change your own password on your profile")
     if payload.is_admin is False or payload.status == UserStatus.disabled:
         await _protect_last_admin(session, admin, user_id)
     user = await _get_user(session, user_id)
@@ -157,6 +164,8 @@ async def update_user(
     status_code=status.HTTP_204_NO_CONTENT,
     responses=NOT_YOURSELF | NOT_FOUND,
 )
-async def disable_user(user_id: int, admin: AdminUser, session: SessionDep, ip: ClientIp) -> None:
+async def disable_user(
+    user_id: UserId, admin: AdminUser, session: SessionDep, ip: ClientIp
+) -> None:
     """Disables the user. The row stays, because other data will point at it."""
     await update_user(user_id, UserUpdate(status=UserStatus.disabled), admin, session, ip)

@@ -271,3 +271,28 @@ async def test_search(
 
     assert [user["first_name"] for user in body["items"]] == found
     assert body["total"] == len(found)
+
+
+async def test_admins_change_their_own_password_on_the_profile(
+    client: AsyncClient, admin: User
+) -> None:
+    resp = await client.patch(f"{USERS}/{admin.id}", json={"password": "another good password"})
+
+    assert resp.status_code == 400
+    assert verify_password(PASSWORD, admin.password_hash)
+
+
+@pytest.mark.parametrize("method", ["GET", "PATCH", "DELETE"])
+@pytest.mark.parametrize("user_id", ["0", "99999999999"])
+async def test_an_impossible_id_is_refused(
+    client: AsyncClient, admin: User, method: str, user_id: str
+) -> None:
+    resp = await client.request(method, f"{USERS}/{user_id}", json={})
+
+    assert resp.status_code == 422
+
+
+async def test_a_search_that_postgres_cannot_store_is_refused(
+    client: AsyncClient, admin: User
+) -> None:
+    assert (await client.get(USERS, params={"search": "\x00"})).status_code == 422

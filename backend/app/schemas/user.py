@@ -13,7 +13,11 @@ from app.models.user import UserStatus
 
 # Stored and compared in lower case, so that the case somebody types does not matter.
 NormalisedEmail = Annotated[EmailStr, AfterValidator(str.lower)]
-Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
+# Postgres cannot store this character in a text.
+NO_NUL = r"^[^\x00]*$"
+Name = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255, pattern=NO_NUL)
+]
 NewPassword = Annotated[str, Field(min_length=8)]
 # The same set as in frontend/src/i18n/languages.ts.
 Language = Literal["en", "it"]

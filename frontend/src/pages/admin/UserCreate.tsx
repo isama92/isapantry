@@ -10,7 +10,7 @@ export default function UserCreate() {
   const { t } = useTranslation()
   const navigate = useNavigate()
 
-  async function create(payload: UserPayload) {
+  async function create(payload: Partial<UserPayload>) {
     await api.post(endpoints.adminUsers.root, payload)
     toast.success(t('users.created'))
     await navigate(routes.admin.users)

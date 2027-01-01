@@ -12,6 +12,7 @@
     "sessionExpired": "Your session has ended. Please sign in again."
   },
   "errors": {
+    "throttled": "Too many attempts. Please try again later.",
     "generic": "Something went wrong. Please try again.",
     "field": "{{field}}: {{message}}",
     "invalidEmail": "Enter a valid email address",
@@ -33,8 +34,7 @@
     "submitting": "Signing in…",
     "remember": "Keep me signed in",
     "hint": "No account yet? Ask an admin to create one.",
-    "invalid": "The email or password is not correct.",
-    "throttled": "Too many attempts. Please try again later."
+    "invalid": "The email or password is not correct."
   },
   "home": {
     "greeting": "Hello {{name}}",

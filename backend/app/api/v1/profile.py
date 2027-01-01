@@ -1,8 +1,9 @@
 from fastapi import APIRouter, HTTPException, status
 
-from app.api.deps import ClientIp, CurrentUser, SessionDep, SessionToken
-from app.api.responses import refusal
+from app.api.deps import ClientIp, CurrentUser, RedisDep, SessionDep, SessionToken
+from app.api.responses import THROTTLED, refusal
 from app.core.audit import AuditEvent, log_event
+from app.core.rate_limit import clear_password_changes, count_password_change
 from app.core.security import hash_password, verify_password
 from app.core.sessions import end_sessions
 from app.models import User, UserStatus
@@ -14,16 +15,25 @@ router = APIRouter()
 @router.patch(
     "",
     response_model=UserRead,
-    responses=refusal(400, "The current password is missing or not correct"),
+    responses=refusal(400, "The current password is missing or not correct") | THROTTLED,
 )
 async def update_profile(
     payload: ProfileUpdate,
     user: CurrentUser,
     token: SessionToken,
     session: SessionDep,
+    redis: RedisDep,
     ip: ClientIp,
 ) -> User:
+    def log(event: AuditEvent, detail: str | None = None) -> None:
+        log_event(event, user_id=user.id, actor_id=user.id, ip=ip, detail=detail)
+
     if payload.new_password is not None:
+        try:
+            await count_password_change(redis, user.id)
+        except HTTPException:
+            log(AuditEvent.password_change_failed, "too many attempts")
+            raise
         checked_hash = user.password_hash
         correct = verify_password(payload.current_password or "", checked_hash)
         new_hash = hash_password(payload.new_password)
@@ -31,6 +41,7 @@ async def update_profile(
         # the password that an admin has set since the request began.
         await session.refresh(user, with_for_update=True)
         if not correct or user.password_hash != checked_hash or user.status != UserStatus.active:
+            log(AuditEvent.password_change_failed, "wrong password")
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "Your current password is incorrect")
         user.password_hash = new_hash
         await end_sessions(session, user.id, except_token=token)
@@ -44,13 +55,8 @@ async def update_profile(
 
     await session.commit()
     if changed:
-        log_event(
-            AuditEvent.user_changed,
-            user_id=user.id,
-            actor_id=user.id,
-            ip=ip,
-            detail=",".join(changed),
-        )
+        log(AuditEvent.user_changed, ",".join(changed))
     if payload.new_password is not None:
-        log_event(AuditEvent.password_changed, user_id=user.id, actor_id=user.id, ip=ip)
+        await clear_password_changes(redis, user.id)
+        log(AuditEvent.password_changed)
     return user

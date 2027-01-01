@@ -106,3 +106,14 @@ test('explains a wrong current password', async () => {
   )
   expect(screen.getByLabelText('New password')).toHaveValue('new password')
 })
+
+test('explains too many wrong passwords', async () => {
+  stubApi({ ...signedInAs(member), [PATCH]: { status: 429, body: { detail: 'English' } } })
+  const user = renderApp('/profile')
+
+  await fillInPasswords(user)
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Too many attempts. Please try again later.',
+  )
+})

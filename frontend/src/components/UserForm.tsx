@@ -23,7 +23,7 @@ type Props = {
   /** The user to edit, or nothing for a new one. */
   user?: User
   /** Has to leave the page when it succeeds. The form only recovers from an error. */
-  onSave: (payload: UserPayload) => Promise<void>
+  onSave: (payload: Partial<UserPayload>) => Promise<void>
 }
 
 export default function UserForm({ user, onSave }: Props) {
@@ -44,13 +44,13 @@ export default function UserForm({ user, onSave }: Props) {
     setSaving(true)
     setError(null)
     try {
-      await onSave({
-        email,
-        first_name: firstName,
-        last_name: lastName,
-        is_admin: isAdmin,
-        ...(password && { password }),
-      })
+      const fields = { email, first_name: firstName, last_name: lastName, is_admin: isAdmin }
+      // Only what changed here. The rest may be out of date by now, and saving it would undo
+      // what another admin did, such as taking away admin rights.
+      const changed = Object.entries(fields).filter(
+        ([name, value]) => value !== user?.[name as keyof typeof fields],
+      )
+      await onSave({ ...Object.fromEntries(changed), ...(password && { password }) })
     } catch (err) {
       setError(errorMessage(err, { 404: t('users.notFound'), 409: t('users.emailTaken') }))
       setSaving(false)

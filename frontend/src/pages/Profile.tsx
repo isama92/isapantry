@@ -160,7 +160,7 @@ function PasswordCard() {
       setNext('')
       setRepeat('')
     } catch (err) {
-      setError(errorMessage(err, { 400: t('profile.passwordWrong') }))
+      setError(errorMessage(err, { 400: t('profile.passwordWrong'), 429: t('errors.throttled') }))
     } finally {
       setSaving(false)
     }

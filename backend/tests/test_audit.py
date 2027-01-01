@@ -102,7 +102,10 @@ async def test_changes_by_an_admin(
 
 
 async def test_changes_by_users_themselves(
-    make_user: MakeUser, sign_in: SignIn, caplog: pytest.LogCaptureFixture
+    make_user: MakeUser,
+    sign_in: SignIn,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     user = await make_user()
     client = await sign_in(user)
@@ -111,11 +114,15 @@ async def test_changes_by_users_themselves(
     await client.patch("/api/v1/profile", json={"language": "it", "last_name": "Byron"})
     await client.patch("/api/v1/profile", json=new | {"current_password": "wrong password"})
     await client.patch("/api/v1/profile", json=new | {"current_password": PASSWORD})
+    monkeypatch.setattr(settings, "login_max_attempts", 0)
+    await client.patch("/api/v1/profile", json=new | {"current_password": PASSWORD})
 
     rest = f'user={user.id} actor={user.id} ip="127.0.0.1" detail='
     assert lines(caplog) == [
         f'audit event=user_changed {rest}"last_name,language"',
+        f'audit event=password_change_failed {rest}"wrong password"',
         f"audit event=password_changed {rest}-",
+        f'audit event=password_change_failed {rest}"too many attempts"',
     ]
     assert "a-new-password" not in caplog.text
 

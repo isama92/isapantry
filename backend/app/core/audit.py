@@ -23,6 +23,7 @@ class AuditEvent(StrEnum):
     login_throttled = "login_throttled"
     logout = "logout"
     password_changed = "password_changed"
+    password_change_failed = "password_change_failed"
     user_created = "user_created"
     user_changed = "user_changed"
     user_disabled = "user_disabled"

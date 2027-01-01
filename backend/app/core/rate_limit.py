@@ -1,4 +1,5 @@
-"""Limits the login attempts per email address and per client IP, with counters in Redis.
+"""Limits the login attempts per email address and per client IP, and the guesses of the current
+password per user, with counters in Redis.
 
 An attempt is counted before its password is checked, and a successful login gives it back.
 Counting failures afterwards would let any number of simultaneous attempts through, because
@@ -9,6 +10,8 @@ lock everybody out.
 """
 
 import logging
+from collections.abc import Iterable
+from ipaddress import IPv6Address, ip_address, ip_network
 
 from fastapi import HTTPException, Request, status
 from redis.asyncio import Redis
@@ -41,28 +44,51 @@ def _email_key(email: str) -> str:
     return f"{KEY_PREFIX}email:{hash_token(email)}"
 
 
-def _limits(email: str, ip: str | None) -> dict[str, int]:
+def _ip_key(ip: str) -> str:
+    """One connection with IPv6 has a whole /64 network to pick addresses from, so that network
+    counts as one client."""
+    try:
+        address = ip_address(ip)
+    except ValueError:
+        return f"{KEY_PREFIX}ip:{ip}"
+    if isinstance(address, IPv6Address):
+        # IPv4 written as IPv6, of which every address is in the same /64.
+        address = address.ipv4_mapped or ip_network((address, 64), strict=False)
+    return f"{KEY_PREFIX}ip:{address}"
+
+
+def _login_limits(email: str, ip: str | None) -> dict[str, int]:
     limits = {_email_key(email): settings.login_max_attempts}
     if ip is not None:
-        limits[f"{KEY_PREFIX}ip:{ip}"] = settings.login_ip_max_attempts
+        limits[_ip_key(ip)] = settings.login_ip_max_attempts
     return limits
+
+
+def _password_change_key(user_id: int) -> str:
+    return f"{KEY_PREFIX}user:{user_id}"
 
 
 async def _refuse(redis: Redis, key: str) -> None:
     ttl = await redis.ttl(key)
     raise HTTPException(
         status.HTTP_429_TOO_MANY_REQUESTS,
-        "Too many login attempts. Please try again later.",
+        "Too many attempts. Please try again later.",
         headers={"Retry-After": str(ttl if ttl > 0 else settings.login_attempt_window)},
     )
 
 
-async def count_login_attempt(redis: Redis, *, email: str, ip: str | None) -> None:
-    """Counts this attempt, or refuses it with a 429."""
-    limits = _limits(email, ip)
+async def _take_back(redis: Redis, keys: Iterable[str]) -> None:
+    for key in keys:
+        # Below zero means that the window ended in the meantime, so this made a new counter,
+        # without an end. At zero it stays, because deleting it could also remove an attempt
+        # that was counted just now.
+        if await redis.decr(key) < 0:
+            await redis.delete(key)
+
+
+async def _count_attempt(redis: Redis, limits: dict[str, int]) -> None:
     try:
-        # First without counting. Otherwise somebody who keeps trying a locked email address
-        # would use up the limit of the IP too, and lock out the rest of the household.
+        # First without counting, so that a locked key costs the other ones nothing.
         for key, limit in limits.items():
             if int(await redis.get(key) or 0) >= limit:
                 await _refuse(redis, key)
@@ -76,9 +102,17 @@ async def count_login_attempt(redis: Redis, *, email: str, ip: str | None) -> No
         # This is the check that simultaneous attempts cannot get past.
         for (key, limit), count in zip(limits.items(), counts, strict=True):
             if count > limit:
+                # A refused attempt does not count. Otherwise a burst on one email address
+                # would use up the limit of the IP, and lock out the rest of the household.
+                await _take_back(redis, limits)
                 await _refuse(redis, key)
     except RedisError:
-        logger.warning("Login attempt not limited: Redis is unavailable", exc_info=True)
+        logger.warning("Attempt not limited: Redis is unavailable", exc_info=True)
+
+
+async def count_login_attempt(redis: Redis, *, email: str, ip: str | None) -> None:
+    """Counts this attempt, or refuses it with a 429."""
+    await _count_attempt(redis, _login_limits(email, ip))
 
 
 async def give_back_login_attempt(redis: Redis, *, email: str, ip: str | None) -> None:
@@ -88,14 +122,24 @@ async def give_back_login_attempt(redis: Redis, *, email: str, ip: str | None) -
     could reset the counter at any time.
     """
     try:
-        for key in _limits(email, ip):
-            if key == _email_key(email) or await redis.decr(key) < 0:
-                # Below zero means that the window ended during the login, so this made a new
-                # counter, without an end. At zero it stays, because deleting it could also
-                # remove an attempt that was counted just now.
-                await redis.delete(key)
+        await redis.delete(_email_key(email))
+        if ip is not None:
+            await _take_back(redis, [_ip_key(ip)])
     except RedisError:
-        logger.warning("Login attempt not given back: Redis is unavailable", exc_info=True)
+        logger.warning("Attempt not given back: Redis is unavailable", exc_info=True)
+
+
+async def count_password_change(redis: Redis, user_id: int) -> None:
+    """Limits guessing the current password from a session that somebody left open."""
+    await _count_attempt(redis, {_password_change_key(user_id): settings.login_max_attempts})
+
+
+async def clear_password_changes(redis: Redis, user_id: int) -> None:
+    """After a successful password change."""
+    try:
+        await redis.delete(_password_change_key(user_id))
+    except RedisError:
+        logger.warning("Attempts not cleared: Redis is unavailable", exc_info=True)
 
 
 async def clear_login_throttle(redis: Redis) -> int:

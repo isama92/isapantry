@@ -97,7 +97,8 @@ test('edits a user without touching the password', async () => {
 
   expect(await screen.findByText('User saved')).toBeVisible()
   expect(api.sent('PATCH', '/api/v1/admin/users/2')).toEqual([
-    { first_name: 'Test', last_name: 'Members', email: 'member@example.com', is_admin: false },
+    // Only what changed. The rest could undo what another admin did in the meantime.
+    { last_name: 'Members' },
   ])
 })
 

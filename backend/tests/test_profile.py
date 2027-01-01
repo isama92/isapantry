@@ -27,7 +27,13 @@ async def test_users_change_their_name_and_language(make_user: MakeUser, sign_in
 
 
 @pytest.mark.parametrize(
-    "body", [{"first_name": "  "}, {"language": "xx"}, {"new_password": "7chars!"}]
+    "body",
+    [
+        {"first_name": "  "},
+        {"first_name": "A\x00"},
+        {"language": "xx"},
+        {"new_password": "7chars!"},
+    ],
 )
 async def test_invalid_values_are_refused(
     make_user: MakeUser, sign_in: SignIn, body: dict[str, str]
@@ -132,3 +138,37 @@ async def test_a_password_change_does_not_undo_what_an_admin_just_did(
     async with committed() as session:
         stored = await session.get_one(User, user.id)
         assert {field: getattr(stored, field) for field in change} == change
+
+
+async def test_guessing_the_current_password_is_limited_per_user(
+    make_user: MakeUser, sign_in: SignIn, db_session: AsyncSession
+) -> None:
+    user = await make_user()
+    other = await make_user("other@example.com")
+    client = await sign_in(user)
+    guess = {"current_password": "wrong password", "new_password": NEW_PASSWORD}
+    right = {"current_password": PASSWORD, "new_password": NEW_PASSWORD}
+
+    codes = [(await client.patch(PROFILE, json=guess)).status_code for _ in range(6)]
+
+    assert codes == [400] * 5 + [429]
+    assert (await client.patch(PROFILE, json=right)).status_code == 429
+    assert verify_password(PASSWORD, user.password_hash)
+    # The rest of the profile still works, and so do other users on the same address.
+    assert (await client.patch(PROFILE, json={"language": "it"})).status_code == 200
+    client.cookies.set(COOKIE_NAME, await add_session(db_session, other))
+    assert (await client.patch(PROFILE, json=right)).status_code == 200
+
+
+async def test_a_changed_password_clears_the_wrong_guesses(
+    make_user: MakeUser, sign_in: SignIn
+) -> None:
+    client = await sign_in(await make_user())
+    guess = {"current_password": "wrong password", "new_password": NEW_PASSWORD}
+    for _ in range(4):
+        await client.patch(PROFILE, json=guess)
+
+    await client.patch(PROFILE, json=guess | {"current_password": PASSWORD})
+
+    assert (await client.patch(PROFILE, json=guess)).status_code == 400
+    assert (await client.patch(PROFILE, json=guess)).status_code == 400

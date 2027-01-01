@@ -48,7 +48,7 @@ export default function UserEdit() {
     }
   }, [endpoint, t])
 
-  async function save(payload: UserPayload) {
+  async function save(payload: Partial<UserPayload>) {
     const saved = await api.patch<User>(endpoint, payload)
     if (saved.id === me?.id) adopt(saved)
     toast.success(t('users.saved'))

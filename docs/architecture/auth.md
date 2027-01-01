@@ -24,6 +24,10 @@ are listed at the end.
   Counting failures afterwards would let any number of simultaneous guesses through.
 - A success clears the counter of the email address, but gives the IP only its own attempt back.
   Otherwise somebody with an account could keep resetting the IP counter while guessing at others.
+- A refused attempt is taken off the counters again, so a burst on one account does not lock out the
+  rest of the household. For IPv6 the /64 network counts as one client.
+- Guessing the current password on the profile is limited in the same way, per user. Admins can only
+  change their own password there, because the admin pages do not ask for the current one.
 - Without Redis the login still works and is not limited.
 - **Behind a proxy, set `TRUST_FORWARDED_FOR=true`.** Without it every request seems to come from
   the proxy, and everybody shares one limit of 20 failures. Only set it when the proxy replaces
@@ -55,7 +59,8 @@ audit event=login_failed user=12 actor=- ip="192.0.2.7" detail="wrong password"
 
 The email address of a failed login is never logged, because people sometimes type their password
 there. Uvicorn only configures its own loggers, so `configure_logging` is what makes these lines
-appear.
+appear. The CLI writes none, because the output of `docker compose exec` is not part of the log of
+the container.
 
 ## Refusing to start
 
@@ -70,5 +75,6 @@ default, so without them nothing starts.
 - The login attempt is counted before the password check instead of after a failure.
 - The session token is not accepted as a Bearer token, and the CSRF header is also required without
   a session.
+- Guessing the current password on the profile is limited.
 - Audit events are log lines instead of a table.
 - Admins who disable each other at the same moment are handled.

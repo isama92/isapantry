@@ -12,6 +12,7 @@
     "sessionExpired": "La tua sessione è terminata. Accedi di nuovo."
   },
   "errors": {
+    "throttled": "Troppi tentativi. Riprova più tardi.",
     "generic": "Qualcosa è andato storto. Riprova.",
     "field": "{{field}}: {{message}}",
     "invalidEmail": "Inserisci un indirizzo email valido",
@@ -33,8 +34,7 @@
     "submitting": "Accesso…",
     "remember": "Resta connesso",
     "hint": "Non hai un account? Chiedi a un amministratore di crearne uno.",
-    "invalid": "L'email o la password non è corretta.",
-    "throttled": "Troppi tentativi. Riprova più tardi."
+    "invalid": "L'email o la password non è corretta."
   },
   "home": {
     "greeting": "Ciao {{name}}",
