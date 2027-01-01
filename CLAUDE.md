@@ -154,6 +154,8 @@ docker compose exec frontend npm ci && docker compose restart frontend   # packa
   writes an empty migration.
 - **`DATABASE_URL` has no default**, and neither has the proxy target in `vite.config.ts`. A default
   port on the host could belong to another checkout. Run the app in its stack.
+- **Stay on Postgres 18.** Production uses a shared server on that major, so do not use features
+  from 19.
 - **Backend containers run as root.** Their caches are kept out of the bind mount, because files
   owned by root stop `git worktree remove`.
 
