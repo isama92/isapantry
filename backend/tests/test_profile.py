@@ -1,10 +1,15 @@
+from collections.abc import AsyncIterator
+
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core.security import COOKIE_NAME, hash_token, verify_password
-from app.models import AuthToken
+from app.core.rate_limit import client_ip
+from app.core.security import COOKIE_NAME, hash_password, hash_token, verify_password
+from app.db.session import get_session
+from app.main import app
+from app.models import AuthToken, User, UserStatus
 from tests.conftest import PASSWORD, MakeUser, SignIn, add_session
 
 PROFILE = "/api/v1/profile"
@@ -81,3 +86,49 @@ async def test_a_new_password_needs_the_current_one(
     assert verify_password(PASSWORD, user.password_hash)
     # The rest of the request is not saved either.
     assert user.first_name == "Test"
+
+
+@pytest.mark.parametrize(
+    "change", [{"password_hash": "set by an admin"}, {"status": UserStatus.disabled}]
+)
+async def test_a_password_change_does_not_undo_what_an_admin_just_did(
+    client: AsyncClient,
+    committed: async_sessionmaker[AsyncSession],
+    monkeypatch: pytest.MonkeyPatch,
+    change: dict[str, str],
+) -> None:
+    """The admin is done after the request has read the user, and before it writes."""
+    async with committed() as session:
+        user = User(
+            email="race@example.com",
+            first_name="Test",
+            last_name="Member",
+            password_hash=hash_password(PASSWORD),
+        )
+        session.add(user)
+        await session.commit()
+        token = await add_session(session, user)
+
+    async def own_session() -> AsyncIterator[AsyncSession]:
+        async with committed() as session:
+            yield session
+
+    async def admin_is_faster() -> str:
+        async with committed() as session:
+            await session.execute(update(User).where(User.id == user.id).values(**change))
+            await session.commit()
+        return "192.0.2.1"
+
+    client.cookies.set(COOKIE_NAME, token)
+    monkeypatch.setitem(app.dependency_overrides, get_session, own_session)
+    # The IP is looked up after the user, so this is where the admin gets in between.
+    monkeypatch.setitem(app.dependency_overrides, client_ip, admin_is_faster)
+
+    resp = await client.patch(
+        PROFILE, json={"current_password": PASSWORD, "new_password": NEW_PASSWORD}
+    )
+
+    assert resp.status_code == 400
+    async with committed() as session:
+        stored = await session.get_one(User, user.id)
+        assert {field: getattr(stored, field) for field in change} == change
