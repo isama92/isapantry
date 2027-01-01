@@ -1,0 +1,40 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-toml
+      - id: check-json
+        # The tsconfig files contain comments, which plain JSON does not allow.
+        exclude: ^frontend/tsconfig.*\.json$
+      - id: check-added-large-files
+      - id: check-merge-conflict
+      - id: detect-private-key
+
+  # The same version as ruff in backend/uv.lock. CI checks that they agree.
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+        files: ^backend/
+      - id: ruff-format
+        files: ^backend/
+
+  # These run from frontend/node_modules, so every checkout needs its own `npm ci`. Paths
+  # arrive relative to the root, and the prefix is cut off so that both tools run in
+  # frontend/ and find their own configuration and ignore files.
+  - repo: local
+    hooks:
+      - id: eslint
+        name: eslint
+        language: system
+        files: ^frontend/.*\.(ts|tsx|js)$
+        entry: bash -c 'cd frontend && ./node_modules/.bin/eslint --fix --max-warnings=0 "${@#frontend/}"' --
+      - id: prettier
+        name: prettier
+        language: system
+        files: ^frontend/
+        entry: bash -c 'cd frontend && ./node_modules/.bin/prettier --write --ignore-unknown "${@#frontend/}"' --

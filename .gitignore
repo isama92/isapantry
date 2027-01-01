@@ -9,10 +9,12 @@ __pycache__/
 .venv/
 .ruff_cache/
 .pytest_cache/
+.coverage
 
 # node
 node_modules/
 dist/
+coverage/
 *.local
 npm-debug.log*
 

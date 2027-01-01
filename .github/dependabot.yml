@@ -1,0 +1,38 @@
+version: 2
+
+# `lockfile-only` keeps every update inside the ranges in pyproject.toml and package.json. That
+# is what holds TypeScript below 7 and @types/node on the major of the Node image.
+#
+# Docker images are left out on purpose. Postgres has to stay on the major that production
+# uses, and Python and Node are written down in a second place that has to move with them.
+updates:
+  - package-ecosystem: uv
+    directory: /backend
+    schedule:
+      interval: monthly
+    versioning-strategy: lockfile-only
+    groups:
+      backend:
+        patterns: ["*"]
+    ignore:
+      # Has to move together with its version in .pre-commit-config.yaml.
+      - dependency-name: ruff
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: monthly
+    versioning-strategy: lockfile-only
+    groups:
+      frontend:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/backend
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

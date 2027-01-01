@@ -11,6 +11,7 @@ ENV UV_LINK_MODE=copy \
 # the host and `git worktree remove` could not delete them. Keep them all out of /app.
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTEST_ADDOPTS="-o cache_dir=/tmp/pytest_cache" \
+    COVERAGE_FILE=/tmp/coverage \
     RUFF_CACHE_DIR=/tmp/ruff_cache
 WORKDIR /app
 RUN --mount=type=cache,target=/root/.cache/uv \

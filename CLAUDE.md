@@ -26,6 +26,10 @@ traps that bite before you would think to look anything up.
 - When a requirement is ambiguous, or a decision shapes UX or architecture, ask before building.
 - **Every feature ships with its tests in the same PR**, covering the negative paths too. Both
   suites must be green before you commit.
+- **Test coverage stays at 95% or higher**, for the backend and the frontend separately. CI fails
+  below it. Write tests with real assertions, and do not exclude a file to reach the number.
+- **The pre-commit hook must pass.** Never skip it with `--no-verify`. CI runs the same linters and
+  formatters, and a PR is not ready until CI is green on its last commit.
 - **Before opening the PR, run a read-only review subagent** over the changes. It has none of your
   context, so tell it what the feature does, its "done when" line, and which guidelines apply. It
   reports and never edits. Fix the real issues, skip the false positives, and say which were
@@ -108,6 +112,7 @@ docker compose up -d --build --wait
 
 # backend
 docker compose exec backend pytest
+docker compose exec backend pytest --cov     # with coverage, fails below 95%
 docker compose exec backend ruff check .
 docker compose exec backend ruff format .
 
@@ -115,9 +120,13 @@ docker compose exec backend ruff format .
 cd frontend
 npm ci
 npm run test
+npm run test:coverage   # with coverage, fails below 95%
 npm run lint
 npm run format
 npm run build        # also type checks, tests included
+
+# what the pre-commit hook runs, on every file (needs `npm ci` in frontend/)
+pre-commit run --all-files
 
 # new migration, as your own user so that root does not own the file
 docker compose exec -u "$(id -u):$(id -g)" backend alembic revision --autogenerate -m "Describe it"
@@ -143,6 +152,7 @@ docker compose exec frontend npm ci && docker compose restart frontend   # packa
 | API routes, settings, database session | `backend/app/`: `api/v1/`, `core/config.py`, `db/session.py` |
 | Migrations, and what runs them on boot | `backend/alembic/versions/`, `backend/docker-entrypoint.sh` |
 | Pages and shadcn components | `frontend/src/`, `frontend/src/components/ui/` |
+| What CI checks | `.github/workflows/ci.yml`, with the backend setup in `.github/actions/backend/` |
 | Dockerfiles | `docker/`, with build contexts `backend/` and `frontend/` |
 | Code guidelines, architecture notes | Not here yet, they arrive with 1.6 |
 
@@ -158,6 +168,19 @@ docker compose exec frontend npm ci && docker compose restart frontend   # packa
   from 19.
 - **Backend containers run as root.** Their caches are kept out of the bind mount, because files
   owned by root stop `git worktree remove`.
+
+**CI and the pre-commit hook**
+
+- **Do not rename a CI job, and do not add `paths-ignore` or a job-level `if`.** The job names become
+  required checks in 1.7. A required check that never reports blocks the PR, and a skipped job counts
+  as passed.
+- **CI reads its versions from the repository**: uv and Node from `docker/*.Dockerfile`, Python from
+  `backend/.python-version` and Postgres from `compose.yml`. Never write one in the workflow.
+- **Some versions are written down twice, and CI fails when they differ**: Python in the Dockerfile
+  and `backend/.python-version`, ruff in `backend/uv.lock` and `.pre-commit-config.yaml`, and the
+  Node major in the Dockerfile and `@types/node`. Dependabot leaves ruff alone for this reason.
+- **Coverage counts files that no test imports.** The settings and the few exclusions, each with its
+  reason, are in `backend/pyproject.toml` and `frontend/vite.config.ts`.
 
 **This repository is public**
 
