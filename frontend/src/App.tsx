@@ -1,34 +1,28 @@
-import { useEffect, useState } from 'react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { fetchHealth, type HealthStatus } from '@/lib/health'
-
-const MESSAGES: Record<HealthStatus, string> = {
-  ok: 'The backend and the database are working.',
-  'database-unreachable': 'The backend cannot reach the database.',
-  'backend-unreachable': 'The backend cannot be reached.',
-}
+import { Navigate, Route, Routes } from 'react-router'
+import RequireAdmin from '@/components/RequireAdmin'
+import RequireAuth from '@/components/RequireAuth'
+import { routes } from '@/lib/routes'
+import UserCreate from '@/pages/admin/UserCreate'
+import UserEdit from '@/pages/admin/UserEdit'
+import Users from '@/pages/admin/Users'
+import Home from '@/pages/Home'
+import Login from '@/pages/Login'
+import Profile from '@/pages/Profile'
 
 export default function App() {
-  const [health, setHealth] = useState<HealthStatus | null>(null)
-
-  useEffect(() => {
-    void fetchHealth().then(setHealth)
-  }, [])
-
   return (
-    <main className="mx-auto flex min-h-svh max-w-sm flex-col justify-center p-4">
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <h1>isapantry</h1>
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p role="status" className={health && health !== 'ok' ? 'text-destructive' : undefined}>
-            {health ? MESSAGES[health] : 'Checking the backend...'}
-          </p>
-        </CardContent>
-      </Card>
-    </main>
+    <Routes>
+      <Route path={routes.login} element={<Login />} />
+      <Route element={<RequireAuth />}>
+        <Route path={routes.home} element={<Home />} />
+        <Route path={routes.profile} element={<Profile />} />
+        <Route element={<RequireAdmin />}>
+          <Route path={routes.admin.users} element={<Users />} />
+          <Route path={routes.admin.newUser} element={<UserCreate />} />
+          <Route path={routes.admin.editUser.pattern} element={<UserEdit />} />
+        </Route>
+        <Route path="*" element={<Navigate to={routes.home} replace />} />
+      </Route>
+    </Routes>
   )
 }

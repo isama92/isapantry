@@ -1,0 +1,38 @@
+import i18n from '@/i18n/i18n'
+
+// The fields that a form sends, with the label they have on the screen.
+const FIELD_LABELS = {
+  email: 'common.email',
+  password: 'common.password',
+  first_name: 'common.firstName',
+  last_name: 'common.lastName',
+  new_password: 'profile.newPassword',
+} as const
+
+type Issue = { type?: string; loc?: unknown[]; msg?: string; ctx?: Record<string, unknown> }
+
+function messageFor({ type, msg, ctx }: Issue): string | undefined {
+  if (type === 'string_too_short')
+    return i18n.t('errors.tooShort', { count: Number(ctx?.min_length) })
+  if (type === 'string_too_long')
+    return i18n.t('errors.tooLong', { count: Number(ctx?.max_length) })
+  if (msg?.startsWith('value is not a valid email address')) return i18n.t('errors.invalidEmail')
+  return msg
+}
+
+/**
+ * Turns the list of issues in a 422 into one sentence. Every other error carries its text
+ * in `detail`, and for those this returns null.
+ */
+export function formatValidationDetail(detail: unknown): string | null {
+  if (!Array.isArray(detail)) return null
+  const messages = (detail as Issue[]).flatMap((issue) => {
+    const message = messageFor(issue)
+    if (!message) return []
+    const name = String(issue.loc?.at(-1))
+    if (!Object.hasOwn(FIELD_LABELS, name)) return [message]
+    const field = i18n.t(FIELD_LABELS[name as keyof typeof FIELD_LABELS])
+    return [i18n.t('errors.field', { field, message })]
+  })
+  return messages.length > 0 ? messages.join('; ') : null
+}

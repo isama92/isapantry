@@ -8,8 +8,8 @@ It can track everything you buy, but it never forces you to. Most groceries are 
 come from an online order at Albert Heijn (ah.nl), with the rest added by hand, such as meat
 from a farmers market.
 
-**Status: only the skeleton exists.** The development stack runs and shows a start page that
-checks the backend and the database. There is nothing to use yet.
+**Status: only accounts exist.** People can log in, and an admin can manage the users. The pantry
+itself is not there yet.
 
 ## Stack
 
@@ -20,7 +20,7 @@ its authentication, single sign-on, households, scheduler and UI where they fit.
 | -------- | ------------------------------------------------------- |
 | Backend  | FastAPI, async SQLAlchemy, Alembic, Python              |
 | Frontend | React, TypeScript, Vite, Tailwind CSS, shadcn/ui        |
-| Database | PostgreSQL                                              |
+| Database | PostgreSQL, and Redis for the login limit               |
 | Infra    | Docker for development and production, images on GHCR    |
 
 ## Development setup
@@ -35,8 +35,17 @@ mkdir -p frontend/node_modules   # otherwise Docker creates it, owned by root
 docker compose up -d --build --wait
 ```
 
-Open <http://localhost:5180>. The page says whether the backend and the database work. Database
-migrations run each time the backend container starts.
+Database migrations run each time the backend container starts. There is no registration, so create
+the first admin from the command line. It asks for a password:
+
+```bash
+docker compose exec backend python -m app.cli init \
+  --email admin@example.com --first-name Test --last-name Admin
+```
+
+Then log in at <http://localhost:5180>. For a few fake users, one of them an admin, run
+`docker compose exec backend python -m app.cli seed` instead. It prints their password, and it
+refuses to run outside development.
 
 To run a second checkout at the same time, give it another `SLOT` in its `.env` before you start it.
 The slot is the last digit of every port, so slot 3 has its page on 5183.
@@ -117,17 +126,27 @@ Items that can run in parallel may still both add a database migration, and
   - Depends on: 1.1.
   - Done when: CI runs on a pull request and fails on a broken test, a broken migration or a
     second head.
-- [ ] **1.3 Accounts and households.** Login, sessions, single sign-on, user administration, and
-  households with members, roles, invitations and a timezone, taken over from isachore.
+- [x] **1.3a Accounts.** Login, sessions, a profile with a password change, and user administration,
+  taken over from isachore, with every text in English and Italian.
   - Depends on: 1.2.
-  - Done when: an admin can create a user, that user can create a household and invite somebody,
-    and the isachore tests for these areas pass here.
-- [ ] **1.4 Phone-first app shell.** Navigation, theme, translations and installation to the home
-  screen, designed for one hand on a small screen and then widened for a desktop. The languages are
-  English and Italian, as in isachore.
-  - Depends on: 1.3.
-  - Done when: every existing page works at phone width without sideways scrolling, every text
-    exists in both languages, and the app can be installed on a phone.
+  - Done when: the command line creates the first admin on an empty database, the admin creates a
+    user, and that user can log in and change their password but cannot reach the admin pages. A
+    disabled user is logged out and cannot return.
+- [ ] **1.3b Households.** Households with members, roles, invitations and a timezone, taken over
+  from isachore.
+  - Depends on: 1.3a.
+  - Done when: a user can create a household and invite somebody, the roles decide who may do what,
+    nobody sees a household they are not in, and the isachore tests for this area pass here.
+- [ ] **1.3c Single sign-on.** Logging in through an OpenID Connect provider, taken over from
+  isachore.
+  - Depends on: 1.3a. It follows 1.3b, because the items in this part are done in order.
+  - Done when: a user can log in through a provider, without a provider configured nothing of it is
+    visible, and the isachore tests for this area pass here.
+- [ ] **1.4 Phone-first app shell.** Navigation, theme and installation to the home screen, designed
+  for one hand on a small screen and then widened for a desktop.
+  - Depends on: 1.3a, 1.3b, 1.3c.
+  - Done when: every existing page works at phone width without sideways scrolling, and the app can
+    be installed on a phone.
 - [ ] **1.5 Images and production files.** Published images on GHCR and the production Compose
   files.
   - Depends on: 1.2.
@@ -144,6 +163,10 @@ Items that can run in parallel may still both add a database migration, and
     changes documentation can still be merged.
 
 **In parallel:** nothing. The items are done in order, each in its own pull request.
+
+Isachore also has two-factor login, email confirmation, impersonation (an admin acting as another
+user) and personal access tokens. They are left out of 1.3 on purpose, and can be added later if
+somebody needs them.
 
 ### Part 2: The pantry by hand
 

@@ -3,7 +3,7 @@
 Self-hosted pantry and grocery tracker for households: what is in the house, how much, and when
 it expires. Phone-first, with optional links to Albert Heijn (AH).
 
-**Only the skeleton exists**: a health endpoint, a start page and the development stack. This file
+**Only accounts exist**: login, a profile and user administration, without households. This file
 describes what is already true, so do not assume that a command or path from isachore works here.
 
 ## Read this first
@@ -71,7 +71,7 @@ The main checkout is slot 0 and worktrees use 1 to 9. Everything else follows fr
 | Frontend | `518${SLOT}` | 5180 | 5183 |
 | Backend | `820${SLOT}` | 8200 | 8203 |
 | Postgres | `550${SLOT}` | 5500 | 5503 |
-| Mail catcher, arrives with 1.3 | `830${SLOT}` | 8300 | 8303 |
+| Mail catcher, arrives with the first item that sends email | `830${SLOT}` | 8300 | 8303 |
 
 - Before taking a slot, look at the `.env` of every checkout in `git worktree list`. A stopped stack
   still owns its slot.
@@ -128,6 +128,12 @@ npm run build        # also type checks, tests included
 # what the pre-commit hook runs, on every file (needs `npm ci` in frontend/)
 pre-commit run --all-files
 
+# accounts
+docker compose exec backend python -m app.cli init --email admin@example.com \
+  --first-name Test --last-name Admin                        # the first admin, asks for a password
+docker compose exec backend python -m app.cli seed           # fake users, development only
+docker compose exec backend python -m app.cli clear-login-throttle
+
 # new migration, as your own user so that root does not own the file
 docker compose exec -u "$(id -u):$(id -g)" backend alembic revision --autogenerate -m "Describe it"
 docker compose exec backend alembic upgrade head
@@ -147,14 +153,17 @@ docker compose exec frontend npm ci && docker compose restart frontend   # packa
 | What to build next, and what it depends on | [README.md](README.md#roadmap) |
 | What is still unverified about AH | [README.md](README.md#open-questions) |
 | Code conventions, until this repository has its own | isachore, `guidelines.md` |
-| Auth, households, timezones, frontend, deployment | isachore, `docs/architecture/` |
+| Sessions, login limit, CSRF, last admin, audit lines | [docs/architecture/auth.md](docs/architecture/auth.md) |
+| API calls, translations, changed components, test helpers | [docs/architecture/frontend.md](docs/architecture/frontend.md) |
+| Households, timezones, single sign-on, deployment | isachore, `docs/architecture/` |
 | Setup for a fresh clone | [README.md](README.md#development-setup) |
 | API routes, settings, database session | `backend/app/`: `api/v1/`, `core/config.py`, `db/session.py` |
+| Who may call a route | `backend/app/api/deps.py`: `CurrentUser`, `AdminUser` |
 | Migrations, and what runs them on boot | `backend/alembic/versions/`, `backend/docker-entrypoint.sh` |
 | Pages and shadcn components | `frontend/src/`, `frontend/src/components/ui/` |
 | What CI checks | `.github/workflows/ci.yml`, with the backend setup in `.github/actions/backend/` |
 | Dockerfiles | `docker/`, with build contexts `backend/` and `frontend/` |
-| Code guidelines, architecture notes | Not here yet, they arrive with 1.6 |
+| Code guidelines | Not here yet, they arrive with 1.6 |
 
 ## Traps that already apply
 
@@ -164,6 +173,10 @@ docker compose exec frontend npm ci && docker compose restart frontend   # packa
   writes an empty migration.
 - **`DATABASE_URL` has no default**, and neither has the proxy target in `vite.config.ts`. A default
   port on the host could belong to another checkout. Run the app in its stack.
+- **`REDIS_URL` has no default either.** A wrong one is easy to miss, because the login then works
+  without a limit. The tests use a fake Redis.
+- **The tests use their own database**, the development one with `_test` added, and create it again
+  on every run. So do not run the suite twice at the same time in one stack.
 - **Stay on Postgres 18.** Production uses a shared server on that major, so do not use features
   from 19.
 - **Backend containers run as root.** Their caches are kept out of the bind mount, because files

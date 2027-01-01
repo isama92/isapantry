@@ -34,3 +34,5 @@ runs:
         docker compose up -d --wait db
         source .env
         echo "DATABASE_URL=${DATABASE_URL/@db:5432/@localhost:550$SLOT}" >> "$GITHUB_ENV"
+        # Only so that the settings load. The tests use a fake Redis.
+        echo "REDIS_URL=$REDIS_URL" >> "$GITHUB_ENV"
