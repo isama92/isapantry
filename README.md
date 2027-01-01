@@ -43,6 +43,15 @@ The slot is the last digit of every port, so slot 3 has its page on 5183.
 [CLAUDE.md](CLAUDE.md#ports-compose-names-and-volumes-one-slot-per-checkout) has the full rule, and
 the commands for tests and linting.
 
+To commit changes, install the Git hook that lints and formats them. You need
+[uv](https://docs.astral.sh/uv/) and the Node version from `docker/frontend.Dockerfile`:
+
+```bash
+uv tool install pre-commit
+pre-commit install       # once per clone, and it covers all its worktrees
+cd frontend && npm ci    # once per checkout, because the hook runs ESLint and Prettier from here
+```
+
 `docker compose down` stops the stack. Adding `-v` also deletes its database.
 
 ## Licence
@@ -102,7 +111,7 @@ Items that can run in parallel may still both add a database migration, and
   - Depends on: nothing.
   - Done when: the stack starts from a fresh clone, and two worktrees and isachore can all run
     at the same time.
-- [ ] **1.2 Quality checks.** Formatting, linting, both test suites, the pre-commit hook and CI,
+- [x] **1.2 Quality checks.** Formatting, linting, both test suites, the pre-commit hook and CI,
   including a build of an empty database from the migrations and a check for a single
   migration head.
   - Depends on: 1.1.

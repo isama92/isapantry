@@ -1,0 +1,138 @@
+name: CI
+
+# No `paths-ignore` on purpose. These jobs are meant to be required checks, and a required
+# check that never reports blocks the pull request, also when it only changes documentation.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # A new push replaces the run of a pull request. Every commit on main keeps its own result.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    # Naming bash also turns on pipefail, which the default shell does not.
+    shell: bash
+
+# Branch protection finds a required check by its job name. Renaming a job here blocks every
+# pull request until the setting on GitHub is changed too.
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/backend
+      - run: uv run --frozen ruff check .
+      - run: uv run --frozen ruff format --check .
+      # Exits with an error by itself when it collects no tests.
+      - run: uv run --frozen pytest
+
+  migrations:
+    name: Migrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/backend
+      # `upgrade head` refuses two heads as well, but this says what is wrong.
+      - name: Exactly one head
+        run: |
+          heads=$(uv run --frozen alembic heads)
+          echo "$heads"
+          count=$(grep -c . <<< "$heads" || true)
+          if [ "$count" -ne 1 ]; then
+            echo "::error::Expected one migration head, found $count. See 'Migrations: the second branch moves' in CLAUDE.md."
+            exit 1
+          fi
+      - name: The migrations build an empty database
+        run: uv run --frozen alembic upgrade head
+      # Catches a changed model that has no migration.
+      - name: The migrations match the models
+        run: uv run --frozen alembic check
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Read from the Dockerfile for the same reason as uv in .github/actions/backend.
+      - id: toolchain
+        working-directory: .
+        run: |
+          node=$(sed -n 's|^FROM node:\([0-9.]*\)-alpine.*|\1|p' docker/frontend.Dockerfile)
+          test -n "$node"
+          echo "node=$node" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ steps.toolchain.outputs.node }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      # Type checks first, tests included.
+      - run: npm run build
+      - run: npm run test -- --reporter=default --reporter=json --outputFile.json="$RUNNER_TEMP/vitest.json"
+      # A Node upgrade once made vitest collect nothing in the sibling application, and the
+      # run still passed.
+      - name: Tests were collected and passed
+        run: |
+          jq '{numTotalTests, numPassedTests}' "$RUNNER_TEMP/vitest.json"
+          jq -e '.numPassedTests > 0' "$RUNNER_TEMP/vitest.json"
+
+  configuration:
+    name: Configuration
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: compose.yml is valid
+        run: |
+          cp .env.example .env
+          docker compose config --quiet
+      - name: Versions that are written down twice agree
+        run: |
+          failed=0
+          agree() {
+            echo "$1: '$2' and '$3'"
+            if [ -z "$2" ] || [ "$2" != "$3" ]; then
+              echo "::error::$1 must be the same in both files, found '$2' and '$3'."
+              failed=1
+            fi
+          }
+          agree "Python in docker/backend.Dockerfile and backend/.python-version" \
+            "$(sed -n 's|^FROM python:\([0-9.]*\)-slim.*|\1|p' docker/backend.Dockerfile)" \
+            "$(cat backend/.python-version)"
+          agree "ruff in backend/uv.lock and .pre-commit-config.yaml" \
+            "$(sed -n '/^name = "ruff"$/{n;s/^version = "\(.*\)"$/\1/p}' backend/uv.lock)" \
+            "$(sed -n '/ruff-pre-commit$/{n;s/^ *rev: v//p}' .pre-commit-config.yaml)"
+          agree "The Node major in docker/frontend.Dockerfile and of @types/node in frontend/package-lock.json" \
+            "$(sed -n 's|^FROM node:\([0-9]*\).*|\1|p' docker/frontend.Dockerfile)" \
+            "$(jq -r '.packages["node_modules/@types/node"].version | split(".")[0]' frontend/package-lock.json)"
+          exit "$failed"

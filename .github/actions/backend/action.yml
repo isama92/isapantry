@@ -1,0 +1,36 @@
+name: Backend environment
+description: Installs uv and the backend dependencies, and starts an empty database
+
+runs:
+  using: composite
+  steps:
+    # Read from the Dockerfile, so that CI cannot drift from the image. The test stops an
+    # empty version, which setup-uv would silently replace with the latest one. Python comes
+    # from backend/.python-version, and the Configuration job checks that one.
+    - id: toolchain
+      shell: bash
+      run: |
+        uv=$(sed -n 's|^COPY --from=ghcr.io/astral-sh/uv:\([0-9.]*\) .*|\1|p' docker/backend.Dockerfile)
+        test -n "$uv"
+        echo "uv=$uv" >> "$GITHUB_OUTPUT"
+
+    # This action has no moving major tag, so the full version is needed.
+    - uses: astral-sh/setup-uv@v10.4.2
+      with:
+        version: ${{ steps.toolchain.outputs.uv }}
+        working-directory: backend
+
+    # --locked and not --frozen, because --frozen does not notice that uv.lock is out of date
+    # with pyproject.toml.
+    - shell: bash
+      working-directory: backend
+      run: uv sync --locked
+
+    # The database of the development stack, so that compose.yml is the only file that says
+    # which Postgres this is. Its volume is new on every run, so it is always empty.
+    - shell: bash
+      run: |
+        cp .env.example .env
+        docker compose up -d --wait db
+        source .env
+        echo "DATABASE_URL=${DATABASE_URL/@db:5432/@localhost:550$SLOT}" >> "$GITHUB_ENV"
