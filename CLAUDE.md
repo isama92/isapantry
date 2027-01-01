@@ -3,9 +3,8 @@
 Self-hosted pantry and grocery tracker for households: what is in the house, how much, and when
 it expires. Phone-first, with optional links to Albert Heijn (AH).
 
-**Nothing is built yet.** The repository holds documentation only. This file describes what is
-already true. Commands, paths and code traps arrive with the initial setup, so do not assume
-that one from isachore works here.
+**Only the skeleton exists**: a health endpoint, a start page and the development stack. This file
+describes what is already true, so do not assume that a command or path from isachore works here.
 
 ## Read this first
 
@@ -20,7 +19,7 @@ traps that bite before you would think to look anything up.
 
 ## Workflow
 
-- **The initial setup (roadmap part 1) is done on `main`.** After that, never commit to `main`.
+- **Never commit to `main`.** Everything goes through a pull request, the initial setup included.
 - **One feature, one branch, one worktree, one PR.** Always start from an updated `main`. Take one
   roadmap item at a time, and check that everything it depends on is merged.
 - **The maintainer reviews and merges. Agents never merge**, and never enable auto-merge.
@@ -46,7 +45,7 @@ git fetch origin
 git worktree add --no-track -b <branch> ../isapantry-worktrees/<branch> origin/main
 
 # remove, only after the PR is merged
-(cd ../isapantry-worktrees/<branch> && docker compose down -v)   # once there is a stack
+(cd ../isapantry-worktrees/<branch> && docker compose down -v)
 git worktree remove ../isapantry-worktrees/<branch>
 git branch -D <branch>
 ```
@@ -59,7 +58,7 @@ git branch -D <branch>
 
 ### Ports, Compose names and volumes: one slot per checkout
 
-The setup implements this rule. Every checkout has a `.env` with its own `SLOT`, a single digit.
+Every checkout has a `.env`, copied from `.env.example`, with its own `SLOT`, a single digit.
 The main checkout is slot 0 and worktrees use 1 to 9. Everything else follows from it:
 
 | What | Value | Slot 0 | Slot 3 |
@@ -68,7 +67,7 @@ The main checkout is slot 0 and worktrees use 1 to 9. Everything else follows fr
 | Frontend | `518${SLOT}` | 5180 | 5183 |
 | Backend | `820${SLOT}` | 8200 | 8203 |
 | Postgres | `550${SLOT}` | 5500 | 5503 |
-| Mail catcher | `830${SLOT}` | 8300 | 8303 |
+| Mail catcher, arrives with 1.3 | `830${SLOT}` | 8300 | 8303 |
 
 - Before taking a slot, look at the `.env` of every checkout in `git worktree list`. A stopped stack
   still owns its slot.
@@ -98,6 +97,40 @@ before merging"). Until the maintainer has turned it on, check it yourself.
 Generated files, such as an API spec or a lockfile, follow the same idea. Take the version from
 `main` and generate the file again. Never resolve it by hand.
 
+## Commands
+
+Run these from the root of the checkout. The backend commands need its stack to be running.
+
+```bash
+# start the stack (first time: copy .env.example to .env and choose a free SLOT)
+mkdir -p frontend/node_modules
+docker compose up -d --build --wait
+
+# backend
+docker compose exec backend pytest
+docker compose exec backend ruff check .
+docker compose exec backend ruff format .
+
+# frontend, on the host with the Node version from docker/frontend.Dockerfile
+cd frontend
+npm ci
+npm run test
+npm run lint
+npm run format
+npm run build        # also type checks, tests included
+
+# new migration, as your own user so that root does not own the file
+docker compose exec -u "$(id -u):$(id -g)" backend alembic revision --autogenerate -m "Describe it"
+docker compose exec backend alembic upgrade head
+```
+
+After a dependency change, the containers need it too:
+
+```bash
+docker compose up -d --build                               # backend/uv.lock
+docker compose exec frontend npm ci && docker compose restart frontend   # package-lock.json
+```
+
 ## Where things are
 
 | Looking for | Go to |
@@ -106,9 +139,23 @@ Generated files, such as an API spec or a lockfile, follow the same idea. Take t
 | What is still unverified about AH | [README.md](README.md#open-questions) |
 | Code conventions, until this repository has its own | isachore, `guidelines.md` |
 | Auth, households, timezones, frontend, deployment | isachore, `docs/architecture/` |
-| Commands, code layout, architecture notes | Not here yet, they arrive with part 1 |
+| Setup for a fresh clone | [README.md](README.md#development-setup) |
+| API routes, settings, database session | `backend/app/`: `api/v1/`, `core/config.py`, `db/session.py` |
+| Migrations, and what runs them on boot | `backend/alembic/versions/`, `backend/docker-entrypoint.sh` |
+| Pages and shadcn components | `frontend/src/`, `frontend/src/components/ui/` |
+| Dockerfiles | `docker/`, with build contexts `backend/` and `frontend/` |
+| Code guidelines, architecture notes | Not here yet, they arrive with 1.6 |
 
 ## Traps that already apply
+
+**Development stack**
+
+- **Export every new model from `app/models/__init__.py`.** Otherwise Alembic does not see it and
+  writes an empty migration.
+- **`DATABASE_URL` has no default**, and neither has the proxy target in `vite.config.ts`. A default
+  port on the host could belong to another checkout. Run the app in its stack.
+- **Backend containers run as root.** Their caches are kept out of the bind mount, because files
+  owned by root stop `git worktree remove`.
 
 **This repository is public**
 
