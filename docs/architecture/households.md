@@ -1,7 +1,6 @@
 # Households
 
-Only what the code does not show at a glance. It is taken over from isachore, and the differences
-are listed at the end.
+Only what the code does not show at a glance.
 
 **Nothing creates a household automatically.** Not a new user, not `cli init`. Being in none is a
 normal state with its own page, and so is being in several. Only the development seed adds them.
@@ -93,15 +92,3 @@ Nothing depends on a date yet. What part 2 has to respect:
 `household_created`, `household_deleted`, `household_transferred`, `household_joined`,
 `household_left` and `household_member_removed`, with only the id of the household in the detail. A
 transfer that follows from disabling or enabling somebody says `automatic`, and its actor is the admin.
-
-## Different from isachore
-
-- Two roles instead of three, and the owner is a role instead of a column next to it.
-- A disabled owner is followed by another member. In isachore an app admin solves it by hand, on pages
-  that do not exist here.
-- Deleting is final. In isachore it hides the household, and an app admin can bring it back.
-- An invitation stores a hash, lasts 7 days instead of one, and has no list of old ones, no limit of
-  five and no hourly job.
-- Joining needs a session before the page shows anything.
-- The simultaneous requests are tested.
-- Left out: the household log, the search and the sorting in the lists, and everything about chores.

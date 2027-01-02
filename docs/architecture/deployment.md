@@ -11,8 +11,6 @@ Only what the files do not show at a glance. How to run it is in the
 - **They run as any user, on a read-only file system, without a capability.** The backend writes
   nothing. nginx writes to `/tmp` only, so it listens on 8080 and has a configuration and an entrypoint
   of its own instead of those of its image.
-- **Each Dockerfile has one line that starts from Python or Node.** CI reads the version from it, and
-  two of them would break that.
 - **Migrations run in the entrypoint**, before the server, and a failed one stops it. They do not run
   with another command, so `docker compose run --rm backend alembic history` changes nothing.
 - There is no lock around them, so run one backend per database.
@@ -25,9 +23,8 @@ Only what the files do not show at a glance. How to run it is in the
   runs, or an old run that somebody starts again, would put it back. When the newest commit then fails
   its checks, `latest` waits for the next one that passes.
 - A tag is the full hash of the commit. Nothing removes old ones.
-- **New packages on GHCR start as private**, whatever the repository is. After the first publish, the
-  maintainer makes `isapantry-backend` and `isapantry-frontend` public once, in the settings of each
-  package, or checks that they are. Until then `docker compose pull` says `denied`.
+- **A new package on GHCR starts as private**, whatever the repository is. The maintainer makes it public
+  once, in its settings. Until then `docker compose pull` says `denied`.
 - The images get the fixes of their base images when they are built, so only on a merge.
 
 `docker/smoke-test.sh` runs `deploy/` with two images, behind a real proxy on the host and then behind
@@ -44,8 +41,8 @@ docker/smoke-test.sh test
 The chain is a proxy with HTTPS, then our web server, then the backend.
 
 - **Our web server believes `X-Forwarded-For` only from `TRUSTED_PROXY`.** Anybody else counts as the
-  address that they connect from. It does not trust every private range, which is what isachore does,
-  because then anybody at home could choose an address and get around the login limit.
+  address that they connect from. It does not trust every private range, because
+  then anybody at home could choose an address and get around the login limit.
 - **It takes the last address in the header**, the one that the proxy added itself. What the client
   sends comes before it. That is why `real_ip_recursive` is off: with a whole network in
   `TRUSTED_PROXY`, it would skip a last address from that network and believe the one before it.
@@ -70,7 +67,7 @@ The chain is a proxy with HTTPS, then our web server, then the backend.
   cache of a browser.
 - **The Content-Security-Policy allows `'unsafe-inline'` for styles only**, for the toasts.
 - **The camera is switched off in the `Permissions-Policy`.** Item 3.3 has to change that.
-- **It finds the backend as `isapantry-backend`**, and the backend finds Redis as `isapantry-redis`. On a network that is shared with a proxy, `backend`
-  could be the one of another application. It looks the name up again every few seconds, because an
-  update gives the backend another address.
+- **It finds the backend as `isapantry-backend`**, and the backend finds Redis as `isapantry-redis`.
+  On a network that is shared with a proxy, `backend` could be the one of another application. It looks
+  the name up again every few seconds, because an update gives the backend another address.
 - There is no `Strict-Transport-Security`, because HTTPS belongs to the proxy in front.

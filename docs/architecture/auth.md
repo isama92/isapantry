@@ -1,7 +1,6 @@
 # Accounts and sessions
 
-Only what the code does not show at a glance. It is taken over from isachore, and the differences
-are listed at the end.
+Only what the code does not show at a glance.
 
 ## Sessions
 
@@ -15,7 +14,6 @@ are listed at the end.
 - **Change the user first and call `end_sessions` after that.** The login holds a lock on the user
   while it adds its session. The change waits for that lock, so the delete also finds the new
   session.
-
 - Disabling or enabling a user can also give a household another owner, see
   [households.md](households.md#there-is-always-one-owner).
 
@@ -132,16 +130,3 @@ Outside development the server does not start with `COOKIES_SECURE=false`, with 
 that is missing or publicly known, or with single sign-on that is partly configured or not on HTTPS.
 The check runs when the server starts and not when the settings load, so that Alembic and the CLI
 keep working. `DATABASE_URL` and `REDIS_URL` have no default, so without them nothing starts.
-
-## Different from isachore
-
-- Left out: two-factor login, email confirmation, impersonation, personal access tokens, avatars.
-- The login attempt is counted before the password check instead of after a failure.
-- The session token is not accepted as a Bearer token, and the CSRF header is also required without
-  a session.
-- Guessing the current password on the profile is limited.
-- Audit events are log lines instead of a table.
-- Admins who disable each other at the same moment are handled.
-- Single sign-on needs `email_verified`, never replaces a link, and never turns the password login
-  off. It does not get the return path, and does not cache the keys. It uses `httpx` and `joserfc`,
-  without `authlib`.
