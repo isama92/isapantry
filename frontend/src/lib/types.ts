@@ -111,13 +111,42 @@ export type Batch = {
   expires_on_if_opened: string | null
 }
 
-/** What is in the house of one product, in the order in which it expires. */
+type Person = { id: number; first_name: string; last_name: string }
+
+/** Something that somebody did with the stock of a product. */
+export type StockChange = {
+  id: number
+  /** A plain string, because a newer server may know more of them. */
+  kind: string
+  /** How many packs were added or taken. */
+  quantity: string
+  quantity_before: string
+  quantity_after: string
+  /** In the timezone of the household, so it starts with the day and the time there. */
+  at: string
+  by: Person | null
+  is_undone: boolean
+  undone_by: Person | null
+  /** Only the last one that is not undone yet. */
+  can_undo: boolean
+}
+
+/** What is in the house of one product, in the order of use. */
 export type Stock = {
   /** In the household, which can be another day than here. */
   today: string
   /** What to suggest for a pack that is bought today. */
   suggested_expires_on: string | null
   batches: Batch[]
+  /** The newest one, also when it was undone. */
+  last_change: StockChange | null
+}
+
+/** What to use or throw away. Without a batch it goes on in the next one. */
+export type StockUse = {
+  kind: 'used' | 'thrown_away'
+  quantity: string
+  batch?: { id: number; quantity_was: string }
 }
 
 export type BatchPayload = {

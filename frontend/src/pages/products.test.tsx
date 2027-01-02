@@ -483,14 +483,14 @@ test('shows an archived product with what is left of it, until it is back', asyn
 
   expect(await heading('Milk')).toBeVisible()
   expect(screen.getByText(/This product is archived/)).toBeVisible()
-  expect(await rows()).toEqual(['1 packNo date'])
+  expect(await rows()).toEqual(['1 packNo dateUse'])
   expect(screen.queryByRole('link', { name: 'Add packs' })).not.toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Edit product' })).not.toBeInTheDocument()
   await press(user, 'Bring it back')
 
   expect(await screen.findByRole('link', { name: 'Add packs' })).toBeVisible()
   expect(screen.queryByText(/This product is archived/)).not.toBeInTheDocument()
-  expect(await rows()).toEqual(['1 packNo date'])
+  expect(await rows()).toEqual(['1 packNo dateUse', 'Add packs'])
 })
 
 test('explains a product that could not be brought back', async () => {

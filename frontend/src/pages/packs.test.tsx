@@ -1,72 +1,26 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import type { Batch, LocationInList, MyHousehold, Product, Stock } from '@/lib/types'
-import { heading, member as me, renderApp, signedInAs, stubApi } from '@/test/utils'
+import {
+  API,
+  PAGE,
+  cabin,
+  cellar,
+  fridge,
+  home,
+  milk,
+  opened,
+  packs,
+  pantry,
+  press,
+  question,
+  refused,
+  rows,
+} from '@/test/pantry'
+import { heading, renderApp, stubApi } from '@/test/utils'
 
-const API = '/api/v1/households/7'
-const PAGE = '/pantry/7/products/1'
-
-const home: MyHousehold = {
-  id: 7,
-  name: 'The flat',
-  timezone: 'Europe/Rome',
-  role: 'member',
-  member_count: 2,
-  is_current: true,
-}
-const cabin: MyHousehold = { ...home, id: 8, name: 'The cabin', is_current: false }
-const milk: Product = {
-  id: 1,
-  name: 'Milk',
-  pack_size: { amount: '1', label: 'l' },
-  minimum_stock: null,
-  shelf_life_days: 7,
-  opened_shelf_life_days: 3,
-  is_archived: false,
-}
-const fridge: LocationInList = { id: 1, name: 'Fridge', batch_count: 1 }
-const cellar: LocationInList = { id: 2, name: 'Cellar', batch_count: 0 }
-const packs: Batch = {
-  id: 5,
-  product_id: 1,
-  quantity: '3',
-  expires_on: '2027-01-20',
-  location: { id: 1, name: 'Fridge' },
-  opened_on: null,
-  expires_on_if_opened: '2027-01-05',
-}
-const opened: Batch = { ...packs, quantity: '0.5', opened_on: '2027-01-01' }
-const refused = (status: number) => ({ status, body: { detail: 'English' } })
-
-/** A backend with these packs, where every change works. */
-function pantry(batches: Batch[] = [packs], product: Product = milk) {
-  const stock: Stock = {
-    today: '2027-01-02',
-    suggested_expires_on: product.shelf_life_days ? '2027-01-09' : null,
-    batches,
-  }
-  return {
-    ...signedInAs(me),
-    'GET /api/v1/households': { body: [home] },
-    [`GET ${API}/products/1`]: { body: product },
-    [`GET ${API}/batches`]: { body: stock },
-    [`GET ${API}/locations`]: { body: [fridge, cellar] },
-    [`POST ${API}/batches`]: { status: 201, body: packs },
-    [`PATCH ${API}/batches/5`]: { body: packs },
-    [`POST ${API}/batches/5/open`]: { body: opened },
-    [`DELETE ${API}/batches/5`]: { status: 204 },
-  }
-}
-const rows = async () =>
-  (await within(await screen.findByRole('main')).findAllByRole('listitem')).map(
-    (row) => row.textContent,
-  )
-const press = async (user: ReturnType<typeof renderApp>, name: string) =>
-  user.click(await screen.findByRole('button', { name }))
 const quantity = () => screen.findByLabelText('How many packs')
 const day = () => screen.findByLabelText('Expires on (optional)')
 const place = () => screen.findByLabelText('Where (optional)')
-const question = async () => within(await screen.findByRole('alertdialog'))
 
 test('shows what is in the house, with a warning in words', async () => {
   stubApi(
@@ -82,10 +36,11 @@ test('shows what is in the house, with a warning in words', async () => {
   expect(await heading('Milk')).toBeVisible()
   expect(screen.getByText('1 l per pack')).toBeVisible()
   expect(await rows()).toEqual([
-    '1 packExpired 31 Dec 2026Fridge',
-    'Opened 1 JanOne pack at 50%Expires todayFridge',
-    '2 packs and one at 50%Expires 20 Jan',
-    '6 packsNo dateFridge',
+    '1 packExpired 31 Dec 2026FridgeUse',
+    'Opened 1 JanOne pack at 50%Expires todayFridgeUse',
+    '2 packs and one at 50%Expires 20 JanUse',
+    '6 packsNo dateFridgeUse',
+    'Add packs',
   ])
 })
 
@@ -109,16 +64,18 @@ test('looks again when somebody comes back to the app', async () => {
         : { body: { ...first[`GET ${API}/batches`].body, batches: [answers.shift()] } },
   })
   renderApp(PAGE)
-  expect(await rows()).toEqual(['3 packsExpires 20 JanFridge'])
+  expect(await rows()).toEqual(['3 packsExpires 20 JanFridgeUse', 'Add packs'])
 
   fireEvent(document, new Event('visibilitychange'))
-  await waitFor(async () => expect(await rows()).toEqual(['2 packsExpires 20 JanFridge']))
+  await waitFor(async () =>
+    expect(await rows()).toEqual(['2 packsExpires 20 JanFridgeUse', 'Add packs']),
+  )
 
   // A phone that wakes up has no network for a moment.
   lost = true
   fireEvent(document, new Event('visibilitychange'))
   expect(await screen.findByRole('alert')).toBeVisible()
-  expect(await rows()).toEqual(['2 packsExpires 20 JanFridge'])
+  expect(await rows()).toEqual(['2 packsExpires 20 JanFridgeUse', 'Add packs'])
 })
 
 test('shows nothing to somebody who is no longer in the household', async () => {
@@ -473,15 +430,11 @@ test('an opened pack stays one pack, until it was not opened after all', async (
   )
 })
 
-test('removing asks first', async () => {
+test('removing asks nothing, because it can be undone', async () => {
   const api = stubApi(pantry())
   const user = renderApp(`${PAGE}/packs/5`)
 
   await press(user, 'Remove')
-  const ask = await question()
-  expect(ask.getByText(/You cannot undo this/)).toBeVisible()
-  expect(api.sent('DELETE', `${API}/batches/5`)).toHaveLength(0)
-  await user.click(ask.getByRole('button', { name: 'Remove' }))
 
   expect(await screen.findByText('Packs removed')).toBeVisible()
   expect(await heading('Milk')).toBeVisible()
@@ -493,7 +446,6 @@ test('explains packs that are not removed', async () => {
   const user = renderApp(`${PAGE}/packs/5`)
 
   await press(user, 'Remove')
-  await user.click((await question()).getByRole('button', { name: 'Remove' }))
 
   expect(await screen.findByRole('alert')).toHaveTextContent('These packs are no longer there.')
 })
@@ -562,12 +514,11 @@ test('packs are not removed while they are being saved', async () => {
   await quantity()
   await press(user, 'One pack more')
   await press(user, 'Save')
-  await press(user, 'Remove')
-  const confirm = (await question()).getByRole('button', { name: 'Remove' })
-  expect(confirm).toBeDisabled()
+  const remove = screen.getByRole('button', { name: 'Remove' })
+  expect(remove).toBeDisabled()
   await act(async () => send())
 
-  await waitFor(() => expect(confirm).toBeEnabled())
+  await waitFor(() => expect(remove).toBeEnabled())
   expect(api.sent('DELETE', `${API}/batches/5`)).toHaveLength(0)
 })
 

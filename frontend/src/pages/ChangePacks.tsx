@@ -1,12 +1,13 @@
+import { Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router'
 import { toast } from 'sonner'
-import ConfirmButton from '@/components/ConfirmButton'
 import FormError from '@/components/FormError'
 import PageTitle from '@/components/PageTitle'
 import OpenPack from '@/components/packs/OpenPack'
 import PackForm from '@/components/packs/PackForm'
+import { Button } from '@/components/ui/button'
 import { api, errorMessage } from '@/lib/api'
 import { endpoints } from '@/lib/endpoints'
 import { routes } from '@/lib/routes'
@@ -112,15 +113,10 @@ function ChangePage({
             )}
             <section className="flex flex-col items-start gap-3 px-2 pt-2">
               <p className="text-sm text-muted-foreground">{t('packs.removeText')}</p>
-              {/* Never disabled, because it gets the focus back when the question closes. */}
-              <ConfirmButton
-                variant="destructive"
-                label={t('packs.remove')}
-                title={t('packs.removeTitle', { name: product.name })}
-                text={t('packs.removeQuestion')}
-                blocked={busy || saving}
-                onConfirm={() => void remove()}
-              />
+              <Button variant="destructive" disabled={busy || saving} onClick={() => void remove()}>
+                <Trash2Icon aria-hidden />
+                {t('packs.remove')}
+              </Button>
               <FormError>{error}</FormError>
             </section>
           </>

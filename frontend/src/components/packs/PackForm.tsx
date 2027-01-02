@@ -1,16 +1,15 @@
-import { MinusIcon, PlusIcon } from 'lucide-react'
 import { useId, useState, type ReactNode, type SubmitEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import DateField from '@/components/DateField'
-import Field from '@/components/Field'
 import FormError from '@/components/FormError'
 import Optional from '@/components/Optional'
+import PacksField from '@/components/packs/PacksField'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
-import { parseAmount, showAmount, showPacks, stepAmount } from '@/lib/amount'
+import { parseAmount, showAmount, showPacks } from '@/lib/amount'
 import { ApiError, api, errorMessage } from '@/lib/api'
 import { showDay } from '@/lib/dates'
 import { endpoints } from '@/lib/endpoints'
@@ -85,26 +84,6 @@ export default function PackForm({
     setQuantity(value)
   }
 
-  function stepButton(step: 1 | -1) {
-    // Something that is no amount starts again at one.
-    const next = amount || step === 1 ? stepAmount(amount, step) : null
-    const impossible = !next || (opened && Number(next) > 1)
-    return (
-      <Button
-        type="button"
-        variant="outline"
-        size="icon"
-        aria-label={step === 1 ? t('packs.more') : t('packs.less')}
-        // Not `disabled`, because that takes the focus away from somebody who just pressed it.
-        aria-disabled={impossible}
-        className="aria-disabled:opacity-50"
-        onClick={() => !impossible && typeQuantity(shown(next))}
-      >
-        {step === 1 ? <PlusIcon aria-hidden /> : <MinusIcon aria-hidden />}
-      </Button>
-    )
-  }
-
   /** Whether the chosen location was removed since this page opened. */
   async function lostLocation(): Promise<boolean> {
     if (place === null) return false
@@ -162,14 +141,8 @@ export default function PackForm({
       <Card>
         <CardContent>
           <form className="flex flex-col gap-5" onSubmit={(event) => void onSubmit(event)}>
-            <Field
+            <PacksField
               label={t('packs.quantity')}
-              name="quantity"
-              inputMode="decimal"
-              autoComplete="off"
-              enterKeyHint="done"
-              className="text-center"
-              before={stepButton(-1)}
               error={invalid}
               hint={
                 amount?.includes('.')
@@ -178,9 +151,8 @@ export default function PackForm({
               }
               value={quantity}
               onValue={typeQuantity}
-            >
-              {stepButton(1)}
-            </Field>
+              max={opened ? '1' : undefined}
+            />
             <DateField
               label={t('packs.expires')}
               hint={suggestion && day === suggestion.day ? suggestion.reason : undefined}

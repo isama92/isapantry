@@ -135,9 +135,10 @@ there, decide how the second one finds out.
   a household, a household before what is in it, and several rows of one table go by id.
 - **Lock the household for a change to itself, its members, its owner or its invitations.**
   `MyHouseholdLocked` and `OwnedHousehold` do that.
-- **`MyHousehold` locks nothing**, so a route that changes stock first calls `hold_household`, and then locks the rows
-  with that stock. That holds up nobody except a change to the household or its locations. Without it, deleting
-  one of those at that moment is a deadlock. See [batches.md](docs/architecture/batches.md#locks).
+- **`MyHousehold` locks nothing**, so a route that changes stock calls `hold_for_change` and `lock_stock`, and ends with
+  `record`. That holds up nobody except a change to the same product, to the household or to its locations.
+  See [stock.md](docs/architecture/stock.md#locks).
+- **A row that points at a user locks that user.** So lock them before the household, as `hold_for_change` does.
 - **Let a unique constraint decide**, and not a query beforehand. Call `flush`, catch the
   `IntegrityError`, roll back and answer 409, as `_flush_email` in `api/v1/admin_users.py` does. For a
   name in a household, `commit_name` in `api/names.py` does it.
@@ -216,7 +217,8 @@ Hiding a button protects nothing. The backend checks every request.
   error may use a toast for that too.
 - **Add the name of each field to `FIELD_LABELS` in `lib/validationError.ts`.** Otherwise a 422 does not
   say which field is wrong. A name has one label in the whole application. A message of your own validator is translated there as well.
-- Something that cannot be undone asks first, with `ConfirmButton`.
+- Something that cannot be undone asks first, with `ConfirmButton`. What can be undone does not ask, and the page
+  that somebody lands on shows the undo.
 
 ### Look and feel
 

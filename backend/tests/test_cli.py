@@ -11,7 +11,7 @@ from app import cli
 from app.core.config import settings
 from app.core.security import verify_password
 from app.db.seed import SEED_HOUSEHOLDS, SEED_PASSWORD, SEED_USERS
-from app.models import AuthToken, HouseholdMember, User, UserStatus
+from app.models import AuthToken, HouseholdMember, StockChange, User, UserStatus
 from app.schemas import UserCreate
 from tests.conftest import MakeHousehold, MakeUser, add_session
 
@@ -127,6 +127,25 @@ def test_seed_adds_fake_data_once(run, monkeypatch: pytest.MonkeyPatch) -> None:
     assert all(f"batches of {household['name']}" in first for household in SEED_HOUSEHOLDS)
     assert SEED_PASSWORD in first
     assert "added nothing" in run("seed")
+
+
+def test_seed_adds_a_history(
+    run, committed: async_sessionmaker[AsyncSession], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "environment", "dev")
+
+    async def changes() -> list[tuple[str, int | None]]:
+        async with committed() as session:
+            rows = await session.scalars(select(StockChange).order_by(StockChange.id))
+            return [(one.kind, one.user_id) for one in rows]
+
+    run("seed")
+    first = asyncio.run(changes())
+
+    assert {kind for kind, _ in first} == {"added", "opened", "used"}
+    assert len({user for _, user in first}) > 1
+    run("seed")
+    assert asyncio.run(changes()) == first
 
 
 def test_seed_refuses_outside_development(run, monkeypatch: pytest.MonkeyPatch) -> None:

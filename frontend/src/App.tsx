@@ -19,6 +19,7 @@ import More from '@/pages/More'
 import Product from '@/pages/Product'
 import ProductCreate from '@/pages/ProductCreate'
 import ProductEdit from '@/pages/ProductEdit'
+import ProductHistory from '@/pages/ProductHistory'
 import Profile from '@/pages/Profile'
 
 export default function App() {
@@ -31,6 +32,7 @@ export default function App() {
         <Route path={routes.archivedProducts.pattern} element={<ArchivedProducts />} />
         <Route path={routes.product.pattern} element={<Product />} />
         <Route path={routes.editProduct.pattern} element={<ProductEdit />} />
+        <Route path={routes.productHistory.pattern} element={<ProductHistory />} />
         <Route path={routes.addPacks.pattern} element={<AddPacks />} />
         <Route path={routes.changePacks.pattern} element={<ChangePacks />} />
         <Route path={routes.more} element={<More />} />

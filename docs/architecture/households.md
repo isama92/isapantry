@@ -21,7 +21,8 @@ Everything in the pantry belongs to a household, so every feature asks one of th
 - **Somebody who is not in a household gets the same 404 as for one that does not exist.** A member
   who is not allowed to do something gets a 403.
 - **An app admin is no exception.** They manage users, and see only the households they are in.
-- Members see each other's names and never an email address.
+- Members see each other's names and never an email address. In the [history](stock.md#the-history) also the name of somebody
+  who left.
 - Disabled users keep their place but are not shown or counted. They are back when they are enabled.
 
 There are two roles. A member may do everything in the pantry. Only the owner changes the name and the

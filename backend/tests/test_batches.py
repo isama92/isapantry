@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import households
 from app.models import PACK, Batch, Household, Location, Product, User
-from tests.conftest import MakeHousehold, MakeUser, SignIn
+from tests.conftest import MakeHousehold, MakeUser, SignIn, post
 
 # In Amsterdam, where the household is, it is the 2nd already.
 NOW = datetime(2027, 1, 1, 23, 30, tzinfo=UTC)
@@ -24,43 +24,6 @@ def _clock(monkeypatch: pytest.MonkeyPatch) -> None:
             return NOW.astimezone(tz)
 
     monkeypatch.setattr(households, "datetime", Clock)
-
-
-@pytest.fixture
-async def member(make_user: MakeUser, sign_in: SignIn) -> User:
-    """Signed in, and not the owner of `home`."""
-    user = await make_user()
-    await sign_in(user)
-    return user
-
-
-@pytest.fixture
-async def home(member: User, make_user: MakeUser, make_household: MakeHousehold) -> Household:
-    return await make_household(await make_user("owner@example.com"), member)
-
-
-@pytest.fixture
-def root(home: Household) -> str:
-    return f"/api/v1/households/{home.id}"
-
-
-async def post(client: AsyncClient, url: str, **body: object) -> dict:
-    resp = await client.post(url, json=body)
-    assert resp.status_code == 201, resp.text
-    return resp.json()
-
-
-@pytest.fixture
-async def milk(client: AsyncClient, root: str) -> int:
-    created = await post(
-        client, f"{root}/products", name="Milk", shelf_life_days=7, opened_shelf_life_days=3
-    )
-    return created["id"]
-
-
-@pytest.fixture
-async def fridge(client: AsyncClient, root: str) -> dict:
-    return await post(client, f"{root}/locations", name="Fridge")
 
 
 async def add(
@@ -109,31 +72,37 @@ async def test_two_and_a_half_packs_are_stored_exactly(
     assert batch.expires_on == date(2026, 12, 30)
 
 
-async def test_what_is_in_the_house_is_in_the_order_in_which_it_expires(
+async def test_what_is_in_the_house_is_in_the_order_of_use(
     client: AsyncClient, root: str, milk: int
 ) -> None:
+    opened = []
     for quantity, expires_on in (
         ("1", None),
         ("2", "2027-02-01"),
         ("3", "2027-01-05"),
         ("4", "2027-02-01"),
-        ("5", None),
+        # Never marked as opened, but somebody has been in one of them.
+        ("2.5", "2027-03-01"),
     ):
         await add(client, root, milk, quantity, expires_on=expires_on)
-    last = (await stock(client, root, milk))["batches"][-1]
-    await client.post(
-        f"{root}/batches/{last['id']}/open",
-        json={"quantity_was": last["quantity"], "expires_on": "2027-02-01"},
-    )
+    for expires_on in (None, "2027-03-01", "2027-02-20"):
+        opened.append((await add(client, root, milk))["id"])
+        await client.post(
+            f"{root}/batches/{opened[-1]}/open",
+            json={"quantity_was": "1", "expires_on": expires_on},
+        )
 
     assert await summary(client, root, milk) == [
+        # What is opened or started, also when a closed one expires earlier.
+        ("1", "2027-02-20", "2027-01-02"),
+        ("1", "2027-03-01", "2027-01-02"),
+        ("2.5", "2027-03-01", None),
+        ("1", None, "2027-01-02"),
+        # Then the closed ones, and on the same day the one that was added first.
         ("3", "2027-01-05", None),
-        # Opened ones first, and then the one that was added first.
-        ("1", "2027-02-01", "2027-01-02"),
         ("2", "2027-02-01", None),
         ("4", "2027-02-01", None),
         ("1", None, None),
-        ("4", None, None),
     ]
 
 
@@ -409,8 +378,8 @@ async def test_an_archived_product_keeps_its_stock_but_gets_no_more(
     assert (await client.patch(url, json={"expires_on": "2027-01-05"})).status_code == 200
     await client.patch(product, json={"is_archived": False})
     assert await summary(client, root, milk) == [
-        ("1", "2027-01-05", None),
         ("1", None, "2027-01-02"),
+        ("1", "2027-01-05", None),
     ]
 
 

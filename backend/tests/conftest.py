@@ -170,6 +170,37 @@ def make_household(db_session: AsyncSession) -> MakeHousehold:
 
 
 @pytest.fixture
+async def member(make_user: MakeUser, sign_in: SignIn) -> User:
+    """Signed in, and not the owner of `home`. A file can have a `member` of its own."""
+    user = await make_user()
+    await sign_in(user)
+    return user
+
+
+@pytest.fixture
+async def home(member: User, make_user: MakeUser, make_household: MakeHousehold) -> Household:
+    return await make_household(await make_user("owner@example.com"), member)
+
+
+@pytest.fixture
+def root(home: Household) -> str:
+    return f"/api/v1/households/{home.id}"
+
+
+@pytest.fixture
+async def milk(client: AsyncClient, root: str) -> int:
+    created = await post(
+        client, f"{root}/products", name="Milk", shelf_life_days=7, opened_shelf_life_days=3
+    )
+    return created["id"]
+
+
+@pytest.fixture
+async def fridge(client: AsyncClient, root: str) -> dict:
+    return await post(client, f"{root}/locations", name="Fridge")
+
+
+@pytest.fixture
 def provider(monkeypatch: pytest.MonkeyPatch) -> Provider:
     """Single sign-on is configured, and this is what answers."""
     configure(monkeypatch)
@@ -180,6 +211,12 @@ def provider(monkeypatch: pytest.MonkeyPatch) -> Provider:
 
     monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", answer)
     return fake
+
+
+async def post(client: AsyncClient, url: str, **body: object) -> dict:
+    resp = await client.post(url, json=body)
+    assert resp.status_code == 201, resp.text
+    return resp.json()
 
 
 async def add_household(

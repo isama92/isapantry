@@ -4,9 +4,10 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, BeforeValidator, Field
 
-from app.schemas.common import MAX_ID
+from app.schemas.common import Id
 from app.schemas.location import LocationRead
 from app.schemas.product import Amount, AmountRead
+from app.schemas.stock_change import StockChangeRead
 
 
 def _calendar_day(value: object) -> object:
@@ -21,7 +22,6 @@ def _calendar_day(value: object) -> object:
 ExpiryDate = Annotated[
     date, BeforeValidator(_calendar_day), Field(ge=date(2000, 1, 1), le=date(2099, 12, 31))
 ]
-Id = Annotated[int, Field(strict=True, ge=1, le=MAX_ID)]
 
 
 class BatchCreate(BaseModel):
@@ -75,4 +75,7 @@ class Stock(BaseModel):
     today: date
     # What to suggest for a pack that is bought today. Null without a usual shelf life.
     suggested_expires_on: date | None
+    # In the order of use.
     batches: list[BatchInStock]
+    # The newest one, also when it was undone. Null for a product that never had any stock.
+    last_change: StockChangeRead | None

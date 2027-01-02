@@ -31,6 +31,13 @@ export const endpoints = {
     open: (householdId: number | string, id: number) =>
       `/api/v1/households/${householdId}/batches/${id}/open`,
   },
+  stockChanges: {
+    root: (householdId: number | string) => `/api/v1/households/${householdId}/stock-changes`,
+    ofProduct: (householdId: number | string, productId: number | string) =>
+      `/api/v1/households/${householdId}/stock-changes?product_id=${productId}`,
+    undo: (householdId: number | string, id: number) =>
+      `/api/v1/households/${householdId}/stock-changes/${id}/undo`,
+  },
   invitations: {
     preview: '/api/v1/invitations/preview',
     accept: '/api/v1/invitations/accept',

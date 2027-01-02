@@ -1,0 +1,45 @@
+import { Undo2Icon } from 'lucide-react'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Button } from '@/components/ui/button'
+import { api, errorMessage } from '@/lib/api'
+import { endpoints } from '@/lib/endpoints'
+
+type Props = {
+  householdId: string
+  changeId: number
+  /** With what went wrong, or null. Either way, what is on the screen is no longer right. */
+  onAnswer: (error: string | null) => void
+}
+
+/** Takes back the last change. Twice is the same as once, so it needs no question. */
+export default function UndoButton({ householdId, changeId, onAnswer }: Props) {
+  const { t } = useTranslation()
+  const [busy, setBusy] = useState(false)
+
+  async function undo() {
+    if (busy) return
+    setBusy(true)
+    try {
+      await api.post(endpoints.stockChanges.undo(householdId, changeId))
+      // It stays closed off until the page has loaded again, and then this button is gone.
+      onAnswer(null)
+    } catch (err) {
+      onAnswer(errorMessage(err, { 404: t('products.gone'), 409: t('history.tooLate') }))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      aria-disabled={busy}
+      className="aria-disabled:opacity-50"
+      onClick={() => void undo()}
+    >
+      <Undo2Icon aria-hidden />
+      {t('history.undo')}
+    </Button>
+  )
+}

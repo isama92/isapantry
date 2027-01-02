@@ -139,7 +139,7 @@ def main() -> None:
 
     seed_parser = commands.add_parser(
         "seed",
-        help="add fake users, households, products, locations and batches, only in development",
+        help="add fake users, households and what is in them, only in development",
     )
     seed_parser.set_defaults(run=_seed)
 

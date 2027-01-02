@@ -32,6 +32,13 @@ from app.schemas.product import (
     ProductRead,
     ProductUpdate,
 )
+from app.schemas.stock_change import (
+    NotEnough,
+    PersonRead,
+    PickedBatch,
+    StockChangeRead,
+    StockUse,
+)
 from app.schemas.user import (
     AuthMethods,
     LoginRequest,
@@ -65,10 +72,13 @@ __all__ = [
     "LoginRequest",
     "MemberRead",
     "MyHouseholdRead",
+    "NotEnough",
     "OwnerUpdate",
     "PackSize",
     "PackSizeRead",
     "Page",
+    "PersonRead",
+    "PickedBatch",
     "ProductCreate",
     "ProductInList",
     "ProductNameTaken",
@@ -77,6 +87,8 @@ __all__ = [
     "ProductUpdate",
     "ProfileUpdate",
     "Stock",
+    "StockChangeRead",
+    "StockUse",
     "UserCreate",
     "UserRead",
     "UserUpdate",
