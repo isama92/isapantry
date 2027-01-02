@@ -1,5 +1,5 @@
 import { CheckIcon } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { useAuth } from '@/auth/useAuth'
@@ -25,6 +25,12 @@ export default function Appearance() {
   const { chosen, accent, accents } = useTheme()
   const id = useId()
   const [error, setError] = useState<string | null>(null)
+  const open = useRef(true)
+
+  useEffect(() => {
+    open.current = true
+    return () => void (open.current = false)
+  }, [])
 
   async function save(change: ProfileChange, done: () => string) {
     setError(null)
@@ -32,6 +38,8 @@ export default function Appearance() {
       if (await saveProfile(change)) toast.success(done(), { id: 'appearance' })
     } catch (err) {
       setError(errorMessage(err))
+      // On another page the colours change back as well, and that needs a reason.
+      if (!open.current) toast.error(t('profile.appearanceFailed'), { id: 'appearance' })
     }
   }
 

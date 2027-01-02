@@ -70,6 +70,7 @@
     "themeDark": "Scuri",
     "accent": "Colore principale",
     "appearanceSaved": "Aspetto salvato",
+    "appearanceFailed": "Non è stato possibile salvare l'ultima modifica al profilo.",
     "accents": {
       "rosewater": "Acqua di rose",
       "flamingo": "Fenicottero",

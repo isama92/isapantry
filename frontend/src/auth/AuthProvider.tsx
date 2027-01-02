@@ -66,6 +66,10 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
           if (session.current !== mine) return false
           adopt(saved)
           return true
+        } catch (err) {
+          // There is nothing left to go back to, and a session that ended has its own message.
+          if (session.current !== mine) return false
+          throw err
         } finally {
           mine.waiting -= 1
           if (mine.waiting === 0 && session.current === mine) apply(mine.settled)

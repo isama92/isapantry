@@ -70,6 +70,7 @@
     "themeDark": "Dark",
     "accent": "Accent colour",
     "appearanceSaved": "Appearance saved",
+    "appearanceFailed": "Your last change on the profile page could not be saved.",
     "accents": {
       "rosewater": "Rosewater",
       "flamingo": "Flamingo",

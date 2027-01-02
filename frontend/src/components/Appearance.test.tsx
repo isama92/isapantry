@@ -150,6 +150,21 @@ test.each([200, 502])('ignores a %i that comes after signing out', async (status
   expect(await heading('Sign in')).toBeVisible()
   expect(shown()).toEqual({ theme: 'frappe', accent: 'peach' })
   expect(screen.queryByText('Appearance saved')).not.toBeInTheDocument()
+  expect(screen.queryByText(/last change on the profile/)).not.toBeInTheDocument()
+})
+
+test('says why the colours change back on another page', async () => {
+  const { waiting } = slowAccount(chosen)
+  const user = renderApp('/profile')
+
+  await user.click(await swatch('Green'))
+  await waitFor(() => expect(waiting).toHaveLength(1))
+  await user.click(screen.getByRole('link', { name: 'Pantry' }))
+  expect(await screen.findByText('Hello Test')).toBeVisible()
+  waiting[0](502)
+
+  expect(await screen.findByText(/last change on the profile page could not/)).toBeVisible()
+  expect(shown()).toEqual({ theme: 'frappe', accent: 'peach' })
 })
 
 test('keeps a new name when the accent before it could not be saved', async () => {
