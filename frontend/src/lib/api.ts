@@ -25,9 +25,15 @@ function errorText(body: { detail?: unknown } | null): string {
   return formatValidationDetail(body?.detail) ?? i18n.t('errors.generic')
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function request<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  signal?: AbortSignal,
+): Promise<T> {
   const res = await fetch(path, {
     method,
+    signal,
     // The backend refuses a change without X-CSRF-Token. Any value will do, because another
     // site cannot send this header at all.
     headers: {
@@ -47,11 +53,19 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 
 export const api = {
   get: <T>(path: string) => request<T>('GET', path),
-  post: <T = void>(path: string, body?: unknown) => request<T>('POST', path, body),
+  post: <T = void>(path: string, body?: unknown, signal?: AbortSignal) =>
+    request<T>('POST', path, body, signal),
   put: <T>(path: string, body?: unknown) => request<T>('PUT', path, body),
-  patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, body),
-  delete: (path: string) => request<void>('DELETE', path),
+  patch: <T>(path: string, body: unknown, signal?: AbortSignal) =>
+    request<T>('PATCH', path, body, signal),
+  delete: (path: string, signal?: AbortSignal) => request<void>('DELETE', path, undefined, signal),
 }
+
+/**
+ * For a request that something waits for, such as the next tap on the same row. Without a limit one
+ * that got lost, such as when a phone changed network, never fails.
+ */
+export const giveUpLater = () => AbortSignal.timeout(20_000)
 
 /**
  * The text to show for a failed request. The backend only speaks English, so a page passes

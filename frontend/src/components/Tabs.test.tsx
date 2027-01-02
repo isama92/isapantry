@@ -9,24 +9,26 @@ test('only has tabs for pages that exist', async () => {
   renderApp('/')
 
   const links = (await tabs()).getAllByRole('link')
-  expect(links.map((link) => link.textContent)).toEqual(['Pantry', 'More'])
+  expect(links.map((link) => link.textContent)).toEqual(['Pantry', 'List', 'More'])
 })
 
 test.each([
-  { path: '/', pantry: 'page', more: null },
+  { path: '/', pantry: 'page', list: null, more: null },
   // A page of the pantry, but not the tab itself.
-  { path: '/pantry/7/products/new', pantry: 'true', more: null },
-  { path: '/more', pantry: null, more: 'page' },
+  { path: '/pantry/7/products/new', pantry: 'true', list: null, more: null },
+  { path: '/list', pantry: null, list: 'page', more: null },
+  { path: '/more', pantry: null, list: null, more: 'page' },
   // Behind "More", but not that page itself.
-  { path: '/profile', pantry: null, more: 'true' },
-  { path: '/invite', pantry: null, more: null },
-])('marks where you are on $path', async ({ path, pantry, more }) => {
+  { path: '/profile', pantry: null, list: null, more: 'true' },
+  { path: '/invite', pantry: null, list: null, more: null },
+])('marks where you are on $path', async ({ path, pantry, list, more }) => {
   stubApi({ ...signedInAs(member), 'POST /api/v1/invitations/preview': { status: 404 } })
   renderApp(path)
 
   const bar = await tabs()
   const current = (name: string) => bar.getByRole('link', { name }).getAttribute('aria-current')
   expect(current('Pantry')).toBe(pantry)
+  expect(current('List')).toBe(list)
   expect(current('More')).toBe(more)
 })
 

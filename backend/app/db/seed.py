@@ -1,10 +1,11 @@
-"""Fake users, households, locations, products and batches for development, with a little history.
+"""Fake users, households, locations, products and batches for development, with a little history
+and a shopping list.
 The CLI refuses to run this elsewhere."""
 
 from datetime import UTC, datetime, timedelta
 from decimal import ROUND_CEILING, Decimal
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.households import today_in
@@ -19,6 +20,8 @@ from app.models import (
     HouseholdRole,
     Location,
     Product,
+    ShoppingItem,
+    StockChange,
     User,
     UserStatus,
 )
@@ -58,6 +61,7 @@ SEED_HOUSEHOLDS = (
             {"name": "Caffè macinato", "size": ("250", "g"), "minimum": "0.5", "days": 365},
             {"name": "Eggs", "size": ("10", "pieces"), "minimum": "1", "days": 21},
             {"name": "Pasta", "size": ("500", "g"), "minimum": "2.5"},
+            {"name": "Yoghurt", "size": ("500", "g"), "minimum": "4", "days": 14},
             {"name": "Apples"},
             {"name": "Oat drink", "size": ("1", "l"), "is_archived": True},
         ),
@@ -70,8 +74,16 @@ SEED_HOUSEHOLDS = (
             ("Milk", "0.5", 2, "Fridge", 1),
             ("Eggs", "1", 12, "Fridge", None),
             ("Pasta", "2.5", 400, "Cupboard", None),
+            ("Yoghurt", "1.5", 9, "Fridge", None),
             ("Apples", "1", None, None, None),
             ("Oat drink", "1", 30, "Cupboard", None),
+        ),
+        # What somebody added by hand, how many, and whether it is in the basket. The coffee and the
+        # yoghurt are on the list by themselves.
+        "shopping": (
+            ("Apples", 2, False),
+            ("Bin bags", None, False),
+            ("Candles", 10, True),
         ),
     },
     {
@@ -85,13 +97,15 @@ SEED_HOUSEHOLDS = (
             {"name": "Milk"},
         ),
         "batches": (("Olive oil", "1.25", 200, "Credenza", None),),
+        "shopping": (("Salt", None, True),),
     },
 )
 
 
 async def seed(session: AsyncSession) -> list[str]:
-    """Adds the users and households that are missing, and products, locations and batches to a
-    household without any. Returns their addresses and names, and leaves the others alone."""
+    """Adds the users and households that are missing, and products, locations, batches and a
+    shopping list to a household without any. Returns their addresses and names, and leaves the
+    others alone."""
     existing = set(await session.scalars(select(User.email)))
     missing = [user for user in SEED_USERS if user["email"] not in existing]
     session.add_all(User(password_hash=hash_password(SEED_PASSWORD), **user) for user in missing)
@@ -118,6 +132,8 @@ async def seed(session: AsyncSession) -> list[str]:
     placed = [home for home in SEED_HOUSEHOLDS if await _add_locations(session, home)]
     await session.flush()
     stocked = [home for home in SEED_HOUSEHOLDS if await _add_batches(session, home)]
+    await session.flush()
+    listed = [home for home in SEED_HOUSEHOLDS if await _add_shopping(session, home)]
     await session.commit()
     return [
         *(str(user["email"]) for user in missing),
@@ -125,6 +141,7 @@ async def seed(session: AsyncSession) -> list[str]:
         *(f"products of {home['name']}" for home in filled),
         *(f"locations of {home['name']}" for home in placed),
         *(f"batches of {home['name']}" for home in stocked),
+        *(f"shopping list of {home['name']}" for home in listed),
     ]
 
 
@@ -162,6 +179,34 @@ async def _add_products(session: AsyncSession, home: dict) -> bool:
                 shelf_life_days=item.get("days"),
                 opened_shelf_life_days=item.get("opened_days"),
                 is_archived=item.get("is_archived", False),
+            )
+        )
+    return True
+
+
+async def _add_shopping(session: AsyncSession, home: dict) -> bool:
+    """Something without a product of that name is added as it is."""
+    household_id = await _find(session, home)
+    has_items = select(ShoppingItem.id).where(ShoppingItem.household_id == household_id).limit(1)
+    if await session.scalar(has_items) is not None:
+        return False
+    for name, quantity, is_ticked in home["shopping"]:
+        product_id = await session.scalar(
+            select(Product.id).where(
+                Product.household_id == household_id, Product.name == name, ~Product.is_archived
+            )
+        )
+        last_id = await session.scalar(
+            select(func.max(StockChange.id)).where(StockChange.product_id == product_id)
+        )
+        session.add(
+            ShoppingItem(
+                household_id=household_id,
+                product_id=product_id,
+                name=None if product_id else name,
+                quantity=quantity,
+                asked_after=last_id or 0,
+                ticked_after=(last_id or 0) if is_ticked else None,
             )
         )
     return True

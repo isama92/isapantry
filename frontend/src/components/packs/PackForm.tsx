@@ -24,6 +24,8 @@ type Props = {
   today: string
   /** What to change, or nothing to add. */
   batch?: Batch
+  /** How many to start with, without a `batch`. */
+  quantity?: string
   /** A date to start with, and why this one. */
   suggestion?: { day: string; reason: string } | null
   submitLabel: string
@@ -44,6 +46,7 @@ export default function PackForm({
   locations: loaded,
   today,
   batch: latest,
+  quantity: wanted = '1',
   suggestion,
   submitLabel,
   conflict,
@@ -59,7 +62,7 @@ export default function PackForm({
   // What was there when the form opened, to know what changed. It stays when the page loads again.
   const [batch] = useState(latest)
   const [start] = useState({
-    quantity: shown(batch?.quantity ?? '1'),
+    quantity: shown(batch?.quantity ?? wanted),
     day: batch?.expires_on ?? '',
     place: batch?.location?.id ?? null,
   })

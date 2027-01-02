@@ -44,7 +44,12 @@ export function stubApi(answers: Answers) {
     calls.push({ method, url, body, headers: new Headers(init.headers) })
     const answer = answers[`${method} ${url.split('?')[0]}`]
     if (!answer) throw new Error(`no answer for ${method} ${url}`)
-    const { status = 200, body: content } = typeof answer === 'function' ? await answer() : answer
+    const given = typeof answer === 'function' ? answer() : answer
+    const { signal } = init
+    const gaveUp = new Promise<never>((_, reject) =>
+      signal?.addEventListener('abort', () => reject(signal.reason as Error)),
+    )
+    const { status = 200, body: content } = await Promise.race([given, gaveUp])
     return json(status, content)
   })
   return {

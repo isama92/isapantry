@@ -34,6 +34,7 @@ from app.schemas.product import (
     ProductRead,
     ProductUpdate,
 )
+from app.schemas.shopping import ShoppingAdd, ShoppingClear, ShoppingRead, ShoppingUpdate
 from app.schemas.stock_change import (
     NotEnough,
     PersonRead,
@@ -93,6 +94,10 @@ __all__ = [
     "ProductRead",
     "ProductUpdate",
     "ProfileUpdate",
+    "ShoppingAdd",
+    "ShoppingClear",
+    "ShoppingRead",
+    "ShoppingUpdate",
     "Stock",
     "StockChangeRead",
     "StockUse",

@@ -81,13 +81,13 @@ Every change calls `hold_for_change`, then `lock_stock`, and ends with `record`.
 
 - **So within a product the ids are in the order of the changes**, and the highest one is the last.
 - Read the batches only after the product is locked.
+- What people did with the product on the [shopping list](shopping.md#two-people-at-once) comes after it, and `record` and
+  `undo` can change that too.
 - One change is about one product. For several in one transaction, lock the products by id.
 - `tests/test_batch_races.py` and `tests/test_stock_change_races.py` run the pairs.
 
 ## What later items can use
 
-- **2.7 Shopping list:** a product that is used up has no batches, so start from the products and not from the batches. An
-  undo can take a product off the list again, so never remember that it dropped below its minimum.
 - **3.2 Scanning:** `POST /stock-changes` is the whole of the Use mode. Read the stock first and send the first batch along, as
   the main button does, or scanning an empty pack takes half of a closed one. Every scan has a `request_id` of its own,
   because two scans of the same barcode are two packs.

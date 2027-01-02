@@ -15,6 +15,7 @@ from app.api.v1 import (
     pantry,
     products,
     profile,
+    shopping_list,
     sso,
     stock_changes,
 )
@@ -63,6 +64,12 @@ api_router.include_router(
     stock_changes.router,
     prefix="/households/{household_id}/stock-changes",
     tags=["stock-changes"],
+    responses=UNAUTHENTICATED,
+)
+api_router.include_router(
+    shopping_list.router,
+    prefix="/households/{household_id}/shopping-list",
+    tags=["shopping-list"],
     responses=UNAUTHENTICATED,
 )
 api_router.include_router(

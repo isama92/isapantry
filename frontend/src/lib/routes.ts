@@ -13,6 +13,8 @@ export const isPantry = (pathname: string) =>
 export const routes = {
   login: '/login',
   home: '/',
+  /** What to buy, for the current household. */
+  list: '/list',
   /** What is used rarely: the profile, households, users and signing out. */
   more: '/more',
   newProduct: {

@@ -194,6 +194,26 @@ export type ExpiringPage = Page<ExpiringBatch> & {
   last_change: { product_name: string; change: StockChange } | null
 }
 
+/** Something to buy. It has either a `product_id` or a `thing_id`, for what is not a product. */
+export type ShoppingItem = {
+  product_id: number | null
+  thing_id: number | null
+  name: string
+  /** How many whole packs, or how many of a thing. Null when nobody said. */
+  quantity: number | null
+  /** How many of those are to get back to the minimum. Null when it is not below that. */
+  needed: number | null
+  /** Whether somebody added it by hand. */
+  is_asked: boolean
+  /** Only when there is less than this. */
+  minimum: string | null
+  in_house: string | null
+  /** What is left in each pack that is not full. They are in `in_house` too. */
+  parts: string[]
+  /** In the basket. */
+  is_ticked: boolean
+}
+
 /** What to use or throw away. Without a batch it goes on in the next one. */
 export type StockUse = {
   kind: 'used' | 'thrown_away'
