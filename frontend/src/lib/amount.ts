@@ -34,6 +34,24 @@ export function showPacks(amount: string, t: TFunction): string {
     : t('products.packsAndPart', { count, percent })
 }
 
+/**
+ * A total over several packs, such as "2 packs, one at 50%, one at 25%". It names each of the `parts`,
+ * because "2 packs and one at 75%" is the same amount but a pack that does not exist.
+ */
+export function showTotal(quantity: string, parts: string[], t: TFunction): string {
+  if (parts.length < 2) return showPacks(quantity, t)
+  const full = takeAmount(quantity, addAmounts(parts))
+  const started = [...new Set(parts)].map((part, index) => {
+    const count = parts.filter((other) => other === part).length
+    const percent = toHundredths(part)
+    // The first one says what it is about.
+    return full || index
+      ? t('pantry.partsAt', { count, percent })
+      : t('pantry.packsAt', { count, percent })
+  })
+  return [...(full ? [showPacks(full, t)] : []), ...started].join(', ')
+}
+
 /** One pack more or less, such as "2.5" from "1.5". Null when that is no amount any more. */
 export function stepAmount(amount: string | null, step: 1 | -1): string | null {
   const [whole, decimals] = (amount ?? '0').split('.')

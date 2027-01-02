@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useParams } from 'react-router'
+import { useLocation, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import FormError from '@/components/FormError'
 import PageTitle from '@/components/PageTitle'
@@ -8,6 +8,8 @@ import { Card, CardContent } from '@/components/ui/card'
 import { api } from '@/lib/api'
 import { endpoints } from '@/lib/endpoints'
 import { routes } from '@/lib/routes'
+import type { Product } from '@/lib/types'
+import { useGoBack } from '@/lib/useGoBack'
 import { useHouseholdName } from '@/lib/useHouseholdName'
 
 export default function ProductCreate() {
@@ -21,6 +23,9 @@ export default function ProductCreate() {
 function NewProduct({ householdId }: { householdId: string }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const goBack = useGoBack(routes.home)
+  // What somebody searched for without finding it.
+  const { state } = useLocation() as { state: { name?: string } | null }
   const householdName = useHouseholdName(householdId)
 
   return (
@@ -29,18 +34,20 @@ function NewProduct({ householdId }: { householdId: string }) {
       <Card>
         <CardContent>
           <ProductForm
+            name={state?.name}
             submitLabel={t('products.create')}
             onSave={async (payload) => {
-              await api.post(endpoints.products.root(householdId), payload)
+              const added = await api.post<Product>(endpoints.products.root(householdId), payload)
               toast.success(t('products.created'))
-              await navigate(routes.home, { replace: true })
+              // There is nothing of it in the house yet, and this page is where to add that.
+              await navigate(routes.product.to(householdId, added.id), { replace: true })
             }}
             onRestore={async (id) => {
               await api.patch(endpoints.products.byId(householdId, id), { is_archived: false })
               toast.success(t('products.restored'))
               await navigate(routes.product.to(householdId, id), { replace: true })
             }}
-            onCancel={() => void navigate(routes.home)}
+            onCancel={goBack}
           />
         </CardContent>
       </Card>

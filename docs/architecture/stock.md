@@ -86,8 +86,6 @@ Every change calls `hold_for_change`, then `lock_stock`, and ends with `record`.
 
 ## What later items can use
 
-- **2.5 Pantry overview:** nothing of the history is needed for a total. `in_order_of_use` gives the same first pack as the
-  page of the product.
 - **2.7 Shopping list:** a product that is used up has no batches, so start from the products and not from the batches. An
   undo can take a product off the list again, so never remember that it dropped below its minimum.
 - **3.2 Scanning:** `POST /stock-changes` is the whole of the Use mode. Read the stock first and send the first batch along, as

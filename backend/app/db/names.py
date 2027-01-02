@@ -1,6 +1,6 @@
 """Names that are there once in a household, whatever their case: of products and of locations."""
 
-from sqlalchemy import ColumnElement, Index, func, literal_column, text
+from sqlalchemy import ColumnElement, Index, func, literal, literal_column, text
 
 # Named, because in some databases lower() leaves a letter with an accent as it is.
 COLLATION = "pg_c_utf8"
@@ -26,3 +26,10 @@ def without_accents(value: ColumnElement[str]) -> ColumnElement[str]:
     this is not always there, because only a superuser can add it."""
     apart = func.normalize(lower_case(value), literal_column("NFD"))
     return func.regexp_replace(apart, "[\u0300-\u036f]", "", "g")
+
+
+def name_contains(name: ColumnElement[str], search: str) -> ColumnElement[bool]:
+    """Ignores case and accents. Everything contains an empty search."""
+    # Names have single spaces.
+    term = " ".join(search.split())
+    return func.strpos(without_accents(name), without_accents(literal(term))) > 0

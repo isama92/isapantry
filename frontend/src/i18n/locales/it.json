@@ -62,6 +62,32 @@
   "home": {
     "greeting": "Ciao {{name}}"
   },
+  "pantry": {
+    "search": "Ce l'abbiamo?",
+    "filter": "Mostra",
+    "everywhere": "Ovunque",
+    "notInHouse": "Non in casa",
+    "outText": "Finiti, o mai comprati.",
+    "onlyHere": "Quantità e date riguardano solo quello che c'è qui.",
+    "alsoIn": "Anche in: {{places}}",
+    "alsoNowhere": "Anche senza un posto",
+    "alsoInAndNowhere": "Anche in: {{places}}, e senza un posto",
+    "inAndNowhere": "{{places}}, e senza un posto",
+    "archived": "(archiviato)",
+    "partsAt_one": "una al {{percent}}%",
+    "partsAt_other": "{{count}} al {{percent}}%",
+    "packsAt_one": "Una confezione al {{percent}}%",
+    "packsAt_other": "{{count}} confezioni al {{percent}}%",
+    "emptyPlace": "Qui non c'è nulla.",
+    "nothingIn": "Non c'è nulla in casa.",
+    "nothingOut": "Hai in casa tutti i tuoi prodotti.",
+    "notFoundHere": "Qui non c'è.",
+    "elsewhere_one": "Cerca ovunque: {{count}} trovato",
+    "elsewhere_other": "Cerca ovunque: {{count}} trovati",
+    "outCount_one": "{{count}} non in casa",
+    "outCount_other": "{{count}} non in casa",
+    "addSearched": "Aggiungi \"{{name}}\""
+  },
   "profile": {
     "title": "Il tuo profilo",
     "personal": "Dati personali",
@@ -184,7 +210,7 @@
     "create": "Aggiungi prodotto",
     "created": "Prodotto aggiunto",
     "editTitle": "Modifica prodotto",
-    "savedArchived": "Salvato. Nel frattempo qualcuno ha archiviato questo prodotto, quindi non compare nella lista.",
+    "savedArchived": "Salvato. Nel frattempo qualcuno ha archiviato questo prodotto.",
     "saved": "Prodotto salvato",
     "details": "Formato, scorta minima e durata",
     "optional": "(facoltativi)",
@@ -208,7 +234,7 @@
     "nameArchived": "Esiste già un prodotto con questo nome, ma è archiviato.",
     "restore": "Ripristina",
     "restored": "Prodotto ripristinato",
-    "isArchived": "Questo prodotto è archiviato, quindi non compare nella tua dispensa.",
+    "isArchived": "Questo prodotto è archiviato. Compare nella tua dispensa solo finché ne resta.",
     "archive": "Archivia prodotto",
     "archiveText": "Non lo compri più? Archivialo. Puoi sempre ripristinarlo.",
     "archived": "Prodotto archiviato",
@@ -219,7 +245,7 @@
     "openedShelfLife": "Una volta aperto dura",
     "openedShelfLifeHint": "In giorni, da quando apri una confezione.",
     "archiveTitle": "Archiviare {{name}}?",
-    "archiveStock": "Ne hai ancora in casa. Resta tutto com'è, ma questo prodotto non compare più nella lista della dispensa."
+    "archiveStock": "Ne hai ancora in casa. Resta nella lista della dispensa finché non finisce."
   },
   "packs": {
     "none": "Non ne hai in casa.",

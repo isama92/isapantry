@@ -22,6 +22,7 @@ from app.schemas.household import (
     OwnerUpdate,
 )
 from app.schemas.location import LocationCreate, LocationInList, LocationRead, LocationUpdate
+from app.schemas.pantry import PantryItem, PantryPage
 from app.schemas.product import (
     PackSize,
     PackSizeRead,
@@ -77,6 +78,8 @@ __all__ = [
     "PackSize",
     "PackSizeRead",
     "Page",
+    "PantryItem",
+    "PantryPage",
     "PersonRead",
     "PickedBatch",
     "ProductCreate",

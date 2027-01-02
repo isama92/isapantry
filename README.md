@@ -10,8 +10,9 @@ from a farmers market.
 
 **Status: a household can keep track of what is in the house, where it is, and when it expires.** People can
 log in, also through single sign-on, create a household and invite others to it, and an admin can manage
-the users. What somebody uses or throws away is recorded, and the last change can be undone. An overview of
-everything and a shopping list are not there yet.
+the users. The first page shows everything in the house, with a search and a filter by location. What
+somebody uses or throws away is recorded, and the last change can be undone. A view of what expires soon and a
+shopping list are not there yet.
 
 ## Stack
 
@@ -401,7 +402,7 @@ somebody needs them.
   - Done when: half a pack can be used and leaves exactly the other half, using more than one batch
     holds continues into the next one, batches without an expiry date are used last, and two people
     using the same product at once cannot take stock that is not there.
-- [ ] **2.5 Pantry overview.** The main screen, with everything in the house, totals per product,
+- [x] **2.5 Pantry overview.** The main screen, with everything in the house, totals per product,
   search, and a filter by location.
   - Depends on: 2.3.
   - Done when: a person can find out whether something is in the house, and where, from the

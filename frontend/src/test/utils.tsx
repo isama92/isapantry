@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
+import { useEffect } from 'react'
+import { MemoryRouter, useNavigate } from 'react-router'
 import { vi } from 'vitest'
 import App from '@/App'
 import AuthProvider from '@/auth/AuthProvider'
@@ -68,12 +69,23 @@ export const signedInAs = (user: User): Answers => ({
   'GET /api/v1/households': { body: [] },
 })
 
+/** The back button of the browser. */
+export let goBack: () => void
+function BackButton() {
+  const navigate = useNavigate()
+  useEffect(() => {
+    goBack = () => void navigate(-1)
+  }, [navigate])
+  return null
+}
+
 /** The whole application at an address, because the pages depend on the routes and the user. */
 export function renderApp(path: string) {
   render(
     <MemoryRouter initialEntries={[path]}>
       <AuthProvider>
         <App />
+        <BackButton />
       </AuthProvider>
       <Toaster />
     </MemoryRouter>,

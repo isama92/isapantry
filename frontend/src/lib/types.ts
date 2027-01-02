@@ -95,6 +95,33 @@ export type ProductPage = Page<ProductInList> & {
   archived_total: number
 }
 
+/** A product and what there is of it. With a location chosen, that is only what is in there. */
+export type PantryItem = {
+  id: number
+  name: string
+  is_archived: boolean
+  /** All of it, in packs. Null when there is nothing. */
+  quantity: string | null
+  /** What is left in each pack that is not full. They are in the quantity too. */
+  parts: string[]
+  /** The earliest of any pack, which can be another one than the pack that is used first. */
+  first_expires_on: string | null
+  /** All of them, also with one chosen. */
+  locations: Location[]
+  /** Whether some of it is in no location. */
+  has_no_location: boolean
+}
+
+export type PantryPage = Page<PantryItem> & {
+  /** In the household, which can be another day than here. */
+  today: string
+  /** How many products match the same search in the whole house, whatever the filter is. */
+  in_total: number
+  /** And how many that are not in the house, without the archived ones. */
+  out_total: number
+  archived_total: number
+}
+
 /**
  * Packs of one product that share a date and a place. A batch in the code, and "packs" on the screen.
  * A date is a calendar day such as "2027-01-09", see lib/dates.ts.

@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router'
 import PageTitle from '@/components/PageTitle'
-import ProductList from '@/components/products/ProductList'
+import ArchivedList from '@/components/products/ArchivedList'
 import { useHouseholdName } from '@/lib/useHouseholdName'
 
 export default function ArchivedProducts() {
@@ -11,7 +11,7 @@ export default function ArchivedProducts() {
   return (
     <div className="flex flex-col gap-4">
       <PageTitle title={t('products.archivedTitle')} subtitle={householdName} />
-      <ProductList key={householdId} householdId={householdId} archived />
+      <ArchivedList key={householdId} householdId={householdId} />
     </div>
   )
 }
