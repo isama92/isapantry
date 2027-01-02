@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import i18n, { changeLanguage } from '@/i18n/i18n'
 import { api, setUnauthorizedHandler } from '@/lib/api'
 import { endpoints } from '@/lib/endpoints'
+import { forgetChoice } from '@/lib/householdChoice'
 import { currentChoice, setAppearance } from '@/lib/theme'
 import type { ProfileChange, User } from '@/lib/types'
 import { AuthContext } from './context'
@@ -43,6 +44,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     // What was not saved yet does not stay behind on the login page.
     if (session.current?.waiting) apply(session.current.settled)
     session.current = null
+    forgetChoice()
     setUser(null)
   }, [])
 

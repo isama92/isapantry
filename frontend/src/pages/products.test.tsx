@@ -206,6 +206,22 @@ test('goes through a long list in pages', async () => {
   await waitFor(() => expect(api.sent('GET', `${HOME}?page=2`)).toHaveLength(1))
 })
 
+test('goes back to the last page that is still there', async () => {
+  const api = stubApi({
+    ...inOne,
+    [`GET ${HOME}`]: () =>
+      api.calls.at(-1)!.url.includes('page=2')
+        ? page([], { total: 100, page: 2 })
+        : page([milk], { total: 101 }),
+  })
+  const user = renderApp('/')
+
+  await press(user, 'Next')
+
+  await waitFor(() => expect(api.sent('GET', `${HOME}?page=1`)).toHaveLength(2))
+  expect(await rows()).toEqual(['Milk'])
+})
+
 test('adds a product with only a name', async () => {
   const api = stubApi({ ...inOne, [`POST ${HOME}`]: { status: 201, body: milk } })
   const user = renderApp('/')
@@ -401,11 +417,11 @@ test('explains a product that could not be archived', async () => {
 })
 
 test('shows an archived product without a form, until it is back', async () => {
-  let product = { ...milk, is_archived: true }
   stubApi({
     ...inOne,
-    [`GET ${HOME}/1`]: () => ({ body: product }),
-    [`PATCH ${HOME}/1`]: () => ({ body: (product = milk) }),
+    [`GET ${HOME}/1`]: { body: { ...milk, is_archived: true } },
+    // The answer is enough, without loading the product again.
+    [`PATCH ${HOME}/1`]: { body: milk },
   })
   const user = renderApp('/pantry/7/products/1')
 
@@ -490,6 +506,26 @@ test('keeps a choice that is still being saved for somebody who leaves and comes
   expect(api.sent('PUT', '/api/v1/households/7/current')).toHaveLength(0)
   await act(async () => first.answer({ status: 204 }))
   await waitFor(() => expect(api.sent('PUT', '/api/v1/households/7/current')).toHaveLength(1))
+})
+
+test('does not send a choice that was waiting for whoever signs in next', async () => {
+  const first = later<{ status: number }>()
+  const api = stubApi({
+    ...inTwo,
+    'PUT /api/v1/households/8/current': () => first.promise,
+    'POST /api/v1/auth/logout': { status: 204 },
+  })
+  const user = renderApp('/')
+
+  await user.selectOptions(await switcher(), 'The cabin')
+  await user.selectOptions(await switcher(), 'The flat')
+  await user.click(screen.getByRole('link', { name: 'More' }))
+  await press(user, 'Sign out')
+  expect(await screen.findByLabelText('Password')).toBeVisible()
+  await act(async () => first.answer({ status: 204 }))
+
+  expect(api.sent('PUT', '/api/v1/households/8/current')).toHaveLength(1)
+  expect(api.sent('PUT', '/api/v1/households/7/current')).toHaveLength(0)
 })
 
 test('a switch forgets what was searched for', async () => {

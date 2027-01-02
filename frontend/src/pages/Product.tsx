@@ -25,7 +25,9 @@ function ProductPage({ householdId, id }: { householdId: string; id: string }) {
   const navigate = useNavigate()
   const householdName = useHouseholdName(householdId)
   const path = endpoints.products.byId(householdId, id)
-  const { data: product, error: loadError, reload } = useLoad<ProductData>(path)
+  const { data: loaded, error: loadError } = useLoad<ProductData>(path)
+  const [restored, setRestored] = useState<ProductData | null>(null)
+  const product = restored ?? loaded
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -37,8 +39,11 @@ function ProductPage({ householdId, id }: { householdId: string; id: string }) {
   }
 
   async function restore(productId: number) {
-    await api.patch(endpoints.products.byId(householdId, productId), { is_archived: false })
+    const saved = await api.patch<ProductData>(endpoints.products.byId(householdId, productId), {
+      is_archived: false,
+    })
     toast.success(t('products.restored'))
+    return saved
   }
 
   async function run(request: () => Promise<void>) {
@@ -63,12 +68,7 @@ function ProductPage({ householdId, id }: { householdId: string; id: string }) {
             <FormError>{error}</FormError>
             <Button
               disabled={busy}
-              onClick={() =>
-                void run(async () => {
-                  await restore(product.id)
-                  reload()
-                })
-              }
+              onClick={() => void run(async () => setRestored(await restore(product.id)))}
             >
               {t('products.restore')}
             </Button>
