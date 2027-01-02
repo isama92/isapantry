@@ -110,7 +110,8 @@ async def list_products(
 ) -> ProductPage:
     """Either the archived products or the others. The search ignores case and accents."""
     conditions = [Product.household_id == access.household.id]
-    if term := search.strip():
+    # Names have single spaces.
+    if term := " ".join(search.split()):
         conditions.append(
             func.strpos(_without_accents(Product.name), _without_accents(literal(term))) > 0
         )

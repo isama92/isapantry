@@ -163,6 +163,7 @@
     "create": "Add product",
     "created": "Product added",
     "editTitle": "Edit product",
+    "savedArchived": "Saved. Somebody archived this product in the meantime, so it is not in your list.",
     "saved": "Product saved",
     "details": "Pack size, minimum and shelf life",
     "optional": "(optional)",

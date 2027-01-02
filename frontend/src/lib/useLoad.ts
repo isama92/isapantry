@@ -3,7 +3,7 @@ import { api } from '@/lib/api'
 
 /** Loads `path` when the page opens, and again after `reload`. Keeps the old data meanwhile. */
 export function useLoad<T>(path: string) {
-  const [data, setData] = useState<T | null>(null)
+  const [loaded, setLoaded] = useState<{ path: string; data: T } | null>(null)
   const [error, setError] = useState<unknown>(null)
   const [round, setRound] = useState(0)
 
@@ -11,9 +11,9 @@ export function useLoad<T>(path: string) {
     let cancelled = false
     api
       .get<T>(path)
-      .then((loaded) => {
+      .then((data) => {
         if (cancelled) return
-        setData(loaded)
+        setLoaded({ path, data })
         setError(null)
       })
       .catch((err: unknown) => {
@@ -25,5 +25,6 @@ export function useLoad<T>(path: string) {
   }, [path, round])
 
   const reload = useCallback(() => setRound((previous) => previous + 1), [])
-  return { data, error, reload }
+  // `loadedPath` is where the data came from, which is the previous path during a load.
+  return { data: loaded?.data ?? null, loadedPath: loaded?.path ?? null, error, reload }
 }

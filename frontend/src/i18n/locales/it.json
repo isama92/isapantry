@@ -163,6 +163,7 @@
     "create": "Aggiungi prodotto",
     "created": "Prodotto aggiunto",
     "editTitle": "Modifica prodotto",
+    "savedArchived": "Salvato. Nel frattempo qualcuno ha archiviato questo prodotto, quindi non compare nella lista.",
     "saved": "Prodotto salvato",
     "details": "Formato, scorta minima e durata",
     "optional": "(facoltativi)",

@@ -87,8 +87,10 @@ function ProductPage({ householdId, id }: { householdId: string; id: string }) {
             product={product}
             submitLabel={t('common.save')}
             onSave={async (payload) => {
-              await api.patch(path, payload)
-              toast.success(t('products.saved'))
+              const saved = await api.patch<ProductData>(path, payload)
+              // Somebody else can archive it while this form is open.
+              if (saved.is_archived) toast.warning(t('products.savedArchived'))
+              else toast.success(t('products.saved'))
               await navigate(routes.home, { replace: true })
             }}
             onRestore={async (other) => {

@@ -16,6 +16,9 @@ vi.stubGlobal(
 window.matchMedia ??= (query: string) =>
   ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }) as never
 
+// It exists, but only to say that it does nothing.
+window.scrollTo = () => {}
+
 beforeEach(async () => {
   localStorage.clear()
   await i18n.changeLanguage('en')

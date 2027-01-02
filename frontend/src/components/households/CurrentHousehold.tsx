@@ -1,11 +1,13 @@
-import { Fragment, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import FormError from '@/components/FormError'
 import PageTitle from '@/components/PageTitle'
 import FirstHousehold from '@/components/households/FirstHousehold'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
-import { api, errorMessage } from '@/lib/api'
+import { errorMessage } from '@/lib/api'
+import { saveChoice, unsavedChoice } from '@/lib/householdChoice'
 import { endpoints } from '@/lib/endpoints'
 import type { MyHousehold } from '@/lib/types'
 import { useLoad } from '@/lib/useLoad'
@@ -24,25 +26,31 @@ type Props = {
 export default function CurrentHousehold({ title, subtitle, children }: Props) {
   const { t } = useTranslation()
   const { data: households, error, reload } = useLoad<MyHousehold[]>(endpoints.households.root)
-  const [chosenId, setChosenId] = useState<number | null>(null)
-  // One after the other, so that the account ends up with the last choice.
-  const last = useRef<Promise<unknown>>(Promise.resolve())
+  const navigate = useNavigate()
+  // A choice can still be on its way from before somebody left this page and came back.
+  const [choice, setChoice] = useState(unsavedChoice)
   const current =
-    households?.find(({ id }) => id === chosenId) ?? households?.find((home) => home.is_current)
+    households?.find(({ id }) => id === choice?.id) ?? households?.find((home) => home.is_current)
 
-  async function choose(id: number) {
-    // At once, and not after the answer. Everything on the page takes the household from here.
-    setChosenId(id)
-    const request = last.current.then(() => api.put<void>(endpoints.households.current(id)))
-    last.current = request.catch(() => {})
-    try {
-      await request
-    } catch (err) {
+  useEffect(() => {
+    let cancelled = false
+    choice?.saved.catch((err: unknown) => {
+      if (cancelled) return
       toast.error(errorMessage(err, { 404: t('households.notFound') }))
-      // Back to what the account says, unless there is a newer choice.
-      setChosenId((chosen) => (chosen === id ? null : chosen))
+      // Back to what the account says.
+      setChoice(null)
       reload()
+    })
+    return () => {
+      cancelled = true
     }
+  }, [choice, reload, t])
+
+  function choose(id: number) {
+    // At once, and not after the answer. Everything on the page takes the household from here.
+    setChoice(saveChoice(id))
+    // Forgets what was searched for in the previous household.
+    void navigate('.', { replace: true, state: null })
   }
 
   return (
@@ -53,7 +61,7 @@ export default function CurrentHousehold({ title, subtitle, children }: Props) {
             aria-label={t('households.switch')}
             className="max-w-52 min-w-0"
             value={current.id}
-            onChange={(event) => void choose(Number(event.target.value))}
+            onChange={(event) => choose(Number(event.target.value))}
           >
             {households.map(({ id, name }) => (
               <NativeSelectOption key={id} value={id}>

@@ -46,7 +46,8 @@ Everything that waits is async. Annotate every signature.
 - **A list without a natural limit is a `Page`**, as in `api/v1/admin_users.py` and `pages/admin/Users.tsx`, with
   `usePagedSearch` and `Pager`.
   Its order ends with the id, or a row could be on two pages. A short one, such as the households of a user,
-  is a plain list. Search with `icontains(term, autoescape=True)`.
+  is a plain list. Search with `icontains(term, autoescape=True)`. The names of products
+  also [ignore accents](docs/architecture/products.md#search).
 - Never add `CORSMiddleware`. The [CSRF protection](docs/architecture/auth.md#csrf) depends on it.
 
 ### A route about a household

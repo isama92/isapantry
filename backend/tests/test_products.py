@@ -270,6 +270,7 @@ async def test_archiving_hides_a_product_until_it_is_brought_back(
         ("CAFFÈ", ["Caffè macinato", "Decaffeinated"]),
         (" caffe\u0300 ", ["Caffè macinato", "Decaffeinated"]),
         ("icecek", ["İçecek"]),
+        ("100%   juice", ["100% juice"]),
         # Not a wildcard.
         ("%", ["100% juice"]),
         ("_", []),

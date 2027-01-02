@@ -7,11 +7,11 @@ import RowLink from '@/components/RowLink'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { errorMessage } from '@/lib/api'
+import { ApiError, errorMessage } from '@/lib/api'
 import { endpoints } from '@/lib/endpoints'
 import { routes } from '@/lib/routes'
 import type { ProductPage } from '@/lib/types'
-import { usePagedSearch } from '@/lib/usePagedSearch'
+import { usePagedSearch, type SearchState } from '@/lib/usePagedSearch'
 import { usePackSize } from './usePackSize'
 
 type Props = { householdId: number | string; archived?: boolean }
@@ -21,15 +21,12 @@ export default function ProductList({ householdId, archived = false }: Props) {
   const { t } = useTranslation()
   const packSize = usePackSize()
   const root = endpoints.products.root(householdId)
-  const {
-    data: products,
-    error,
-    input,
-    setInput,
-    search,
-    page,
-    setPage,
-  } = usePagedSearch<ProductPage>(archived ? `${root}?archived=true` : root)
+  const archivedPath = `${root}?archived=true`
+  const { data, error, input, setInput, search, searched, page, setPage } =
+    usePagedSearch<ProductPage>(archived ? archivedPath : root)
+  // Nothing stays on the screen for somebody who is no longer in the household.
+  const products = error instanceof ApiError && error.status === 404 ? null : data
+  const notFound = t('households.notFound')
   const addButton = (label: string) => (
     <Button asChild>
       <Link
@@ -43,7 +40,7 @@ export default function ProductList({ householdId, archived = false }: Props) {
       </Link>
     </Button>
   )
-  const nothingYet = products?.total === 0 && !search && !input
+  const nothingYet = products?.total === 0 && !searched && !input
 
   return (
     <>
@@ -66,7 +63,8 @@ export default function ProductList({ householdId, archived = false }: Props) {
           {!archived && addButton(t('products.add'))}
         </search>
       )}
-      <FormError>{error ? errorMessage(error, { 404: t('households.notFound') }) : null}</FormError>
+      {/* A 422 means that the id in the address is not a number. */}
+      <FormError>{error ? errorMessage(error, { 404: notFound, 422: notFound }) : null}</FormError>
       {!products && !error && <p className="text-muted-foreground">{t('common.loading')}</p>}
       {products && (
         // Room for the bar with the search field, also below whatever gets the focus.
@@ -106,14 +104,17 @@ export default function ProductList({ householdId, archived = false }: Props) {
             </Card>
           )}
           <p role="status" className="px-2 text-muted-foreground empty:hidden">
-            {search && products.total === 0 ? t('products.noneFound') : null}
+            {searched && products.total === 0 ? t('products.noneFound') : null}
           </p>
           <div className="flex flex-wrap items-center justify-between gap-2 px-2 text-sm text-muted-foreground empty:hidden">
             <Pager list={products} page={page} onPage={setPage} />
           </div>
           {!archived && products.archived_total > 0 && (
             <Button asChild variant="ghost" className="self-start px-2 text-muted-foreground">
-              <Link to={routes.archivedProducts.to(householdId)} state={{ search }}>
+              <Link
+                to={routes.archivedProducts.to(householdId)}
+                state={{ path: archivedPath, search } satisfies SearchState}
+              >
                 <ArchiveIcon aria-hidden />
                 {t('products.archivedCount', { count: products.archived_total })}
               </Link>

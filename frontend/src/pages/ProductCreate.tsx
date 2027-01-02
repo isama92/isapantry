@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
+import FormError from '@/components/FormError'
 import PageTitle from '@/components/PageTitle'
 import ProductForm from '@/components/products/ProductForm'
 import { Card, CardContent } from '@/components/ui/card'
@@ -11,6 +12,8 @@ import { useHouseholdName } from '@/lib/useHouseholdName'
 
 export default function ProductCreate() {
   const { householdId = '' } = useParams()
+  const { t } = useTranslation()
+  if (!/^\d+$/.test(householdId)) return <FormError>{t('households.notFound')}</FormError>
   // The key starts over for another household, or what was typed for one would go to the other.
   return <NewProduct key={householdId} householdId={householdId} />
 }
