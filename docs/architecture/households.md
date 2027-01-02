@@ -7,7 +7,7 @@ normal state with its own page, and so is being in several. Only the development
 
 ## Who sees what
 
-Everything in the pantry will belong to a household, so every feature asks one of these questions:
+Everything in the pantry belongs to a household, so every feature asks one of these questions:
 
 | Question                            | Answer                                                |
 | ----------------------------------- | ----------------------------------------------------- |
@@ -25,6 +25,18 @@ Everything in the pantry will belong to a household, so every feature asks one o
 There are two roles. A member may do everything in the pantry. Only the owner changes the name and the
 timezone, invites, removes, transfers and deletes. The role is a plain string, so a new one needs no
 migration, and a role that the code does not know has the rights of a member.
+
+## The current household
+
+Somebody in several households looks at one at a time. The pages of the pantry open with that one, on
+every device.
+
+- **The choice is `chosen_at` in `household_members`**, and the latest one counts. Without a choice it is
+  the household that they joined first. `current_household_id` has the rule.
+- **So there is nothing to clean up.** The choice goes away with the membership, and the one before it
+  counts again. A column in `users` would have to be cleared when a household is deleted. That locks the
+  household before the user, which is the wrong order, and a deadlock with an admin who disables somebody.
+- It only decides what a page opens with. Every route takes the household from its path.
 
 ## There is always one owner
 

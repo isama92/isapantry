@@ -27,6 +27,12 @@ export type Household = {
   member_count: number
 }
 
+/** One of the list of your own households. */
+export type MyHousehold = Household & {
+  /** The one that the pantry opens with. True for exactly one. */
+  is_current: boolean
+}
+
 export type Member = {
   id: number
   first_name: string
@@ -51,6 +57,26 @@ export type Page<T> = {
   total: number
   page: number
   page_size: number
+}
+
+/** Amounts are text, see lib/amount.ts. */
+export type PackSize = { amount: string; label: string }
+
+export type Product = {
+  id: number
+  name: string
+  pack_size: PackSize | null
+  /** In packs. */
+  minimum_stock: string | null
+  shelf_life_days: number | null
+  is_archived: boolean
+}
+
+export type ProductPayload = Omit<Product, 'id' | 'is_archived'>
+
+export type ProductPage = Page<Product> & {
+  /** How many archived products match the same search. */
+  archived_total: number
 }
 
 /** What somebody can change on their own account, besides the password. */

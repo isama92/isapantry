@@ -9,7 +9,10 @@
     "firstName": "Nome",
     "lastName": "Cognome",
     "passwordMin": "Almeno 8 caratteri",
-    "sessionExpired": "La tua sessione è terminata. Accedi di nuovo."
+    "sessionExpired": "La tua sessione è terminata. Accedi di nuovo.",
+    "previous": "Precedente",
+    "next": "Successiva",
+    "page": "Pagina {{page}} di {{pages}}"
   },
   "errors": {
     "throttled": "Troppi tentativi. Riprova più tardi.",
@@ -20,7 +23,9 @@
     "tooShort_other": "Deve contenere almeno {{count}} caratteri",
     "tooLong_one": "Deve contenere al massimo {{count}} carattere",
     "tooLong_other": "Deve contenere al massimo {{count}} caratteri",
-    "unknownTimezone": "Scegli un fuso orario dall'elenco"
+    "unknownTimezone": "Scegli un fuso orario dall'elenco",
+    "invalidAmount": "Inserisci una quantità maggiore di 0, con al massimo 2 decimali",
+    "invalidDays": "Inserisci un numero intero di giorni, da 1 a 9999"
   },
   "nav": {
     "label": "Navigazione principale",
@@ -53,8 +58,7 @@
     }
   },
   "home": {
-    "greeting": "Ciao {{name}}",
-    "empty": "Hai effettuato l'accesso. La dispensa è ancora in costruzione."
+    "greeting": "Ciao {{name}}"
   },
   "profile": {
     "title": "Il tuo profilo",
@@ -140,7 +144,54 @@
     "deleteText": "Elimina la casa e tutto ciò che contiene, per tutti. Non si può annullare.",
     "deleteName": "Scrivi {{name}} per confermare",
     "deleteWrong": "Questo non è il nome della casa.",
-    "deleted": "Casa eliminata"
+    "deleted": "Casa eliminata",
+    "switch": "Mostra la dispensa di"
+  },
+  "products": {
+    "name": "Nome",
+    "add": "Aggiungi",
+    "search": "Cerca prodotti",
+    "firstTitle": "Ancora nessun prodotto",
+    "firstText": "Comincia da qualcosa che hai sempre in casa. Basta il nome.",
+    "addFirst": "Aggiungi un prodotto",
+    "noneFound": "Nessun prodotto trovato.",
+    "archivedCount_one": "{{count}} prodotto archiviato",
+    "archivedCount_other": "{{count}} prodotti archiviati",
+    "archivedTitle": "Prodotti archiviati",
+    "noneArchived": "Non c'è nulla in archivio.",
+    "newTitle": "Nuovo prodotto",
+    "create": "Aggiungi prodotto",
+    "created": "Prodotto aggiunto",
+    "editTitle": "Modifica prodotto",
+    "saved": "Prodotto salvato",
+    "details": "Formato, scorta minima e durata",
+    "optional": "(facoltativi)",
+    "packSize": "Formato della confezione",
+    "packLabel": "Il formato è in",
+    "pieces_one": "{{amount}} pezzo",
+    "pieces_other": "{{amount}} pezzi",
+    "piecesLabel": "pezzi",
+    "minimum": "Tieni sempre almeno",
+    "minimumHint": "In confezioni. Mezza confezione è {{half}}.",
+    "packsWord": "confezioni",
+    "packs_one": "{{count}} confezione",
+    "packs_other": "{{count}} confezioni",
+    "packsAndPart_one": "{{count}} confezione e una al {{percent}}%",
+    "packsAndPart_other": "{{count}} confezioni e una al {{percent}}%",
+    "partOfPack": "Una confezione al {{percent}}%",
+    "shelfLife": "Di solito dura",
+    "shelfLifeHint": "In giorni, da quando lo compri.",
+    "daysWord": "giorni",
+    "nameTaken": "Esiste già un prodotto con questo nome.",
+    "nameArchived": "Esiste già un prodotto con questo nome, ma è archiviato.",
+    "restore": "Ripristina",
+    "restored": "Prodotto ripristinato",
+    "isArchived": "Questo prodotto è archiviato, quindi non compare nella tua dispensa.",
+    "archive": "Archivia prodotto",
+    "archiveText": "Non lo compri più? Archivialo. Puoi sempre ripristinarlo.",
+    "archived": "Prodotto archiviato",
+    "notFound": "Questo prodotto non esiste, o non fai parte della sua casa.",
+    "gone": "Non c'è più, oppure non fai più parte di questa casa."
   },
   "invitations": {
     "title": "Inviti",
@@ -171,9 +222,6 @@
     "none": "Nessun utente trovato.",
     "total_one": "{{count}} utente",
     "total_other": "{{count}} utenti",
-    "page": "Pagina {{page}} di {{pages}}",
-    "previous": "Precedente",
-    "next": "Successiva",
     "you": "Tu",
     "admin": "Admin",
     "disabled": "Disabilitato",

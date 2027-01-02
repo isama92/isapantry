@@ -3,7 +3,7 @@
 from fastapi import APIRouter
 
 from app.api.responses import ADMIN_ONLY, UNAUTHENTICATED
-from app.api.v1 import admin_users, auth, health, households, invitations, profile, sso
+from app.api.v1 import admin_users, auth, health, households, invitations, products, profile, sso
 
 api_router = APIRouter()
 api_router.include_router(health.router, tags=["health"])
@@ -14,6 +14,12 @@ api_router.include_router(
 )
 api_router.include_router(
     households.router, prefix="/households", tags=["households"], responses=UNAUTHENTICATED
+)
+api_router.include_router(
+    products.router,
+    prefix="/households/{household_id}/products",
+    tags=["products"],
+    responses=UNAUTHENTICATED,
 )
 api_router.include_router(
     invitations.router, prefix="/invitations", tags=["invitations"], responses=UNAUTHENTICATED

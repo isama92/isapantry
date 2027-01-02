@@ -14,6 +14,8 @@ test('only has tabs for pages that exist', async () => {
 
 test.each([
   { path: '/', pantry: 'page', more: null },
+  // A page of the pantry, but not the tab itself.
+  { path: '/pantry/7/products/new', pantry: 'true', more: null },
   { path: '/more', pantry: null, more: 'page' },
   // Behind "More", but not that page itself.
   { path: '/profile', pantry: null, more: 'true' },

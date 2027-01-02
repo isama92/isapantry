@@ -9,6 +9,9 @@ const FIELD_LABELS = {
   new_password: 'profile.newPassword',
   name: 'households.name',
   timezone: 'households.timezone',
+  pack_size: 'products.packSize',
+  minimum_stock: 'products.minimum',
+  shelf_life_days: 'products.shelfLife',
 } as const
 
 type Issue = { type?: string; loc?: unknown[]; msg?: string; ctx?: Record<string, unknown> }
@@ -20,6 +23,7 @@ function messageFor({ type, msg, ctx }: Issue): string | undefined {
     return i18n.t('errors.tooLong', { count: Number(ctx?.max_length) })
   if (msg?.startsWith('value is not a valid email address')) return i18n.t('errors.invalidEmail')
   if (msg === 'Value error, unknown timezone') return i18n.t('errors.unknownTimezone')
+  if (msg === 'Value error, not a valid amount') return i18n.t('errors.invalidAmount')
   return msg
 }
 
@@ -32,7 +36,8 @@ export function formatValidationDetail(detail: unknown): string | null {
   const messages = (detail as Issue[]).flatMap((issue) => {
     const message = messageFor(issue)
     if (!message) return []
-    const name = String(issue.loc?.at(-1))
+    // The field of the form, also when the issue is about a part of it.
+    const name = String(issue.loc?.[1])
     if (!Object.hasOwn(FIELD_LABELS, name)) return [message]
     const field = i18n.t(FIELD_LABELS[name as keyof typeof FIELD_LABELS])
     return [i18n.t('errors.field', { field, message })]

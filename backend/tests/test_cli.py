@@ -122,7 +122,7 @@ def test_seed_adds_fake_data_once(run, monkeypatch: pytest.MonkeyPatch) -> None:
 
     assert all(str(user["email"]) in first for user in SEED_USERS)
     assert all(str(user["email"]).endswith("@example.com") for user in SEED_USERS)
-    assert all(str(household["name"]) in first for household in SEED_HOUSEHOLDS)
+    assert all(f"products of {household['name']}" in first for household in SEED_HOUSEHOLDS)
     assert SEED_PASSWORD in first
     assert "added nothing" in run("seed")
 

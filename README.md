@@ -8,9 +8,9 @@ It can track everything you buy, but it never forces you to. Most groceries are 
 come from an online order at Albert Heijn (ah.nl), with the rest added by hand, such as meat
 from a farmers market.
 
-**Status: accounts and households exist.** People can log in, also through single sign-on, create a
-household and invite others to it, and an admin can manage the users. The pantry itself is not there
-yet.
+**Status: a household can keep a list of its products.** People can log in, also through single sign-on,
+create a household and invite others to it, and an admin can manage the users. What is in the house, and
+when it expires, is not there yet.
 
 ## Stack
 
@@ -356,7 +356,7 @@ Items that can run in parallel may still both add a database migration, and
   and the commands in CLAUDE.md.
   - Depends on: 1.1 to 1.5.
   - Done when: somebody new can go from a clone to a running stack using only the documentation.
-- [ ] **1.7 Branch protection.** The maintainer turns on "Require branches to be up to date before
+- [x] **1.7 Branch protection.** The maintainer turns on "Require branches to be up to date before
   merging" for `main` in the GitHub repository settings, with the CI checks as required checks.
   - Depends on: 1.2, 1.6. It is the last step, because the required checks must exist first.
   - Done when: GitHub refuses to merge a branch that is behind `main`, and a pull request that only
@@ -372,7 +372,7 @@ somebody needs them.
 
 **Goal:** a household can track its food from a phone, with no integration at all.
 
-- [ ] **2.1 Products.** Create, edit, search and archive products, with name, pack size,
+- [x] **2.1 Products.** Create, edit, search and archive products, with name, pack size,
   minimum stock and usual shelf life. This item also adds the units table, with "pack" as its only
   row. Pack size is stored as an amount and a unit label, such as 500 and "g", so that it can be
   used for conversions later. The label comes from a fixed list: g, kg, ml, l and pieces. Minimum

@@ -43,7 +43,8 @@ Everything that waits is async. Annotate every signature.
 - A new row answers 201 with the row, and a delete answers 204.
 - **Commit once, at the end**, and call `log_event` after that. Only events about accounts and
   households are logged, with ids and never with what somebody typed.
-- **A list without a natural limit is a `Page`**, as in `api/v1/admin_users.py` and `pages/admin/Users.tsx`.
+- **A list without a natural limit is a `Page`**, as in `api/v1/admin_users.py` and `pages/admin/Users.tsx`, with
+  `usePagedSearch` and `Pager`.
   Its order ends with the id, or a row could be on two pages. A short one, such as the households of a user,
   is a plain list. Search with `icontains(term, autoescape=True)`.
 - Never add `CORSMiddleware`. The [CSRF protection](docs/architecture/auth.md#csrf) depends on it.
@@ -96,6 +97,9 @@ Everything in the pantry belongs to a household, so this is the normal case.
 - **A foreign key to the household has `ondelete="CASCADE"` and an index.** Without the first, a
   household cannot be deleted.
 - **Let the database guard what must never happen**, with a unique constraint or a partial index.
+- **An amount is a `Numeric` next to its unit**, a foreign key to `units`. It travels as text, with the `Amount`
+  and `AmountRead` of `schemas/product.py`, because a number in JSON becomes a float in a browser. In the
+  frontend it stays text too, and `lib/amount.ts` reads and shows it.
 - Moments are `DateTime(timezone=True)`. An expiry date is a `date`.
 - Production runs Postgres 18, so use nothing newer.
 
@@ -174,8 +178,16 @@ file exports only components, so a hook or a context gets a file of its own, as 
 
 Hiding a button protects nothing. The backend checks every request.
 
-**Not decided yet:** how a page of the pantry knows which household it shows, for somebody who is in several.
-The first item that needs it asks the maintainer.
+### Which household a page is about
+
+- **A page behind a tab shows the current household.** Wrap it in `CurrentHousehold`, as `pages/Home.tsx` does.
+  It has the switcher, the page for somebody without a household, and a key that throws everything away after
+  a switch. Take the id from its `children`.
+- **Every other page has the household in its address**, as in `/pantry/7/products/new`, and sends its requests
+  to that one. So a form that is open during a switch still saves where it was opened for. Give the page a `key`
+  with the ids in its address, and show `useHouseholdName` under the title.
+- **The current household is a preference and never a permission.** The backend does not use it in any other
+  route, so never add one that works on "the current household".
 
 ### Texts
 
@@ -232,9 +244,9 @@ The first item that needs it asks the maintainer.
 `sign_in`. A test shares one transaction with its requests, which is rolled back.
 
 **Requests at the same moment** need real connections, which is what `committed` gives.
-`tests/test_household_races.py` is the example. Its `race` holds each request at its second query until
-all of them are there. Otherwise they could run one after the other and prove nothing. Move it to `conftest.py`,
-with `world` and what they use, when a second file needs it. What to know:
+`tests/test_household_races.py` is the example, with `world` and `race` from `conftest.py`. `race` holds each
+request at its second query until all of them are there. Otherwise they could run one after the other and
+prove nothing. What to know:
 
 - The first query is the session and the second is often the check of the membership, so the requests start
   together but nothing holds them after that. Take the lock or the constraint away, and check that the test fails.

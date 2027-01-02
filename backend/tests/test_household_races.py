@@ -1,61 +1,12 @@
 """Two requests at the same moment. Whichever wins, the rules about a household must hold."""
 
 import asyncio
-from collections.abc import AsyncIterator, Callable
-from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
 
 import pytest
-from httpx import AsyncClient, Response
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
-from app.core.security import COOKIE_NAME, hash_token
-from app.db.session import get_session
-from app.main import app
-from app.models import HouseholdInvitation, HouseholdMember, User, UserStatus
-from tests.conftest import add_household, add_session
-
-PEOPLE = ("admin", "owner", "first", "second", "guest", "other")
-
-
-@dataclass
-class World:
-    """A household of the owner, where `first` joined before `second`. The others are not in it."""
-
-    client: AsyncClient
-    factory: async_sessionmaker[AsyncSession]
-    household_id: int
-    user_ids: dict[str, int]
-    cookies: dict[str, str]
-
-    async def request(self, who: str, method: str, path: str, body: object = None) -> Response:
-        return await self.client.request(
-            method,
-            f"/api/v1{path}",
-            json=body,
-            headers={"Cookie": f"{COOKIE_NAME}={self.cookies[who]}"},
-        )
-
-    async def members(self) -> dict[int, tuple[str, str]]:
-        async with self.factory() as session:
-            rows = await session.execute(
-                select(HouseholdMember.user_id, HouseholdMember.role, User.status).join(
-                    User, User.id == HouseholdMember.user_id
-                )
-            )
-            return {user_id: (role, status) for user_id, role, status in rows}
-
-    async def check_owner(self) -> None:
-        active = [role for role, status in (await self.members()).values() if status == "active"]
-        assert not active or active.count("owner") == 1
-
-
-Action = Callable[[World], tuple[str, str, str, object]]
-
-
-def household(who: str, method: str, path: str, body: object = None) -> Action:
-    return lambda w: (who, method, f"/households/{w.household_id}{path}", body)
+from app.models import HouseholdInvitation, User, UserStatus
+from tests.conftest import Action, World, household
 
 
 def set_status(target: str, status: str) -> Action:
@@ -82,82 +33,6 @@ def remove(target: str) -> Action:
         f"/households/{w.household_id}/members/{w.user_ids[target]}",
         None,
     )
-
-
-@pytest.fixture
-async def world(client: AsyncClient, committed: async_sessionmaker[AsyncSession]) -> World:
-    async def own_session() -> AsyncIterator[AsyncSession]:
-        async with committed() as session:
-            yield session
-
-    # For the requests before a race. In the one session of `client` they would keep their locks.
-    app.dependency_overrides[get_session] = own_session
-    async with committed() as session:
-        users = {
-            name: User(
-                email=f"{name}@example.com",
-                first_name=name,
-                last_name="Test",
-                password_hash="unused",
-                is_admin=name == "admin",
-            )
-            for name in PEOPLE
-        }
-        session.add_all(users.values())
-        await session.commit()
-        home = await add_household(session, users["owner"], users["first"], users["second"])
-        session.add_all(
-            HouseholdInvitation(
-                token_hash=hash_token(token),
-                household_id=home.id,
-                expires_at=datetime.now(UTC) + timedelta(days=1),
-            )
-            for token in ("link", "second link")
-        )
-        await session.commit()
-        cookies = {name: await add_session(session, user) for name, user in users.items()}
-        return World(
-            client, committed, home.id, {name: user.id for name, user in users.items()}, cookies
-        )
-
-
-@pytest.fixture
-def race(world: World, test_engine: AsyncEngine) -> Callable[..., object]:
-    async def run(*actions: Action) -> list[int]:
-        # Every request is past the check of its session before any of them goes on. Without that
-        # they could simply run one after the other, and the test would prove nothing.
-        all_ready = asyncio.Barrier(len(actions))
-
-        class SlowSession(AsyncSession):
-            queries = 0
-
-            async def _wait(self) -> None:
-                self.queries += 1
-                if self.queries == 2:
-                    await all_ready.wait()
-
-            async def scalar(self, *args: object, **kwargs: object):  # type: ignore[no-untyped-def]
-                await self._wait()
-                return await super().scalar(*args, **kwargs)
-
-            async def scalars(self, *args: object, **kwargs: object):  # type: ignore[no-untyped-def]
-                await self._wait()
-                return await super().scalars(*args, **kwargs)
-
-            async def execute(self, *args: object, **kwargs: object):  # type: ignore[no-untyped-def]
-                await self._wait()
-                return await super().execute(*args, **kwargs)
-
-        async def own_session() -> AsyncIterator[AsyncSession]:
-            async with SlowSession(test_engine, expire_on_commit=False) as session:
-                yield session
-
-        app.dependency_overrides[get_session] = own_session
-        async with asyncio.timeout(10):
-            answers = await asyncio.gather(*(world.request(*action(world)) for action in actions))
-        return [answer.status_code for answer in answers]
-
-    return run
 
 
 @pytest.mark.parametrize("swapped", [False, True])

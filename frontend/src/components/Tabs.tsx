@@ -1,7 +1,7 @@
 import { EllipsisIcon, PackageOpenIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
-import { routes } from '@/lib/routes'
+import { isPantry, routes } from '@/lib/routes'
 
 /**
  * The way around: a bar at the bottom of a phone, near the thumb, and a column on a wide screen.
@@ -10,7 +10,7 @@ import { routes } from '@/lib/routes'
 export default function Tabs() {
   const { t } = useTranslation()
   const { pathname } = useLocation()
-  const inPantry = pathname === routes.home
+  const inPantry = isPantry(pathname)
   const tabs = [
     { to: routes.home, label: t('nav.pantry'), Icon: PackageOpenIcon, active: inPantry },
     {
