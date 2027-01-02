@@ -44,8 +44,4 @@ Nothing deletes a product, except deleting the household. An archived one is onl
 - **Its batches stay**, because the food is still in the house. So the page asks first when there are any, and
   the API does not. Its own page keeps showing them, and they can be changed and removed.
 - **Nobody adds to an archived product.** The API refuses it with a 409.
-
-What later items have to do with it:
-
-- **2.7 Shopping list:** an archived product never appears by itself, whatever its minimum is. Leave it
-  out in the query, and keep the minimum for when it is back.
+- **It is never on the [shopping list](shopping.md)**, whatever its minimum is. The minimum stays for when it is back.

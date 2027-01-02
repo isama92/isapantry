@@ -3,10 +3,10 @@
 Self-hosted pantry and grocery tracker for households: what is in the house, how much, and when
 it expires. Phone-first, with optional links to Albert Heijn (AH).
 
-**Only accounts, households, products, locations, batches and their history exist**: login, also through single sign-on, a profile, user
+**Only accounts, households, products, locations, batches, their history and a shopping list exist**: login, also through single sign-on, a profile, user
 administration, households with members and invitations, and products, locations and
 what is in the house per household, which people can find, use, throw away, correct and undo, with a list of what
-expires soon. This file describes what is already true.
+expires soon and one of what to buy. This file describes what is already true.
 
 ## Read this first
 
@@ -139,7 +139,7 @@ pre-commit run --all-files
 # accounts
 docker compose exec backend python -m app.cli init --email admin@example.com \
   --first-name Test --last-name Admin                        # the first admin, asks for a password
-docker compose exec backend python -m app.cli seed           # fake users, households and what is in them, development only
+docker compose exec backend python -m app.cli seed           # fake users, households, what is in them and what to buy, development only
 docker compose exec backend python -m app.cli clear-login-throttle
 docker compose exec backend python -m app.cli unlink-sso --email member@example.com
 
@@ -182,6 +182,7 @@ an error.
 | What expires soon: which days count, the line, the undo, what 3.4 can use | [docs/architecture/expiring.md](docs/architecture/expiring.md) |
 | Batches, opening a pack | [docs/architecture/batches.md](docs/architecture/batches.md) |
 | Changing stock: the order of use, its history, undo, locks | [docs/architecture/stock.md](docs/architecture/stock.md) |
+| The shopping list: what is on it, ticks, two phones | [docs/architecture/shopping.md](docs/architecture/shopping.md) |
 | Locations: the first three, the order, removing | [docs/architecture/locations.md](docs/architecture/locations.md) |
 | Expiry dates, and what "today" is | [docs/architecture/households.md](docs/architecture/households.md#timezone) |
 | Tabs, themes, the language, installing | [docs/architecture/frontend.md](docs/architecture/frontend.md) |

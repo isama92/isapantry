@@ -1,4 +1,4 @@
-import { EllipsisIcon, PackageOpenIcon } from 'lucide-react'
+import { EllipsisIcon, ListChecksIcon, PackageOpenIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
 import { isPantry, routes } from '@/lib/routes'
@@ -14,18 +14,24 @@ export default function Tabs() {
   const tabs = [
     { to: routes.home, label: t('nav.pantry'), Icon: PackageOpenIcon, active: inPantry },
     {
+      to: routes.list,
+      label: t('nav.list'),
+      Icon: ListChecksIcon,
+      active: pathname === routes.list,
+    },
+    {
       to: routes.more,
       label: t('nav.more'),
       Icon: EllipsisIcon,
-      // An invitation is opened from outside, and belongs to neither.
-      active: !inPantry && pathname !== routes.invite,
+      // An invitation is opened from outside, and belongs to none of them.
+      active: !inPantry && pathname !== routes.list && pathname !== routes.invite,
     },
   ]
 
   return (
     <nav
       aria-label={t('nav.label')}
-      className="fixed inset-x-0 bottom-0 z-10 flex h-(--tabs-height) items-start justify-center gap-14 border-t bg-card pt-1.5 md:top-0 md:right-auto md:h-auto md:w-(--tabs-width) md:flex-col md:items-stretch md:justify-start md:gap-2 md:border-t-0 md:border-r md:py-6 md:pr-4 md:pl-[calc(1rem+env(safe-area-inset-left))]"
+      className="fixed inset-x-0 bottom-0 z-10 flex h-(--tabs-height) items-start justify-center gap-4 border-t bg-card pt-1.5 md:top-0 md:right-auto md:h-auto md:w-(--tabs-width) md:flex-col md:items-stretch md:justify-start md:gap-2 md:border-t-0 md:border-r md:py-6 md:pr-4 md:pl-[calc(1rem+env(safe-area-inset-left))]"
     >
       <p className="hidden px-4 pb-4 text-2xl font-bold tracking-tight md:block">isapantry</p>
       {tabs.map(({ to, label, Icon, active }) => (

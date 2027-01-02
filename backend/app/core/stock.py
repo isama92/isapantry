@@ -16,6 +16,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.households import hold_household
+from app.core.shopping import drop_tick, is_short
 from app.models import Batch, BatchState, ChangeKind, Product, StockChange, User
 
 # What a change can do to a batch, and so what undoing it brings back.
@@ -69,6 +70,10 @@ def _states(batches: Iterable[Batch]) -> States:
     return {batch.id: {name: getattr(batch, name) for name in FIELDS} for batch in batches}
 
 
+def _total(states: States) -> Decimal:
+    return sum((state["quantity"] for state in states.values()), Decimal(0))
+
+
 async def _load(session: AsyncSession, product: Product) -> list[Batch]:
     return list(
         await session.scalars(
@@ -106,6 +111,12 @@ async def lock_stock(
     return LockedStock(product, batches, _states(batches))
 
 
+def _drops_below(stock: LockedStock, after: States) -> bool:
+    return is_short(stock.product, _total(after)) and not is_short(
+        stock.product, _total(stock.before)
+    )
+
+
 async def record(
     session: AsyncSession,
     stock: LockedStock,
@@ -124,6 +135,8 @@ async def record(
     ]
     if not changed:
         return None
+    if _drops_below(stock, after):
+        await drop_tick(session, stock.product)
     household_id = stock.product.household_id
     change = StockChange(
         household_id=household_id,
@@ -183,5 +196,9 @@ async def undo(
             session.add(batch)
         for name in FIELDS:
             setattr(batch, name, getattr(state, name))
+    await session.flush()
+    if _drops_below(stock, _states(await _load(session, stock.product))):
+        # A tick from before the change was about what is there again now, so that one stays.
+        await drop_tick(session, stock.product, since=change.id)
     change.undone_at = datetime.now(UTC)
     change.undone_by_id = user_id

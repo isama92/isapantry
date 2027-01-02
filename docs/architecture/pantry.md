@@ -54,7 +54,5 @@ those. The names are
 
 ## What later items can use
 
-- **2.7 Shopping list:** `quantity` is the exact total to compare with the minimum, and null is nothing. Compare in the database,
-  because this list comes in pages. Leave out what is archived.
 - **2.8 Quick add:** the form for a new product takes a name from the state of the link, as the offer after a search does. "Add"
   at the bottom of the page is where the buttons can go.

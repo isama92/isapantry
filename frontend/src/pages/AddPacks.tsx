@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Navigate, useParams } from 'react-router'
+import { Navigate, useLocation, useParams } from 'react-router'
 import { toast } from 'sonner'
 import FormError from '@/components/FormError'
 import PageTitle from '@/components/PageTitle'
@@ -23,6 +23,8 @@ export default function AddPacks() {
 function AddPage({ householdId, id }: { householdId: string; id: string }) {
   const { t } = useTranslation()
   const goBack = useGoBack(routes.product.to(householdId, id))
+  // From the shopping list, which knows how many were to buy.
+  const { state } = useLocation() as { state: { quantity?: string } | null }
   const householdName = useHouseholdName(householdId)
   const { data, error, reload } = useProductStock(householdId, id)
   const locations = useLoad<LocationInList[]>(endpoints.locations.root(householdId))
@@ -48,6 +50,7 @@ function AddPage({ householdId, id }: { householdId: string; id: string }) {
         householdId={householdId}
         locations={locations.data}
         today={stock.today}
+        quantity={state?.quantity}
         suggestion={
           stock.suggested_expires_on
             ? {

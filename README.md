@@ -8,11 +8,12 @@ It can track everything you buy, but it never forces you to. Most groceries are 
 come from an online order at Albert Heijn (ah.nl), with the rest added by hand, such as meat
 from a farmers market.
 
-**Status: a household can keep track of what is in the house, where it is, and when it expires.** People can
+**Status: a household can keep track of what is in the house, where it is, when it expires, and what to buy.** People can
 log in, also through single sign-on, create a household and invite others to it, and an admin can manage
 the users. The first page shows everything in the house, with a search and a filter by location. What
 somebody uses or throws away is recorded, and the last change can be undone. A line on that page leads to what
-has expired or is about to. A shopping list is not there yet.
+has expired or is about to. The shopping list fills itself with what is below its minimum, takes anything that is added
+by hand, and can be ticked off in the shop.
 
 ## Stack
 
@@ -411,7 +412,7 @@ somebody needs them.
   calendar day.
   - Depends on: 2.3.
   - Done when: a batch moves through the view on the right day in the household's timezone.
-- [ ] **2.7 Shopping list.** Products below their minimum stock, plus anything added by hand.
+- [x] **2.7 Shopping list.** Products below their minimum stock, plus anything added by hand.
   - Depends on: 2.3.
   - Done when: a product appears when it drops below its minimum, products without a minimum
     never appear by themselves, and items can be ticked off.

@@ -22,6 +22,7 @@ import ProductCreate from '@/pages/ProductCreate'
 import ProductEdit from '@/pages/ProductEdit'
 import ProductHistory from '@/pages/ProductHistory'
 import Profile from '@/pages/Profile'
+import ShoppingList from '@/pages/ShoppingList'
 
 export default function App() {
   return (
@@ -37,6 +38,7 @@ export default function App() {
         <Route path={routes.productHistory.pattern} element={<ProductHistory />} />
         <Route path={routes.addPacks.pattern} element={<AddPacks />} />
         <Route path={routes.changePacks.pattern} element={<ChangePacks />} />
+        <Route path={routes.list} element={<ShoppingList />} />
         <Route path={routes.more} element={<More />} />
         <Route path={routes.profile} element={<Profile />} />
         <Route path={routes.households} element={<Households />} />

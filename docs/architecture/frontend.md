@@ -20,7 +20,7 @@ Only what the code does not show at a glance. How to write a page, a form or a t
   top, which `useStartAtTop` does. See [pantry.md](pantry.md#coming-back).
 - **What depends on today loads again with `useOnReturn`**, because an app on a phone stays open for days. It never
   replaces what somebody typed. A list about dates uses `useKeepFresh`, which also does it while the page
-  [stays open](expiring.md#while-it-is-open).
+  [stays open](expiring.md#while-it-is-open). The [shopping list](shopping.md#on-the-screen) does it more often.
 - **A field for a date belongs in a form with a submit button.** A date that is half typed has an empty value, and only
   the browser knows the difference with no date. Without the submit, it would be saved as none.
 - **The login page sends people back to where they were, with the part after the `#`.** An invitation
@@ -31,10 +31,10 @@ Only what the code does not show at a glance. How to write a page, a form or a t
 
 ## The shell
 
-- **Two tabs, and a page behind the second.** `Tabs` is a bar at the bottom of a phone and a column
+- **Three tabs, and a page behind the last.** `Tabs` is a bar at the bottom of a phone and a column
   on a screen of 768 pixels and wider. Only what people use every day gets a tab. Profile, households,
   users and signing out are on the page "More".
-- **Part 2 adds List and Add between Pantry and More**, so the two that are there keep their place.
+- **Part 3 can add Add between List and More.** Four tabs of this width do not fit on a phone of 360 pixels, so measure it.
   Scanning belongs behind Add. Do not add a tab before its page exists.
 - **The search field of the pantry is at the top and stays there while scrolling**, because the keyboard of a phone covers
   the bottom. The filter and "Add" are right above the tabs, within reach of the thumb.

@@ -11,7 +11,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import MyHousehold, RowId, SessionDep
 from app.api.names import commit_name
 from app.api.responses import HOUSEHOLD_NOT_FOUND, Responses, refusal
-from app.core.households import lock_household
+from app.core.households import hold_household, lock_household
+from app.core.shopping import drop_tick, is_short, take_off
 from app.db.names import lower_case, name_contains, without_accents
 from app.models import PACK, Batch, Product
 from app.schemas import (
@@ -160,6 +161,9 @@ async def update_product(
         # One new name at a time. Two products that take over each other's name at the same moment
         # would wait for each other forever. When the household is gone, so is the product.
         await lock_household(session, household_id)
+    else:
+        # Before the product, as everywhere, because this can also change the shopping list.
+        await hold_household(session, household_id)
     product = await session.scalar(
         select(Product)
         .where(Product.id == product_id, Product.household_id == household_id)
@@ -167,7 +171,19 @@ async def update_product(
     )
     if product is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Product not found")
+    in_house = await session.scalar(
+        select(func.coalesce(func.sum(Batch.quantity), 0)).where(
+            Batch.household_id == household_id, Batch.product_id == product_id
+        )
+    )
+    was_short = is_short(product, in_house)
     _change(product, payload)
     if payload.is_archived is not None:
         product.is_archived = payload.is_archived
+    # The new name goes to the database in `_save`, which knows what to say when it is taken.
+    with session.no_autoflush:
+        if product.is_archived:
+            await take_off(session, product)
+        elif is_short(product, in_house) and not was_short:
+            await drop_tick(session, product)
     return await _save(session, household_id, product, payload.name)

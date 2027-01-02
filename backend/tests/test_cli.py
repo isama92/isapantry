@@ -125,6 +125,7 @@ def test_seed_adds_fake_data_once(run, monkeypatch: pytest.MonkeyPatch) -> None:
     assert all(f"products of {household['name']}" in first for household in SEED_HOUSEHOLDS)
     assert all(f"locations of {household['name']}" in first for household in SEED_HOUSEHOLDS)
     assert all(f"batches of {household['name']}" in first for household in SEED_HOUSEHOLDS)
+    assert all(f"shopping list of {household['name']}" in first for household in SEED_HOUSEHOLDS)
     assert SEED_PASSWORD in first
     assert "added nothing" in run("seed")
 
