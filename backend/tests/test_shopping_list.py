@@ -1,13 +1,14 @@
+from datetime import timedelta
 from decimal import Decimal
 from uuid import uuid4
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import event, func, select
+from sqlalchemy import event, func, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from app.api.v1 import shopping_list
-from app.models import Household, ShoppingItem, User
+from app.models import Household, ShoppingItem, StockChange, User
 from tests.conftest import MakeHousehold, MakeUser, SignIn, post
 
 
@@ -339,32 +340,119 @@ async def test_undoing_packs_drops_a_tick_for_the_rest(
     assert await rows(client, url) == [("Milk", 4, False)]
 
 
+async def recount(client: AsyncClient, root: str, batch: int, was: str, quantity: str) -> None:
+    body = {"quantity": quantity, "quantity_was": was}
+    resp = await client.patch(f"{root}/batches/{batch}", json=body)
+    assert resp.status_code == 200, resp.text
+
+
+async def let_pass(session: AsyncSession, time: timedelta) -> None:
+    """As if every change until now was this much longer ago."""
+    await session.execute(update(StockChange).values(created_at=StockChange.created_at - time))
+    await session.commit()
+
+
 async def test_correcting_or_removing_what_was_just_added(
     client: AsyncClient, root: str, url: str
 ) -> None:
     """Six were asked for and filled in, and only four were bought."""
-    cola = await product(client, root, "Cola", None, "3")
+    cola = await product(client, root, "Cola")
+    old = await add_packs(client, root, cola, "3")
     await post(client, url, product_id=cola, quantity=6)
     await patch(client, url, cola, is_ticked=True)
-    old = (await client.get(f"{root}/batches?product_id={cola}")).json()["batches"][0]["id"]
-    resp = await client.post(f"{root}/batches", json={"product_id": cola, "quantity": "6"})
-    new = resp.json()["id"]
-    assert await rows(client, url) == []
-
-    async def recount(batch: int, was: str, quantity: str) -> None:
-        body = {"quantity": quantity, "quantity_was": was}
-        resp = await client.patch(f"{root}/batches/{batch}", json=body)
-        assert resp.status_code == 200, resp.text
-
     # What was there already says nothing about what was bought.
-    await recount(old, "3", "1")
+    await recount(client, root, old, "3", "2")
+    assert await rows(client, url) == [("Cola", 6, True)]
+    new = await add_packs(client, root, cola, "6")
     assert await rows(client, url) == []
-    await recount(new, "6", "4")
+
+    await recount(client, root, old, "2", "1")
+    assert await rows(client, url) == []
+    await recount(client, root, new, "6", "4")
     assert await rows(client, url) == [("Cola", 2, False)]
     await undo_last(client, root, cola)
     assert await rows(client, url) == []
     assert (await client.delete(f"{root}/batches/{new}")).status_code == 204
     assert await rows(client, url) == [("Cola", 6, False)]
+
+
+@pytest.mark.parametrize("is_removed", [False, True])
+@pytest.mark.parametrize(("minutes", "is_back"), [(59, True), (61, False), (30_000, False)])
+async def test_a_later_recount_is_not_about_what_was_bought(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    root: str,
+    url: str,
+    minutes: int,
+    is_back: bool,
+    is_removed: bool,
+) -> None:
+    """Somebody used a pack and never wrote it down, or threw the last ones away."""
+    cola = await product(client, root, "Cola")
+    await post(client, url, product_id=cola, quantity=3)
+    await patch(client, url, cola, is_ticked=True)
+    batch = await add_packs(client, root, cola, "3")
+    await use(client, root, cola, "1")
+    assert await rows(client, url) == []
+    await let_pass(db_session, timedelta(minutes=minutes))
+
+    if is_removed:
+        assert (await client.delete(f"{root}/batches/{batch}")).status_code == 204
+    else:
+        await recount(client, root, batch, "2", "1")
+
+    left = 2 if is_removed else 1
+    assert await rows(client, url) == ([("Cola", left, False)] if is_back else [])
+
+
+async def test_a_later_recount_leaves_the_rest_as_it_is(
+    client: AsyncClient, db_session: AsyncSession, root: str, url: str
+) -> None:
+    """Only a part was bought, and the rest is in the basket."""
+    cola = await product(client, root, "Cola")
+    await post(client, url, product_id=cola, quantity=6)
+    batch = await add_packs(client, root, cola, "4")
+    await patch(client, url, cola, is_ticked=True)
+    assert await rows(client, url) == [("Cola", 2, True)]
+
+    # Right after it there is more to buy than was ticked.
+    await recount(client, root, batch, "4", "3")
+    assert await rows(client, url) == [("Cola", 3, False)]
+    await undo_last(client, root, cola)
+    assert await rows(client, url) == [("Cola", 2, True)]
+
+    await let_pass(db_session, timedelta(days=1))
+    await recount(client, root, batch, "4", "3")
+    assert await rows(client, url) == [("Cola", 2, True)]
+
+
+async def test_undoing_packs_brings_it_back_whenever_that_is(
+    client: AsyncClient, db_session: AsyncSession, root: str, url: str
+) -> None:
+    cola = await product(client, root, "Cola")
+    await post(client, url, product_id=cola, quantity=3)
+    await patch(client, url, cola, is_ticked=True)
+    await add_packs(client, root, cola, "3")
+    await let_pass(db_session, timedelta(days=30))
+    assert await rows(client, url) == []
+
+    await undo_last(client, root, cola)
+
+    assert await rows(client, url) == [("Cola", 3, True)]
+
+
+async def test_a_later_recount_below_the_minimum_follows_the_stock(
+    client: AsyncClient, db_session: AsyncSession, root: str, url: str
+) -> None:
+    milk = await product(client, root, "Milk", "2")
+    await patch(client, url, milk, is_ticked=True)
+    batch = await add_packs(client, root, milk, "2")
+    await let_pass(db_session, timedelta(days=30))
+    assert await rows(client, url) == []
+
+    await recount(client, root, batch, "2", "1")
+
+    assert await rows(client, url) == [("Milk", 1, False)]
 
 
 async def test_by_hand_while_there_is_enough(client: AsyncClient, root: str, url: str) -> None:

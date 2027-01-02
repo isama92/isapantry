@@ -24,8 +24,10 @@ Only what the code does not show at a glance. The rules are in `app/core/shoppin
   that moment, and zero is before any change. Packs that were added with a higher id count, unless that was undone. So
   undoing "Add packs" brings the row back with its tick and its amount, without any code for it. This works because the
   ids of a product are [in the order of its changes](stock.md#locks).
-- **Correcting or removing those same packs counts too**, because then fewer were bought. What was in the house before says
-  nothing about that.
+- **Correcting or removing those same packs counts only in the first hour**, because then fewer were bought. Later it makes up
+  for use that nobody wrote down, and what somebody asked for never comes back because of that. What was in the house
+  before never counts. Below a minimum this makes no difference, because that follows the stock. It is an hour and not a
+  day, because Postgres works out the list, and a day would need the timezone of the household there.
 - **Fewer packs than were needed** leave the rest on the list, without the tick. Added by hand without an amount, the first
   packs are enough.
 - **An old tick never hides something.** When a product drops below its minimum its tick goes, in `record` and

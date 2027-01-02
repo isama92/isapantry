@@ -1,6 +1,7 @@
 """The rules about the shopping list. What is below its minimum, and how much of it to buy, follows
 from the stock every time somebody looks. Only what people did by hand is stored."""
 
+from datetime import timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -24,6 +25,10 @@ from sqlalchemy import (
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Batch, BatchState, ChangeKind, Product, ShoppingItem, StockChange
+
+# Correcting or removing packs this soon after they were added means that fewer were bought. Later
+# it makes up for use that nobody wrote down, and the list would ask again for what was bought.
+JUST_ADDED = timedelta(hours=1)
 
 
 def is_short(product: Product, quantity: Decimal) -> bool:
@@ -55,15 +60,11 @@ async def take_off(session: AsyncSession, product: Product) -> None:
 
 
 def _added_since(household_id: int) -> Subquery:
-    """How many packs were added after somebody asked for a product, and after somebody ticked it.
-    What was undone does not count. Correcting or removing those packs does, because then it was
-    not what somebody bought. Worked out once for each, and not in every place that needs it,
-    because Postgres would then plan it again and again."""
-    added_in = (
-        func.min(StockChange.id)
-        .filter(StockChange.kind == ChangeKind.added)
-        .over(partition_by=(ShoppingItem.id, BatchState.batch_id))
-    )
+    """How many packs were added after somebody asked for a product, and whether that changed after
+    somebody ticked it. What was undone does not count. Worked out once for each, and not in every
+    place that needs it, because Postgres would then plan it again and again."""
+    is_added = StockChange.kind == ChangeKind.added
+    of_batch = (ShoppingItem.id, BatchState.batch_id)
     packs = (
         select(
             ShoppingItem.id,
@@ -72,8 +73,14 @@ def _added_since(household_id: int) -> Subquery:
             case((BatchState.is_after, BatchState.quantity), else_=-BatchState.quantity).label(
                 "quantity"
             ),
+            StockChange.id.label("change_id"),
+            StockChange.created_at.label("at"),
             # Null for a batch that was there before, which says nothing about what was bought.
-            added_in.label("added_in"),
+            func.min(StockChange.id).filter(is_added).over(partition_by=of_batch).label("added_in"),
+            func.min(StockChange.created_at)
+            .filter(is_added)
+            .over(partition_by=of_batch)
+            .label("added_at"),
         )
         .join(
             StockChange,
@@ -90,13 +97,15 @@ def _added_since(household_id: int) -> Subquery:
         .where(ShoppingItem.household_id == household_id)
         .subquery()
     )
-    total = func.sum(packs.c.quantity)
     return (
         select(
             packs.c.id,
-            total.filter(packs.c.added_in > packs.c.asked_after).label("asked"),
-            total.filter(packs.c.added_in > packs.c.ticked_after).label("ticked"),
+            func.sum(packs.c.quantity)
+            .filter(packs.c.added_in > packs.c.asked_after)
+            .label("asked"),
+            func.count().filter(packs.c.change_id > packs.c.ticked_after).label("since_tick"),
         )
+        .where(packs.c.at <= packs.c.added_at + JUST_ADDED)
         .group_by(packs.c.id)
         .subquery()
     )
@@ -132,7 +141,7 @@ def on_the_list(household_id: int) -> CTE:
             func.coalesce(added.c.asked, 0).label("added"),
             and_(
                 ShoppingItem.ticked_after.is_not(None),
-                added.c.ticked.is_(None),
+                func.coalesce(added.c.since_tick, 0) == 0,
             ).label("is_ticked"),
         )
         .outerjoin(stock, stock.c.product_id == Product.id)
