@@ -2,6 +2,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 
 import fakeredis.aioredis
+import httpx
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
@@ -32,6 +33,7 @@ from app.models import (
     User,
     UserStatus,
 )
+from tests.oidc_provider import Provider, configure
 
 PASSWORD = "correct horse battery"
 
@@ -42,6 +44,14 @@ SignIn = Callable[[User], Awaitable[AsyncClient]]
 # Next to the development database, so that the tests never touch its data.
 DEV_DB_URL = make_url(settings.database_url)
 TEST_DB_URL = DEV_DB_URL.set(database=f"{DEV_DB_URL.database}_test")
+
+
+@pytest.fixture(autouse=True)
+def _no_provider(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Whatever the .env of this checkout says about single sign-on."""
+    for name in ("app_base_url", "oidc_issuer", "oidc_client_id", "oidc_client_secret"):
+        monkeypatch.setattr(settings, name, None)
+    monkeypatch.setattr(settings, "oidc_provider_name", "")
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -151,6 +161,19 @@ def make_household(db_session: AsyncSession) -> MakeHousehold:
         return await add_household(db_session, owner, *members, name=name)
 
     return make
+
+
+@pytest.fixture
+def provider(monkeypatch: pytest.MonkeyPatch) -> Provider:
+    """Single sign-on is configured, and this is what answers."""
+    configure(monkeypatch)
+    fake = Provider()
+
+    async def answer(_: object, request: httpx.Request) -> httpx.Response:
+        return await fake.answer(request)
+
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", answer)
+    return fake
 
 
 async def add_household(

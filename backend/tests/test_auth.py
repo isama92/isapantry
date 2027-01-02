@@ -243,7 +243,14 @@ def routes() -> list[tuple[str, str]]:
 
 
 UNSAFE = [route for route in routes() if route[0] != "GET"]
-PUBLIC = {("GET", "/api/v1/health"), ("POST", LOGIN), ("POST", LOGOUT)}
+PUBLIC = {
+    ("GET", "/api/v1/health"),
+    ("POST", LOGIN),
+    ("POST", LOGOUT),
+    ("GET", "/api/v1/auth/methods"),
+    ("GET", "/api/v1/auth/oidc/start"),
+    ("GET", "/api/v1/auth/oidc/callback"),
+}
 
 
 def test_the_route_lists_are_not_empty() -> None:

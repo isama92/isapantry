@@ -12,9 +12,17 @@ from app.schemas.household import (
     MemberRead,
     OwnerUpdate,
 )
-from app.schemas.user import LoginRequest, ProfileUpdate, UserCreate, UserRead, UserUpdate
+from app.schemas.user import (
+    AuthMethods,
+    LoginRequest,
+    ProfileUpdate,
+    UserCreate,
+    UserRead,
+    UserUpdate,
+)
 
 __all__ = [
+    "AuthMethods",
     "ErrorDetail",
     "HealthRead",
     "HouseholdCreate",

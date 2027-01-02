@@ -3,9 +3,9 @@
 Self-hosted pantry and grocery tracker for households: what is in the house, how much, and when
 it expires. Phone-first, with optional links to Albert Heijn (AH).
 
-**Only accounts and households exist**: login, a profile, user administration, and households with
-members and invitations. There is no pantry yet. This file describes what is already true, so do not
-assume that a command or path from isachore works here.
+**Only accounts and households exist**: login, also through single sign-on, a profile, user
+administration, and households with members and invitations. There is no pantry yet. This file
+describes what is already true, so do not assume that a command or path from isachore works here.
 
 ## Read this first
 
@@ -158,6 +158,7 @@ docker compose exec backend python -m app.cli init --email admin@example.com \
   --first-name Test --last-name Admin                        # the first admin, asks for a password
 docker compose exec backend python -m app.cli seed           # fake users and households, development only
 docker compose exec backend python -m app.cli clear-login-throttle
+docker compose exec backend python -m app.cli unlink-sso --email member@example.com
 
 # new migration, as your own user so that root does not own the file
 docker compose exec -u "$(id -u):$(id -g)" backend alembic revision --autogenerate -m "Describe it"
@@ -179,9 +180,11 @@ docker compose exec frontend npm ci && docker compose restart frontend   # packa
 | What is still unverified about AH | [README.md](README.md#open-questions) |
 | Code conventions, until this repository has its own | isachore, `guidelines.md` |
 | Sessions, login limit, CSRF, last admin, audit lines | [docs/architecture/auth.md](docs/architecture/auth.md) |
+| Single sign-on: linking, refusals, the state, trying it out | [docs/architecture/auth.md](docs/architecture/auth.md#single-sign-on) |
+| Setting up a single sign-on provider | [README.md](README.md#single-sign-on) |
 | Who sees a household, its owner, invitations, timezone | [docs/architecture/households.md](docs/architecture/households.md) |
 | API calls, translations, changed components, test helpers | [docs/architecture/frontend.md](docs/architecture/frontend.md) |
-| Dates in a timezone, single sign-on, deployment | isachore, `docs/architecture/` |
+| Dates in a timezone, deployment | isachore, `docs/architecture/` |
 | Setup for a fresh clone | [README.md](README.md#development-setup) |
 | API routes, settings, database session | `backend/app/`: `api/v1/`, `core/config.py`, `db/session.py` |
 | Who may call a route | `backend/app/api/deps.py`: `CurrentUser`, `AdminUser`, `MyHousehold`, `OwnedHousehold` |
@@ -207,6 +210,12 @@ docker compose exec frontend npm ci && docker compose restart frontend   # packa
   from 19.
 - **Backend containers run as root.** Their caches are kept out of the bind mount, because files
   owned by root stop `git worktree remove`.
+
+**Single sign-on**
+
+- **The return path never goes to the server**, because it can contain the token of an invitation.
+  Do not add a `return_to`.
+- **Never log what the provider sends.** An `OidcError` has only our own words in it.
 
 **Households**
 

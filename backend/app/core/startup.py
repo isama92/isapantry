@@ -39,6 +39,27 @@ def _database_password_problem() -> str | None:
     return None
 
 
+def _single_sign_on_problems() -> list[str]:
+    provider = {
+        "OIDC_ISSUER": settings.oidc_issuer,
+        "OIDC_CLIENT_ID": settings.oidc_client_id,
+        "OIDC_CLIENT_SECRET": settings.oidc_client_secret,
+    }
+    if not any(provider.values()):
+        return []
+    needed = provider | {"APP_BASE_URL": settings.app_base_url}
+    problems = []
+    if missing := [name for name, value in needed.items() if not value]:
+        # Otherwise the button would just not be there, without a reason.
+        problems.append(f"single sign-on is partly configured, without {', '.join(missing)}")
+    problems += [
+        f"{name} is not https, so the secrets of single sign-on would travel over plain HTTP"
+        for name in ("OIDC_ISSUER", "APP_BASE_URL")
+        if (value := needed[name]) and not value.lower().startswith("https://")
+    ]
+    return problems
+
+
 def startup_problems() -> list[str]:
     """What must be fixed before this server may start. Always empty in development."""
     if is_dev_environment():
@@ -48,7 +69,7 @@ def startup_problems() -> list[str]:
         problems.append("COOKIES_SECURE is false, so session cookies would travel over plain HTTP")
     if problem := _database_password_problem():
         problems.append(problem)
-    return problems
+    return problems + _single_sign_on_problems()
 
 
 def enforce_startup_config() -> None:

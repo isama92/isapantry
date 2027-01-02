@@ -29,6 +29,13 @@ class LoginRequest(BaseModel):
     remember: bool = False
 
 
+class AuthMethods(BaseModel):
+    """What the login page offers next to the password."""
+
+    # The name for the button, or null without a provider.
+    sso_provider: str | None
+
+
 class UserRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

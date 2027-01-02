@@ -1,7 +1,7 @@
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import DateTime, String, func
+from sqlalchemy import DateTime, String, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -15,6 +15,7 @@ class UserStatus(StrEnum):
 
 class User(Base):
     __tablename__ = "users"
+    __table_args__ = (UniqueConstraint("oidc_issuer", "oidc_subject"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     # Always lower case, see NormalisedEmail in app/schemas/user.py.
@@ -28,6 +29,10 @@ class User(Base):
     status: Mapped[str] = mapped_column(String(32), default=UserStatus.active)
     # NULL means that the user never chose one.
     language: Mapped[str | None] = mapped_column(String(32), default=None)
+    # Who this is at the single sign-on provider, from the first time they signed in with it. A
+    # subject is only unique within its issuer, so they belong together.
+    oidc_issuer: Mapped[str | None] = mapped_column(String(255), default=None)
+    oidc_subject: Mapped[str | None] = mapped_column(String(255), default=None)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()

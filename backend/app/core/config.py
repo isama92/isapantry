@@ -27,6 +27,18 @@ class Settings(BaseSettings):
     login_ip_max_attempts: int = 20
     login_attempt_window: int = 900  # seconds
 
+    # Where people open the application, such as https://pantry.example.com. Only used for the
+    # address that a single sign-on comes back to.
+    app_base_url: str | None = None
+
+    # An OpenID Connect provider for single sign-on. Without all three, and APP_BASE_URL, there is
+    # only the password login.
+    oidc_issuer: str | None = None
+    oidc_client_id: str | None = None
+    oidc_client_secret: str | None = None
+    # The name on the login button.
+    oidc_provider_name: str = ""
+
     # Read the client IP from the proxy's headers. Only safe behind a proxy that sets them
     # itself, because anybody else can send them too.
     trust_forwarded_for: bool = False

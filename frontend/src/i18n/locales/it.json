@@ -36,7 +36,19 @@
     "submitting": "Accesso…",
     "remember": "Resta connesso",
     "hint": "Non hai un account? Chiedi a un amministratore di crearne uno.",
-    "invalid": "L'email o la password non è corretta."
+    "invalid": "L'email o la password non è corretta.",
+    "or": "oppure",
+    "sso": "Accedi con {{provider}}",
+    "ssoErrors": {
+      "account_disabled": "Il tuo account è disabilitato. Chiedi a un amministratore di riabilitarlo.",
+      "already_linked": "Il tuo account qui è collegato a un altro account del provider di accesso. Chiedi a un amministratore di rimuovere il collegamento.",
+      "email_unverified": "Il provider di accesso non indica che il tuo indirizzo email è verificato. Chiedi a un amministratore di controllare le impostazioni del provider.",
+      "no_account": "Qui non c'è nessun account con il tuo indirizzo email. Chiedi a un amministratore di crearne uno.",
+      "provider": "L'accesso tramite il provider non è riuscito. Riprova.",
+      "state": "L'accesso ha richiesto troppo tempo o è stato avviato in un altro browser. Riprova.",
+      "throttled": "Troppi tentativi. Riprova più tardi.",
+      "other": "Impossibile accedere. Riprova."
+    }
   },
   "home": {
     "greeting": "Ciao {{name}}",

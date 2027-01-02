@@ -2,6 +2,7 @@
 
 from app.models.auth_token import AuthToken
 from app.models.household import Household, HouseholdInvitation, HouseholdMember, HouseholdRole
+from app.models.oidc_login_state import OidcLoginState
 from app.models.user import User, UserStatus
 
 __all__ = [
@@ -10,6 +11,7 @@ __all__ = [
     "HouseholdInvitation",
     "HouseholdMember",
     "HouseholdRole",
+    "OidcLoginState",
     "User",
     "UserStatus",
 ]

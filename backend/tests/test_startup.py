@@ -68,3 +68,40 @@ def test_only_a_known_name_is_development(
 
     assert is_dev_environment() is is_dev
     assert (startup_problems() == []) is is_dev
+
+
+SINGLE_SIGN_ON = {
+    "oidc_issuer": "https://auth.example.com",
+    "oidc_client_id": "client",
+    "oidc_client_secret": "secret",
+    "app_base_url": "https://pantry.example.com",
+}
+
+
+@pytest.mark.parametrize(
+    ("changes", "problem"),
+    [
+        ({}, None),
+        # The base address alone does not mean that somebody wants single sign-on.
+        (dict.fromkeys(("oidc_issuer", "oidc_client_id", "oidc_client_secret")), None),
+        ({"oidc_issuer": ""}, "without OIDC_ISSUER"),
+        ({"oidc_client_id": None}, "without OIDC_CLIENT_ID"),
+        ({"oidc_client_secret": None}, "without OIDC_CLIENT_SECRET"),
+        ({"app_base_url": None}, "without APP_BASE_URL"),
+        ({"oidc_issuer": "http://auth.example.com"}, "OIDC_ISSUER is not https"),
+        ({"app_base_url": "http://pantry.example.com"}, "APP_BASE_URL is not https"),
+    ],
+)
+def test_single_sign_on_is_complete_and_safe_or_off(
+    monkeypatch: pytest.MonkeyPatch, changes: dict[str, str | None], problem: str | None
+) -> None:
+    for name, value in (SINGLE_SIGN_ON | changes).items():
+        monkeypatch.setattr(settings, name, value)
+
+    if problem is None:
+        enforce_startup_config()
+        return
+    with pytest.raises(RuntimeError, match=problem):
+        enforce_startup_config()
+    monkeypatch.setattr(settings, "environment", "dev")
+    enforce_startup_config()
