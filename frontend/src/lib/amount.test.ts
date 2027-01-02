@@ -4,6 +4,7 @@ import {
   parseAmount,
   showAmount,
   showPacks,
+  showTotal,
   stepAmount,
   addAmounts,
   isMore,
@@ -79,4 +80,29 @@ test('adds and compares amounts exactly', () => {
   expect(addAmounts(['0.75', '0.25'])).toBe('1')
   expect(isMore('10', '9.99')).toBe(true)
   expect(isMore('0.5', '0.50')).toBe(false)
+})
+
+test.each([
+  ['3', [], '3 packs', '3 confezioni'],
+  ['2.5', ['0.5'], '2 packs and one at 50%', '2 confezioni e una al 50%'],
+  // Never as "2 packs and one at 75%", which is not there.
+  [
+    '2.75',
+    ['0.5', '0.25'],
+    '2 packs, one at 50%, one at 25%',
+    '2 confezioni, una al 50%, una al 25%',
+  ],
+  // Nor as a full pack.
+  ['1', ['0.5', '0.5'], '2 packs at 50%', '2 confezioni al 50%'],
+  ['1', ['0.75', '0.25'], 'One pack at 75%, one at 25%', 'Una confezione al 75%, una al 25%'],
+  [
+    '2.25',
+    ['0.5', '0.5', '0.25'],
+    '1 pack, 2 at 50%, one at 25%',
+    '1 confezione, 2 al 50%, una al 25%',
+  ],
+])('shows a total of %s with the parts %j', async (total, parts, english, italian) => {
+  expect(showTotal(total, parts, i18n.t)).toBe(english)
+  await i18n.changeLanguage('it')
+  expect(showTotal(total, parts, i18n.t)).toBe(italian)
 })

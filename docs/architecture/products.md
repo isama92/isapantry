@@ -38,8 +38,8 @@ that is not made of a letter and an accent, such as "ø", is only found as it is
 
 ## Archiving
 
-Nothing deletes a product, except deleting the household. An archived one is not in the list, but the list says
-how many there are, also for a search.
+Nothing deletes a product, except deleting the household. An archived one is only in the
+[overview](pantry.md#what-is-not-there) while some of it is left. The overview says how many there are, also for a search.
 
 - **Its batches stay**, because the food is still in the house. So the page asks first when there are any, and
   the API does not. Its own page keeps showing them, and they can be changed and removed.
@@ -47,6 +47,5 @@ how many there are, also for a search.
 
 What later items have to do with it:
 
-- **2.5 Pantry overview:** keep showing what is left of an archived product.
 - **2.7 Shopping list:** an archived product never appears by itself, whatever its minimum is. Leave it
   out in the query, and keep the minimum for when it is back.

@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/auth/useAuth'
 import CurrentHousehold from '@/components/households/CurrentHousehold'
-import ProductList from '@/components/products/ProductList'
+import PantryList from '@/components/pantry/PantryList'
 
 export default function Home() {
   const { user } = useAuth()
@@ -11,7 +11,7 @@ export default function Home() {
       title={t('nav.pantry')}
       subtitle={t('home.greeting', { name: user?.first_name })}
     >
-      {(household) => <ProductList householdId={household.id} />}
+      {(household) => <PantryList householdId={household.id} />}
     </CurrentHousehold>
   )
 }

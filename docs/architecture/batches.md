@@ -43,9 +43,5 @@ is recorded.
 
 ## What later items have to do with it
 
-- **2.5 Pantry overview:** an opened pack counts in the total for what is left in it, like any other. A
-  total of 2.5 can be three batches, so "two packs and one at 50%" is only right for one batch. With several packs
-  that are not full, say how many there are. Show archived products that still have stock. `in_stock` in the list of
-  products is as far as that list goes now.
 - **2.6 Expiring soon:** nothing special. `expires_on` of an opened pack is already its shorter date, so
   never work it out again from `opened_on`. Show that it is opened, because that explains the date.

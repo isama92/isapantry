@@ -19,9 +19,13 @@ export const endpoints = {
   },
   products: {
     root: (householdId: number | string) => `/api/v1/households/${householdId}/products`,
+    archived: (householdId: number | string) =>
+      `/api/v1/households/${householdId}/products?archived=true`,
     byId: (householdId: number | string, id: number | string) =>
       `/api/v1/households/${householdId}/products/${id}`,
   },
+  /** What is in the house, with a total per product. */
+  pantry: (householdId: number | string) => `/api/v1/households/${householdId}/pantry`,
   batches: {
     root: (householdId: number | string) => `/api/v1/households/${householdId}/batches`,
     ofProduct: (householdId: number | string, productId: number | string) =>

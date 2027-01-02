@@ -11,6 +11,7 @@ from app.api.v1 import (
     households,
     invitations,
     locations,
+    pantry,
     products,
     profile,
     sso,
@@ -26,6 +27,12 @@ api_router.include_router(
 )
 api_router.include_router(
     households.router, prefix="/households", tags=["households"], responses=UNAUTHENTICATED
+)
+api_router.include_router(
+    pantry.router,
+    prefix="/households/{household_id}/pantry",
+    tags=["pantry"],
+    responses=UNAUTHENTICATED,
 )
 api_router.include_router(
     products.router,

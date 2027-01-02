@@ -19,6 +19,8 @@ type Problem = { field: 'size' | 'minimum' | 'days' | 'opened'; text: string }
 type Props = {
   /** The product to edit, or nothing for a new one. */
   product?: Product
+  /** To start a new one with. */
+  name?: string
   submitLabel: string
   /** Gets only what changed. Has to leave the page when it succeeds. */
   onSave: (payload: Partial<ProductPayload>) => Promise<void>
@@ -28,10 +30,17 @@ type Props = {
 }
 
 /** One field, and four optional ones behind a line that says what they are. */
-export default function ProductForm({ product, submitLabel, onSave, onRestore, onCancel }: Props) {
+export default function ProductForm({
+  product,
+  name: suggested = '',
+  submitLabel,
+  onSave,
+  onRestore,
+  onCancel,
+}: Props) {
   const { t, i18n } = useTranslation()
   const shown = (amount?: string | null) => (amount ? showAmount(amount, i18n.language) : '')
-  const [name, setName] = useState(product?.name ?? '')
+  const [name, setName] = useState(product?.name ?? suggested)
   const [size, setSize] = useState(() => shown(product?.pack_size?.amount))
   const [label, setLabel] = useState(product?.pack_size?.label ?? PACK_LABELS[0])
   const [minimum, setMinimum] = useState(() => shown(product?.minimum_stock))

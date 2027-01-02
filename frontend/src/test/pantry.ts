@@ -1,5 +1,13 @@
 import { screen, within } from '@testing-library/react'
-import type { Batch, LocationInList, MyHousehold, Product, Stock, StockChange } from '@/lib/types'
+import type {
+  Batch,
+  LocationInList,
+  MyHousehold,
+  PantryItem,
+  Product,
+  Stock,
+  StockChange,
+} from '@/lib/types'
 import { member as me, renderApp, signedInAs } from '@/test/utils'
 
 export const API = '/api/v1/households/7'
@@ -36,6 +44,31 @@ export const packs: Batch = {
 }
 export const opened: Batch = { ...packs, quantity: '0.5', opened_on: '2027-01-01' }
 export const refused = (status: number) => ({ status, body: { detail: 'English' } })
+
+export const inPantry: PantryItem = {
+  id: 1,
+  name: 'Milk',
+  is_archived: false,
+  quantity: '3',
+  parts: [],
+  first_expires_on: '2027-01-20',
+  locations: [{ id: 1, name: 'Fridge' }],
+  has_no_location: false,
+}
+/** What the tab of the pantry shows. Without `more` nothing is hidden. */
+export const overview = (items: PantryItem[], more: object = {}) => ({
+  body: {
+    items,
+    total: items.length,
+    page: 1,
+    page_size: 100,
+    today: '2027-01-02',
+    in_total: items.length,
+    out_total: 0,
+    archived_total: 0,
+    ...more,
+  },
+})
 
 /** A backend with these packs, where every change works. */
 export function pantry(

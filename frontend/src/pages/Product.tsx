@@ -179,7 +179,7 @@ function ProductPage({ householdId, id }: { householdId: string; id: string }) {
           {t('history.title')}
         </Link>
       </Button>
-      {/* Near the thumb on a phone, where the list of products has its search field. */}
+      {/* Near the thumb on a phone, where the pantry has its filter. */}
       <div className="flex flex-col gap-2 max-md:fixed max-md:inset-x-0 max-md:bottom-(--tabs-height) max-md:z-10 max-md:border-t max-md:bg-background max-md:px-3 max-md:py-2 max-md:not-has-[a,button,p,s]:hidden">
         <FormError>{message}</FormError>
         <div

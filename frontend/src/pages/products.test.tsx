@@ -1,5 +1,5 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
-import { expect, test, vi } from 'vitest'
+import { expect, test } from 'vitest'
 import type { Batch, MyHousehold, Product } from '@/lib/types'
 import { heading, member as me, renderApp, signedInAs, stubApi } from '@/test/utils'
 
@@ -37,6 +37,32 @@ const coffee: Product = {
 const page = (items: (Product & { in_stock?: boolean })[], more: object = {}) => ({
   body: { items, total: items.length, page: 1, page_size: 100, archived_total: 0, ...more },
 })
+const PANTRY = '/api/v1/households/7/pantry'
+const CABIN_PANTRY = '/api/v1/households/8/pantry'
+/** The overview, which the tab of the pantry shows. */
+const overview = (...names: string[]) => ({
+  body: {
+    items: names.map((name, index) => ({
+      id: index + 1,
+      name,
+      is_archived: false,
+      quantity: '1',
+      parts: [],
+      first_expires_on: null,
+      locations: [],
+      has_no_location: true,
+    })),
+    total: names.length,
+    page: 1,
+    page_size: 100,
+    today: '2027-01-02',
+    in_total: names.length,
+    out_total: 0,
+    archived_total: 0,
+  },
+})
+const MILK = 'Milk 1 pack No location '
+const FIREWOOD = 'Firewood 1 pack No location '
 const STOCK = 'GET /api/v1/households/7/batches'
 const stock = (batches: Batch[] = []) => ({
   body: { today: '2027-01-02', suggested_expires_on: null, batches },
@@ -53,13 +79,15 @@ const pack: Batch = {
 const inOne = {
   ...signedInAs(me),
   [LIST]: { body: [home] },
-  [`GET ${HOME}`]: page([milk]),
+  [`GET ${PANTRY}`]: overview('Milk'),
+  'GET /api/v1/households/7/locations': { body: [] },
   [STOCK]: stock(),
 }
 const inTwo = {
   ...inOne,
   [LIST]: { body: [home, cabin] },
-  [`GET ${CABIN}`]: page([{ ...milk, id: 9, name: 'Firewood' }]),
+  [`GET ${CABIN_PANTRY}`]: overview('Firewood'),
+  'GET /api/v1/households/8/locations': { body: [] },
   'PUT /api/v1/households/8/current': { status: 204 },
   'PUT /api/v1/households/7/current': { status: 204 },
 }
@@ -83,11 +111,12 @@ const switcher = () => screen.findByRole('combobox', { name: 'Show the pantry of
 const press = async (user: ReturnType<typeof renderApp>, name: string) =>
   user.click(await screen.findByRole('button', { name }))
 
-test('lists the products, without a switcher for somebody in one household', async () => {
+test('lists what is archived, and searches in it', async () => {
   const eggs = { ...milk, id: 3, name: 'Eggs', pack_size: { amount: '10', label: 'pieces' } }
   const melon = { ...milk, id: 4, name: 'Melon', pack_size: { amount: '1', label: 'pieces' } }
-  stubApi({ ...inOne, [`GET ${HOME}`]: page([coffee, eggs, melon, { ...milk, in_stock: true }]) })
-  renderApp('/')
+  const answers = [page([coffee, eggs, melon, { ...milk, in_stock: true }])]
+  const api = stubApi({ ...inOne, [`GET ${HOME}`]: () => answers.shift() ?? page([]) })
+  const user = renderApp('/pantry/7/products/archived')
 
   expect(await rows()).toEqual([
     'Coffee0.25 kg',
@@ -95,70 +124,22 @@ test('lists the products, without a switcher for somebody in one household', asy
     'Melon1 piece',
     'MilkIn the house',
   ])
-  expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
-  expect(screen.getByRole('link', { name: /^Milk/ })).toHaveAttribute(
-    'href',
-    '/pantry/7/products/1',
-  )
-  expect(screen.queryByRole('link', { name: /archived/ })).not.toBeInTheDocument()
+  await user.type(screen.getByRole('searchbox', { name: 'Search products' }), 'xyz')
+
+  expect(await screen.findByText('No products found.')).toBeVisible()
+  expect(api.sent('GET', `${HOME}?archived=true&page=1&search=xyz`)).toHaveLength(1)
+  expect(screen.queryByRole('link', { name: /Add/ })).not.toBeInTheDocument()
 })
 
-test('invites to add something to an empty pantry', async () => {
-  stubApi({ ...inOne, [`GET ${HOME}`]: page([]) })
-  const user = renderApp('/')
-
-  expect(await screen.findByText('No products yet')).toBeVisible()
-  expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
-  await user.click(screen.getByRole('link', { name: 'Add a product' }))
-
-  expect(await heading('New product')).toBeVisible()
-  expect(screen.getByLabelText('Name')).toHaveFocus()
-})
-
-test.each([
-  [404, /does not exist, or you are not in it/],
-  [502, 'Something went wrong'],
-])('explains a list that fails with %i', async (status, text) => {
-  stubApi({ ...inOne, [`GET ${HOME}`]: { status } })
-  renderApp('/')
-
-  expect(await screen.findByRole('alert')).toHaveTextContent(text)
-})
-
-test('searches once somebody stops typing', async () => {
-  const api = stubApi(inOne)
-  const user = renderApp('/')
-
-  await user.type(await screen.findByRole('searchbox', { name: 'Search products' }), 'mil{Enter}')
-
-  // Which closes the keyboard of a phone.
-  expect(screen.getByRole('searchbox')).not.toHaveFocus()
-  await waitFor(() =>
-    expect(api.calls.map(({ url }) => url).slice(2)).toEqual([
-      `${HOME}?page=1`,
-      `${HOME}?page=1&search=mil`,
-    ]),
-  )
-})
-
-test('says that nothing was found, and leads to what is archived', async () => {
-  const answers = [page([milk]), page([], { archived_total: 1 })]
-  const api = stubApi({
-    ...inOne,
-    [`GET ${HOME}`]: () => answers.shift() ?? page([{ ...milk, is_archived: true }]),
-  })
-  const user = renderApp('/')
+test('the archive shows no rows to somebody who is no longer in the household', async () => {
+  const answers = [page([milk]), { status: 404, body: { detail: 'English' } }]
+  stubApi({ ...inOne, [`GET ${HOME}`]: () => answers.shift()! })
+  const user = renderApp('/pantry/7/products/archived')
 
   await user.type(await screen.findByRole('searchbox'), 'mil')
-  expect(await screen.findByText('No products found.')).toBeVisible()
-  await user.click(screen.getByRole('link', { name: '1 archived product' }))
 
-  expect(await heading('Archived products')).toBeVisible()
-  expect(await rows()).toEqual(['Milk'])
-  // With the same search.
-  expect(screen.getByRole('searchbox')).toHaveValue('mil')
-  expect(api.sent('GET', `${HOME}?archived=true&page=1&search=mil`)).toHaveLength(1)
-  expect(screen.queryByRole('link', { name: 'Add' })).not.toBeInTheDocument()
+  expect(await screen.findByRole('alert')).toHaveTextContent(/you are not in it/)
+  expect(screen.queryByText('Milk')).not.toBeInTheDocument()
 })
 
 test('says that nothing is archived', async () => {
@@ -166,51 +147,6 @@ test('says that nothing is archived', async () => {
   renderApp('/pantry/7/products/archived')
 
   expect(await screen.findByText('Nothing is archived.')).toBeVisible()
-})
-
-test('clearing a search without results keeps the field and its focus', async () => {
-  const again = later<ReturnType<typeof page>>()
-  const answers = [page([milk]), page([]), again.promise]
-  const api = stubApi({ ...inOne, [`GET ${HOME}`]: () => answers.shift()! })
-  const user = renderApp('/')
-
-  const field = await screen.findByRole('searchbox')
-  await user.type(field, 'xyz')
-  expect(await screen.findByText('No products found.')).toBeVisible()
-  await user.clear(field)
-  await waitFor(() => expect(api.sent('GET', `${HOME}?page=1`)).toHaveLength(2))
-
-  // While the whole list is on its way.
-  expect(field).toHaveFocus()
-  expect(screen.queryByText('No products yet')).not.toBeInTheDocument()
-  await act(async () => again.answer(page([milk])))
-  expect(await rows()).toEqual(['Milk'])
-  expect(field).toHaveFocus()
-})
-
-test('goes to the top for other rows, but not for the first ones', async () => {
-  const scroll = vi.spyOn(window, 'scrollTo')
-  stubApi({ ...inOne, [`GET ${HOME}`]: page([milk], { total: 101 }) })
-  const user = renderApp('/')
-
-  await user.type(await screen.findByRole('searchbox'), 'mil')
-  expect(scroll).not.toHaveBeenCalled()
-  await waitFor(() => expect(scroll).toHaveBeenCalledTimes(1))
-  await press(user, 'Next')
-
-  expect(scroll).toHaveBeenCalledTimes(2)
-  expect(scroll).toHaveBeenLastCalledWith(0, 0)
-})
-
-test('shows no rows to somebody who is no longer in the household', async () => {
-  const answers = [page([milk]), { status: 404, body: { detail: 'English' } }]
-  stubApi({ ...inOne, [`GET ${HOME}`]: () => answers.shift()! })
-  const user = renderApp('/')
-
-  await user.type(await screen.findByRole('searchbox'), 'mil')
-
-  expect(await screen.findByRole('alert')).toHaveTextContent(/you are not in it/)
-  expect(screen.queryByText('Milk')).not.toBeInTheDocument()
 })
 
 test.each(['new', 'archived'])('an address without a real household: %s', async (last) => {
@@ -224,50 +160,13 @@ test.each(['new', 'archived'])('an address without a real household: %s', async 
   expect(screen.queryByLabelText('Name')).not.toBeInTheDocument()
 })
 
-test('goes through a long list in pages', async () => {
-  const api = stubApi({ ...inOne, [`GET ${HOME}`]: page([milk], { total: 101 }) })
-  const user = renderApp('/')
-
-  await press(user, 'Next')
-
-  expect(await screen.findByText('Page 2 of 2')).toBeVisible()
-  await waitFor(() => expect(api.sent('GET', `${HOME}?page=2`)).toHaveLength(1))
-})
-
-test('goes back to the last page that is still there', async () => {
-  const api = stubApi({
-    ...inOne,
-    [`GET ${HOME}`]: () =>
-      api.calls.at(-1)!.url.includes('page=2')
-        ? page([], { total: 100, page: 2 })
-        : page([milk], { total: 101 }),
-  })
-  const user = renderApp('/')
-
-  await press(user, 'Next')
-
-  await waitFor(() => expect(api.sent('GET', `${HOME}?page=1`)).toHaveLength(2))
-  expect(await rows()).toEqual(['Milk'])
-})
-
-test('adds a product with only a name', async () => {
-  const api = stubApi({ ...inOne, [`POST ${HOME}`]: { status: 201, body: milk } })
-  const user = renderApp('/')
-
-  await user.click(await screen.findByRole('link', { name: 'Add' }))
-  await user.type(await screen.findByLabelText('Name'), 'Milk{Enter}')
-
-  expect(await screen.findByText('Product added')).toBeVisible()
-  expect(await heading('Pantry')).toBeVisible()
-  expect(api.sent('POST', HOME)).toEqual([{ name: 'Milk' }])
-})
-
 test('sends amounts as text, typed with a comma', async () => {
   const api = stubApi({
     ...inOne,
     ...signedInAs({ ...me, language: 'it' }),
     [LIST]: { body: [home] },
     [`POST ${HOME}`]: { status: 201, body: coffee },
+    [`GET ${HOME}/2`]: { body: coffee },
   })
   const user = renderApp('/pantry/7/products/new')
 
@@ -525,21 +424,21 @@ test.each([404, 422])('says that a product is not there, for a %i', async (statu
 })
 
 test('switches at once, and a late answer for the previous household changes nothing', async () => {
-  const slow = later<ReturnType<typeof page>>()
+  const slow = later<ReturnType<typeof overview>>()
   const saving = later<{ status: number }>()
   const api = stubApi({
     ...inTwo,
-    [`GET ${HOME}`]: () => slow.promise,
+    [`GET ${PANTRY}`]: () => slow.promise,
     'PUT /api/v1/households/8/current': () => saving.promise,
   })
   const user = renderApp('/')
 
   await user.selectOptions(await switcher(), 'The cabin')
   // Before the account knows about it.
-  expect(await rows()).toEqual(['Firewood'])
-  await act(async () => slow.answer(page([milk])))
+  expect(await rows()).toEqual([FIREWOOD])
+  await act(async () => slow.answer(overview('Milk')))
 
-  expect(await rows()).toEqual(['Firewood'])
+  expect(await rows()).toEqual([FIREWOOD])
   expect(await switcher()).toHaveDisplayValue('The cabin')
   expect(screen.getByRole('link', { name: 'Add' })).toHaveAttribute(
     'href',
@@ -550,9 +449,9 @@ test('switches at once, and a late answer for the previous household changes not
 })
 
 test('leaves no product of the previous household while the next one loads', async () => {
-  stubApi({ ...inTwo, [`GET ${CABIN}`]: () => new Promise<never>(() => {}) })
+  stubApi({ ...inTwo, [`GET ${CABIN_PANTRY}`]: () => new Promise<never>(() => {}) })
   const user = renderApp('/')
-  expect(await rows()).toEqual(['Milk'])
+  expect(await rows()).toEqual([MILK])
 
   await user.selectOptions(await switcher(), 'The cabin')
 
@@ -571,7 +470,7 @@ test('saves one choice after the other, so that the last one stays', async () =>
   await act(async () => first.answer({ status: 204 }))
 
   await waitFor(() => expect(api.sent('PUT', '/api/v1/households/7/current')).toHaveLength(1))
-  expect(await rows()).toEqual(['Milk'])
+  expect(await rows()).toEqual([MILK])
 })
 
 test('keeps a choice that is still being saved for somebody who leaves and comes back', async () => {
@@ -584,7 +483,7 @@ test('keeps a choice that is still being saved for somebody who leaves and comes
   await press(user, 'Cancel')
 
   // The account still says the flat.
-  expect(await rows()).toEqual(['Firewood'])
+  expect(await rows()).toEqual([FIREWOOD])
   expect(await switcher()).toHaveDisplayValue('The cabin')
   await user.selectOptions(await switcher(), 'The flat')
   expect(api.sent('PUT', '/api/v1/households/7/current')).toHaveLength(0)
@@ -617,14 +516,16 @@ test('a switch forgets what was searched for', async () => {
   const user = renderApp('/')
 
   await user.type(await screen.findByRole('searchbox'), 'mil')
-  await waitFor(() => expect(api.sent('GET', `${HOME}?page=1&search=mil`)).toHaveLength(1))
+  await waitFor(() =>
+    expect(api.sent('GET', `${PANTRY}?page=1&search=mil&stock=any`)).toHaveLength(1),
+  )
   await user.selectOptions(await switcher(), 'The cabin')
 
-  expect(await rows()).toEqual(['Firewood'])
+  expect(await rows()).toEqual([FIREWOOD])
   expect(screen.getByRole('searchbox')).toHaveValue('')
-  expect(api.sent('GET', `${CABIN}?page=1&search=mil`)).toHaveLength(0)
+  expect(api.sent('GET', `${CABIN_PANTRY}?page=1&search=mil&stock=any`)).toHaveLength(0)
   await user.selectOptions(await switcher(), 'The flat')
-  expect(await rows()).toEqual(['Milk'])
+  expect(await rows()).toEqual([MILK])
   expect(screen.getByRole('searchbox')).toHaveValue('')
 })
 
@@ -640,9 +541,9 @@ test('goes back when a choice could not be saved', async () => {
   await user.selectOptions(await switcher(), 'The cabin')
 
   expect(await screen.findByText(/does not exist, or you are not in it/)).toBeVisible()
-  await waitFor(async () => expect(await rows()).toEqual(['Milk']))
+  await waitFor(async () => expect(await rows()).toEqual([MILK]))
   // They turned out to be in only one.
-  expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+  expect(screen.queryByRole('combobox', { name: 'Show the pantry of' })).not.toBeInTheDocument()
 })
 
 test('a form saves to the household it was opened for, after a switch on another device', async () => {
@@ -653,6 +554,7 @@ test('a form saves to the household it was opened for, after a switch on another
       body: [home, cabin].map((item) => ({ ...item, is_current: item.id === current })),
     }),
     [`POST ${HOME}`]: { status: 201, body: milk },
+    [`GET ${HOME}/1`]: { body: milk },
   })
   const user = renderApp('/')
 
@@ -663,7 +565,7 @@ test('a form saves to the household it was opened for, after a switch on another
   current = cabin.id
   await press(user, 'Add product')
 
-  expect(await rows()).toEqual(['Firewood'])
+  expect(await heading('Milk')).toBeVisible()
   expect(api.sent('POST', HOME)).toEqual([{ name: 'Milk' }])
   expect(api.sent('POST', CABIN)).toEqual([])
 })

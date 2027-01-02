@@ -12,7 +12,7 @@ from app.api.deps import MyHousehold, RowId, SessionDep
 from app.api.names import commit_name
 from app.api.responses import HOUSEHOLD_NOT_FOUND, Responses, refusal
 from app.core.households import lock_household
-from app.db.names import lower_case, without_accents
+from app.db.names import lower_case, name_contains, without_accents
 from app.models import PACK, Batch, Product
 from app.schemas import (
     PackSize,
@@ -96,12 +96,7 @@ async def list_products(
     page_size: Annotated[int, Query(ge=1, le=100)] = 100,
 ) -> ProductPage:
     """Either the archived products or the others. The search ignores case and accents."""
-    conditions = [Product.household_id == access.household.id]
-    # Names have single spaces.
-    if term := " ".join(search.split()):
-        conditions.append(
-            func.strpos(without_accents(Product.name), without_accents(literal(term))) > 0
-        )
+    conditions = [Product.household_id == access.household.id, name_contains(Product.name, search)]
     counts = await session.execute(
         select(Product.is_archived, func.count()).where(*conditions).group_by(Product.is_archived)
     )

@@ -7,8 +7,10 @@ import {
   cellar,
   fridge,
   home,
+  inPantry,
   milk,
   opened,
+  overview,
   packs,
   pantry,
   press,
@@ -485,9 +487,7 @@ test('an answer that comes after leaving does not go back once more', async () =
   const { handler, send } = later({ body: packs })
   stubApi({
     ...pantry(),
-    [`GET ${API}/products`]: {
-      body: { items: [{ ...milk, in_stock: true }], total: 1, page: 1, page_size: 50, archived: 0 },
-    },
+    [`GET ${API}/pantry`]: overview([inPantry]),
     [`PATCH ${API}/batches/5`]: handler,
   })
   const user = renderApp('/')

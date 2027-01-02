@@ -2,10 +2,12 @@ import { Navigate, Outlet, useLocation } from 'react-router'
 import { useAuth } from '@/auth/useAuth'
 import Tabs from '@/components/Tabs'
 import { routes } from '@/lib/routes'
+import { useStartAtTop } from '@/lib/useKeepPlace'
 
 export default function RequireAuth() {
   const { user, loading } = useAuth()
   const location = useLocation()
+  useStartAtTop()
 
   if (loading) return null
   if (!user) {

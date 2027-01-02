@@ -62,6 +62,32 @@
   "home": {
     "greeting": "Hello {{name}}"
   },
+  "pantry": {
+    "search": "Do we have…?",
+    "filter": "Show",
+    "everywhere": "Everywhere",
+    "notInHouse": "Not in the house",
+    "outText": "Used up, or never bought.",
+    "onlyHere": "Amounts and dates are only of what is here.",
+    "alsoIn": "Also in {{places}}",
+    "alsoNowhere": "Also without a location",
+    "alsoInAndNowhere": "Also in {{places}}, and without a location",
+    "inAndNowhere": "{{places}}, and without a location",
+    "archived": "(archived)",
+    "partsAt_one": "one at {{percent}}%",
+    "partsAt_other": "{{count}} at {{percent}}%",
+    "packsAt_one": "One pack at {{percent}}%",
+    "packsAt_other": "{{count}} packs at {{percent}}%",
+    "emptyPlace": "There is nothing here.",
+    "nothingIn": "There is nothing in the house.",
+    "nothingOut": "You have all of your products in the house.",
+    "notFoundHere": "Not found here.",
+    "elsewhere_one": "Search everywhere: {{count}} found",
+    "elsewhere_other": "Search everywhere: {{count}} found",
+    "outCount_one": "{{count}} not in the house",
+    "outCount_other": "{{count}} not in the house",
+    "addSearched": "Add \"{{name}}\""
+  },
   "profile": {
     "title": "Your profile",
     "personal": "Personal details",
@@ -184,7 +210,7 @@
     "create": "Add product",
     "created": "Product added",
     "editTitle": "Edit product",
-    "savedArchived": "Saved. Somebody archived this product in the meantime, so it is not in your list.",
+    "savedArchived": "Saved. Somebody archived this product in the meantime.",
     "saved": "Product saved",
     "details": "Pack size, minimum and shelf life",
     "optional": "(optional)",
@@ -208,7 +234,7 @@
     "nameArchived": "There is already a product with this name, but it is archived.",
     "restore": "Bring it back",
     "restored": "Product is back",
-    "isArchived": "This product is archived, so it is not in your pantry list.",
+    "isArchived": "This product is archived. It is only in your pantry list while some of it is left.",
     "archive": "Archive product",
     "archiveText": "Not buying this any more? Archive it. You can always bring it back.",
     "archived": "Product archived",
@@ -219,7 +245,7 @@
     "openedShelfLife": "Once opened, keeps for",
     "openedShelfLifeHint": "In days, from when you open a pack.",
     "archiveTitle": "Archive {{name}}?",
-    "archiveStock": "You still have some of it in the house. It stays as it is, but this product is no longer in your pantry list."
+    "archiveStock": "You still have some of it in the house. It stays in your pantry list until that is used up."
   },
   "packs": {
     "none": "You have none of this in the house.",
