@@ -6,10 +6,7 @@ import pytest
 from sqlalchemy import delete, select
 
 from app.models import Household, HouseholdMember, Product
-from tests.conftest import Action, World, household
-
-BOTH_ORDERS = pytest.mark.parametrize("swapped", [False, True])
-DELETE_HOME = household("owner", "POST", "/delete", {"name": "Home"})
+from tests.conftest import BOTH_ORDERS, DELETE_HOME, Action, World, household, in_order
 
 
 async def add(world: World, name: str) -> int:
@@ -25,15 +22,6 @@ def rename(product_id: int, name: str) -> Action:
 async def products(world: World) -> list[str]:
     async with world.factory() as session:
         return list(await session.scalars(select(Product.name).order_by(Product.name)))
-
-
-async def in_order(race, one: Action, two: Action, swapped: bool) -> tuple[int, int]:  # type: ignore[no-untyped-def]
-    """The codes of `one` and `two`, whichever of them went first."""
-    if swapped:
-        second, first = await race(two, one)
-        return first, second
-    first, second = await race(one, two)
-    return first, second
 
 
 async def test_two_people_add_the_same_name(world: World, race) -> None:  # type: ignore[no-untyped-def]

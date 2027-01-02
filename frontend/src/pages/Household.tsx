@@ -1,8 +1,10 @@
+import { RefrigeratorIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import FormError from '@/components/FormError'
 import PageTitle from '@/components/PageTitle'
+import RowLink from '@/components/RowLink'
 import HouseholdForm, { type HouseholdPayload } from '@/components/households/HouseholdForm'
 import Invitations from '@/components/households/Invitations'
 import LeaveOrDelete from '@/components/households/LeaveOrDelete'
@@ -48,6 +50,15 @@ function HouseholdPage({ path }: { path: string }) {
           isOwner ? undefined : `${t('households.timezone')}: ${timezoneLabel(household.timezone)}`
         }
       />
+      <Card className="py-0">
+        <RowLink to={routes.locations.to(household.id)}>
+          <RefrigeratorIcon aria-hidden className="size-6 shrink-0 text-primary-strong" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-lg font-semibold">{t('locations.title')}</span>
+            <span className="block text-sm text-muted-foreground">{t('locations.text')}</span>
+          </span>
+        </RowLink>
+      </Card>
       <Members path={path} isOwner={isOwner} onTransferred={reload} />
       {isOwner && (
         <>

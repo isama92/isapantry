@@ -257,6 +257,19 @@ def household(who: str, method: str, path: str, body: object = None) -> Action:
     return lambda w: (who, method, f"/households/{w.household_id}{path}", body)
 
 
+BOTH_ORDERS = pytest.mark.parametrize("swapped", [False, True])
+DELETE_HOME = household("owner", "POST", "/delete", {"name": "Home"})
+
+
+async def in_order(race, one: Action, two: Action, swapped: bool) -> tuple[int, int]:  # type: ignore[no-untyped-def]
+    """The codes of `one` and `two`, whichever of them went first."""
+    if swapped:
+        second, first = await race(two, one)
+        return first, second
+    first, second = await race(one, two)
+    return first, second
+
+
 @pytest.fixture
 async def world(client: AsyncClient, committed: async_sessionmaker[AsyncSession]) -> World:
     async def own_session() -> AsyncIterator[AsyncSession]:

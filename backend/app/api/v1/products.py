@@ -5,13 +5,14 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, status
 from fastapi.responses import JSONResponse
-from sqlalchemy import ColumnElement, func, literal, literal_column, select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import func, literal, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import MyHousehold, RowId, SessionDep
+from app.api.names import commit_name
 from app.api.responses import HOUSEHOLD_NOT_FOUND, Responses, refusal
 from app.core.households import lock_household
+from app.db.names import lower_case, without_accents
 from app.models import PACK, Product
 from app.schemas import (
     PackSize,
@@ -30,19 +31,6 @@ NOT_FOUND = refusal(404, "No household with this id that the user is in, or no s
 NAME_TAKEN: Responses = {
     409: {"model": ProductNameTaken, "description": "Another product already has this name"}
 }
-FOREIGN_KEY_VIOLATION = "23503"
-
-
-def _lower(value: ColumnElement[str]) -> ColumnElement[str]:
-    # The same as in the unique index on the name.
-    return func.lower(value.collate("pg_c_utf8"))
-
-
-def _without_accents(value: ColumnElement[str]) -> ColumnElement[str]:
-    """In lower case too. Takes each accent off its letter and drops it. The extension that does
-    this is not always there, because only a superuser can add it."""
-    apart = func.normalize(_lower(value), literal_column("NFD"))
-    return func.regexp_replace(apart, "[\u0300-\u036f]", "", "g")
 
 
 def _read(product: Product) -> ProductRead:
@@ -79,16 +67,11 @@ async def _save(
     session: AsyncSession, household_id: int, product: Product, name: str | None
 ) -> ProductRead | JSONResponse:
     """Commits, unless another product in the household has this name."""
-    try:
-        await session.commit()
-    except IntegrityError as exc:
-        await session.rollback()
-        if getattr(exc.orig, "sqlstate", None) == FOREIGN_KEY_VIOLATION:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, "Household not found") from exc
+    if not await commit_name(session):
         archived_id = await session.scalar(
             select(Product.id).where(
                 Product.household_id == household_id,
-                _lower(Product.name) == _lower(literal(name)),
+                lower_case(Product.name) == lower_case(literal(name)),
                 Product.is_archived,
             )
         )
@@ -113,7 +96,7 @@ async def list_products(
     # Names have single spaces.
     if term := " ".join(search.split()):
         conditions.append(
-            func.strpos(_without_accents(Product.name), _without_accents(literal(term))) > 0
+            func.strpos(without_accents(Product.name), without_accents(literal(term))) > 0
         )
     counts = await session.execute(
         select(Product.is_archived, func.count()).where(*conditions).group_by(Product.is_archived)
@@ -123,7 +106,7 @@ async def list_products(
         select(Product)
         .where(*conditions, Product.is_archived == archived)
         # The id makes the order certain, or a product could show up on two pages.
-        .order_by(_without_accents(Product.name), Product.id)
+        .order_by(without_accents(Product.name), Product.id)
         .limit(page_size)
         .offset((page - 1) * page_size)
     )

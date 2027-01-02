@@ -1,3 +1,4 @@
+import unicodedata
 from datetime import datetime
 from typing import Annotated
 from zoneinfo import available_timezones
@@ -5,7 +6,7 @@ from zoneinfo import available_timezones
 from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field
 
 from app.schemas.common import MAX_ID
-from app.schemas.user import Name
+from app.schemas.user import Language, Name
 
 # "Factory" is in the tz database but is not a place, and browsers refuse it. The `tzdata`
 # package is a dependency because Debian leaves out older names that browsers still report, such
@@ -30,10 +31,22 @@ def _single_spaces(value: object) -> object:
 HouseholdName = Annotated[Name, BeforeValidator(_single_spaces)]
 
 
+def _composed(value: object) -> object:
+    # An accent can be a character of its own, and the same name would then be free twice.
+    return unicodedata.normalize("NFC", value) if isinstance(value, str) else value
+
+
+# For what is there once in a household, see app/db/names.py.
+UniqueName = Annotated[HouseholdName, BeforeValidator(_composed)]
+
+
 class HouseholdCreate(BaseModel):
     name: HouseholdName
     # Without a default, because a wrong one would go unnoticed until a date is a day off.
     timezone: Timezone
+    # What is on the screen, for the names of the first locations. The one of the account is empty
+    # for somebody who never chose, and is not stored here.
+    language: Language
 
 
 class HouseholdUpdate(BaseModel):

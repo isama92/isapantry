@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from typing import get_args
 
 import pytest
 from httpx import AsyncClient
@@ -6,15 +7,16 @@ from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.v1.households import read_household
+from app.api.v1.households import FIRST_LOCATIONS, read_household
 from app.core.households import HouseholdAccess, get_access, visible_household_ids
 from app.core.security import COOKIE_NAME
 from app.models import Household, HouseholdInvitation, HouseholdMember, User, UserStatus
+from app.schemas.user import Language
 from tests.conftest import MakeHousehold, MakeUser, SignIn, add_session
 
 HOUSEHOLDS = "/api/v1/households"
 USERS = "/api/v1/admin/users"
-NEW = {"name": " The flat ", "timezone": "Europe/Rome"}
+NEW = {"name": " The flat ", "timezone": "Europe/Rome", "language": "en"}
 
 
 @pytest.fixture
@@ -70,6 +72,57 @@ async def test_create_makes_you_the_owner(client: AsyncClient, owner: User) -> N
 
 
 @pytest.mark.parametrize(
+    ("language", "names"),
+    [("en", ["Fridge", "Freezer", "Cupboard"]), ("it", ["Frigorifero", "Freezer", "Credenza"])],
+)
+async def test_a_new_household_starts_with_three_locations(
+    client: AsyncClient, owner: User, language: str, names: list[str]
+) -> None:
+    created = await client.post(HOUSEHOLDS, json=NEW | {"language": language})
+
+    path = f"{HOUSEHOLDS}/{created.json()['id']}/locations"
+    locations = (await client.get(path)).json()
+    assert [location["name"] for location in locations] == names
+    # Ordinary ones, so all of them can go.
+    for location in locations:
+        assert (await client.delete(f"{path}/{location['id']}")).status_code == 204
+    assert (await client.get(path)).json() == []
+
+
+def test_every_language_has_its_first_locations() -> None:
+    assert set(FIRST_LOCATIONS) == set(get_args(Language))
+
+
+@pytest.mark.parametrize("body", [{}, {"language": None}, {"language": "xx"}])
+async def test_a_new_household_needs_a_language(
+    client: AsyncClient, owner: User, body: dict[str, object]
+) -> None:
+    resp = await client.post(
+        HOUSEHOLDS, json={"name": "The flat", "timezone": "Europe/Rome"} | body
+    )
+
+    assert resp.status_code == 422
+    assert (await client.get(HOUSEHOLDS)).json() == []
+
+
+async def test_a_household_is_not_created_without_its_locations(
+    client: AsyncClient,
+    owner: User,
+    db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Two with one name, which the database refuses.
+    monkeypatch.setitem(FIRST_LOCATIONS, "en", ("Fridge", "fridge"))
+
+    with pytest.raises(IntegrityError):
+        await client.post(HOUSEHOLDS, json=NEW)
+    # What the end of the request does.
+    await db_session.rollback()
+
+    assert (await client.get(HOUSEHOLDS)).json() == []
+
+
+@pytest.mark.parametrize(
     "change",
     [
         {"name": "  "},
@@ -92,7 +145,9 @@ async def test_invalid_values_are_refused(
 
 
 async def test_a_timezone_is_required(client: AsyncClient, owner: User) -> None:
-    assert (await client.post(HOUSEHOLDS, json={"name": "Home"})).status_code == 422
+    assert (
+        await client.post(HOUSEHOLDS, json={"name": "Home", "language": "en"})
+    ).status_code == 422
 
 
 # Debian leaves these out, and Chrome still reports them.

@@ -31,6 +31,7 @@ from app.models import (
     HouseholdInvitation,
     HouseholdMember,
     HouseholdRole,
+    Location,
     User,
     UserStatus,
 )
@@ -45,7 +46,13 @@ from app.schemas import (
     MyHouseholdRead,
     OwnerUpdate,
 )
+from app.schemas.user import Language
 
+# What a new household starts with. After that they are like any other location.
+FIRST_LOCATIONS: dict[Language, tuple[str, ...]] = {
+    "en": ("Fridge", "Freezer", "Cupboard"),
+    "it": ("Frigorifero", "Freezer", "Credenza"),
+}
 INVITATION_TTL = timedelta(days=7)
 
 router = APIRouter()
@@ -104,11 +111,14 @@ async def list_households(user: CurrentUser, session: SessionDep) -> list[MyHous
 async def create_household(
     payload: HouseholdCreate, user: CurrentUser, session: SessionDep, ip: ClientIp
 ) -> HouseholdRead:
-    household = Household(**payload.model_dump())
+    household = Household(name=payload.name, timezone=payload.timezone)
     session.add(household)
     await session.flush()
     session.add(
         HouseholdMember(household_id=household.id, user_id=user.id, role=HouseholdRole.owner)
+    )
+    session.add_all(
+        Location(household_id=household.id, name=name) for name in FIRST_LOCATIONS[payload.language]
     )
     await session.commit()
     log_event(

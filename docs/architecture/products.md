@@ -6,7 +6,7 @@ batch.
 ## Names
 
 - **A name is there once in a household**, whatever its case, archived products included. The unique index
-  `uq_products_name` decides. It names its collation, because `lower()` leaves "È" alone in a database
+  `uq_products_name` decides, which comes from `app/db/names.py`. It names its collation, because `lower()` leaves "È" alone in a database
   with the locale C.
 - "Caffe" and "Caffè" are two names, because in some languages an accent makes another word. The schema
   does join an accent that is a character of its own with its letter, or one name could be there twice.

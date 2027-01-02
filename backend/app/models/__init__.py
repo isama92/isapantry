@@ -2,6 +2,7 @@
 
 from app.models.auth_token import AuthToken
 from app.models.household import Household, HouseholdInvitation, HouseholdMember, HouseholdRole
+from app.models.location import Location
 from app.models.oidc_login_state import OidcLoginState
 from app.models.product import PACK, PackLabel, Product, Unit
 from app.models.user import User, UserStatus
@@ -13,6 +14,7 @@ __all__ = [
     "HouseholdInvitation",
     "HouseholdMember",
     "HouseholdRole",
+    "Location",
     "OidcLoginState",
     "PackLabel",
     "Product",

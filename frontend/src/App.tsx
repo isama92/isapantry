@@ -11,6 +11,7 @@ import Household from '@/pages/Household'
 import HouseholdCreate from '@/pages/HouseholdCreate'
 import Households from '@/pages/Households'
 import Invite from '@/pages/Invite'
+import Locations from '@/pages/Locations'
 import Login from '@/pages/Login'
 import More from '@/pages/More'
 import Product from '@/pages/Product'
@@ -31,6 +32,7 @@ export default function App() {
         <Route path={routes.households} element={<Households />} />
         <Route path={routes.newHousehold} element={<HouseholdCreate />} />
         <Route path={routes.household.pattern} element={<Household />} />
+        <Route path={routes.locations.pattern} element={<Locations />} />
         <Route path={routes.invite} element={<Invite />} />
         <Route element={<RequireAdmin />}>
           <Route path={routes.admin.users} element={<Users />} />

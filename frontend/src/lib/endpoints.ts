@@ -12,6 +12,11 @@ export const endpoints = {
     byId: (id: number | string) => `/api/v1/households/${id}`,
     current: (id: number) => `/api/v1/households/${id}/current`,
   },
+  locations: {
+    root: (householdId: number | string) => `/api/v1/households/${householdId}/locations`,
+    byId: (householdId: number | string, id: number) =>
+      `/api/v1/households/${householdId}/locations/${id}`,
+  },
   products: {
     root: (householdId: number | string) => `/api/v1/households/${householdId}/products`,
     byId: (householdId: number | string, id: number | string) =>

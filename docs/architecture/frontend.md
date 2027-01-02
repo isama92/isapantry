@@ -9,6 +9,8 @@ Only what the code does not show at a glance. How to write a page, a form or a t
   in `src/index.css`, and a hover never changes a colour that carries text.
 - **The page of a household shows its settings to the owner alone**, by the `role` in
   the answer. When that is out of date the backend refuses, and the page says so.
+- **The locations are behind a row on the page of their household**, above the people, because they are set up
+  once and belong to that household. They have no row on "More", which would have to guess which household is meant.
 - **The login page sends people back to where they were, with the part after the `#`.** An invitation
   link needs it, because its token is there. During a single sign-on, `src/lib/sso.ts` keeps it in
   `sessionStorage`.

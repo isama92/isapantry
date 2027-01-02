@@ -40,6 +40,9 @@ export type Member = {
   role: string
 }
 
+/** A place where food is kept, such as the fridge. */
+export type Location = { id: number; name: string }
+
 export type Invitation = {
   id: number
   created_at: string

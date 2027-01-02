@@ -80,7 +80,8 @@ Everything in the pantry belongs to a household, so this is the normal case.
 
 - **Separate classes to create, update and read**, exported from `schemas/__init__.py`.
 - **Reuse the types that are there**: `Name` cuts off spaces and refuses what Postgres cannot store,
-  `NO_NUL` does that last part for any other text, and `HouseholdName` also joins double spaces. Give
+  `NO_NUL` does that last part for any other text, and `HouseholdName` also joins double spaces. `UniqueName`
+  is for a name that is there once in a household. Give
   every text a maximum that fits its column.
 - **In an update, an absent field and a null both leave the value as it is.** When null has to clear it,
   look in `model_fields_set`, as `api/v1/profile.py` does.
@@ -97,7 +98,8 @@ Everything in the pantry belongs to a household, so this is the normal case.
   empty migration.
 - **A foreign key to the household has `ondelete="CASCADE"` and an index.** Without the first, a
   household cannot be deleted.
-- **Let the database guard what must never happen**, with a unique constraint or a partial index.
+- **Let the database guard what must never happen**, with a unique constraint or a partial index. For a
+  name that is there once in a household that is `unique_name` in `db/names.py`.
 - **An amount is a `Numeric` next to its unit**, a foreign key to `units`. It travels as text, with the `Amount`
   and `AmountRead` of `schemas/product.py`, because a number in JSON becomes a float in a browser. In the
   frontend it stays text too, and `lib/amount.ts` reads and shows it.
@@ -137,7 +139,8 @@ there, decide how the second one finds out.
   also adds a row, it first locks the household with `with_for_update(read=True, key_share=True)`. That holds
   up nobody except a change to the household. Without it, deleting the household at that moment is a deadlock.
 - **Let a unique constraint decide**, and not a query beforehand. Call `flush`, catch the
-  `IntegrityError`, roll back and answer 409, as `_flush_email` in `api/v1/admin_users.py` does.
+  `IntegrityError`, roll back and answer 409, as `_flush_email` in `api/v1/admin_users.py` does. For a
+  name in a household, `commit_name` in `api/names.py` does it.
 - **Adding a row to a household that is deleted at that moment gives an `IntegrityError` too**, and the answer
   is 404. `exc.orig.sqlstate` tells them apart: `23505` is a value that is taken, `23503` a parent that is gone.
 - **Select a row with a lock before you change it**, and answer 404 when it is gone. Without the lock, a row

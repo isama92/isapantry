@@ -33,6 +33,10 @@ export const routes = {
   households: '/households',
   newHousehold: '/households/new',
   household: { pattern: '/households/:id', to: (id: number) => `/households/${id}` },
+  locations: {
+    pattern: '/households/:id/locations',
+    to: (id: number) => `/households/${id}/locations`,
+  },
   admin: {
     users: '/admin/users',
     newUser: '/admin/users/new',

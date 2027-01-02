@@ -147,6 +147,23 @@
     "deleted": "Household deleted",
     "switch": "Show the pantry of"
   },
+  "locations": {
+    "title": "Locations",
+    "text": "Where you keep food",
+    "firstTitle": "No locations yet",
+    "firstText": "Add the places where you keep food, such as the fridge or the cellar.",
+    "new": "New location",
+    "add": "Add",
+    "added": "{{name}} added",
+    "change": "Change {{name}}",
+    "renamed": "Location renamed",
+    "nameTaken": "There is already a location with this name.",
+    "remove": "Remove",
+    "removeTitle": "Remove {{name}}?",
+    "removeText": "It disappears for everybody in this household.",
+    "removed": "{{name}} removed",
+    "gone": "{{name}} is no longer there."
+  },
   "products": {
     "name": "Name",
     "add": "Add",
