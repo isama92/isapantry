@@ -43,9 +43,9 @@ Everything that waits is async. Annotate every signature.
 - A new row answers 201 with the row, and a delete answers 204.
 - **Commit once, at the end**, and call `log_event` after that. Only events about accounts and
   households are logged, with ids and never with what somebody typed.
-- **A list without a natural limit is a `Page`**, as in `api/v1/admin_users.py` and `pages/admin/Users.tsx`. A
-  short one, such as the households of a user, is a plain list. Its order ends with the id, or
-  a row could be on two pages. Search with `icontains(term, autoescape=True)`.
+- **A list without a natural limit is a `Page`**, as in `api/v1/admin_users.py` and `pages/admin/Users.tsx`.
+  Its order ends with the id, or a row could be on two pages. A short one, such as the households of a user,
+  is a plain list. Search with `icontains(term, autoescape=True)`.
 - Never add `CORSMiddleware`. The [CSRF protection](docs/architecture/auth.md#csrf) depends on it.
 
 ### A route about a household
