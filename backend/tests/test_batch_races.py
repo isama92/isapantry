@@ -7,6 +7,7 @@ import pytest
 from sqlalchemy import delete, select
 
 from app.core.households import hold_household, lock_household
+from app.core.stock import lock_stock
 from app.models import PACK, Batch, Household, Location, Product
 from tests.conftest import BOTH_ORDERS, DELETE_HOME, Action, World, household, in_order
 
@@ -264,6 +265,7 @@ async def test_whoever_waits_for_a_removed_batch_finds_nothing(
     world: World, pantry: Pantry, what: str
 ) -> None:
     async with world.factory() as other:
+        await lock_stock(other, world.household_id, pantry.product)
         await other.execute(delete(Batch).where(Batch.id == pantry.batch))
         waiting = await start(world, pantry.action(what))
         await other.commit()

@@ -41,3 +41,35 @@ export function stepAmount(amount: string | null, step: 1 | -1): string | null {
   if (next < 0 || next > 99_999 || (next === 0 && !decimals)) return null
   return decimals ? `${next}.${decimals}` : String(next)
 }
+
+/** In hundredths of a pack, which are whole numbers and so exact. */
+const toHundredths = (amount: string) => {
+  const [whole, decimals = ''] = amount.split('.')
+  return Number(whole) * 100 + Number(decimals.padEnd(2, '0'))
+}
+const fromHundredths = (value: number) =>
+  `${Math.floor(value / 100)}.${String(value % 100).padStart(2, '0')}`.replace(/\.?0+$/, '')
+
+export const isMore = (amount: string, than: string) => toHundredths(amount) > toHundredths(than)
+
+export const addAmounts = (amounts: string[]) =>
+  fromHundredths(amounts.reduce((sum, amount) => sum + toHundredths(amount), 0))
+
+/** Null when nothing is left. */
+export function takeAmount(amount: string, taken: string): string | null {
+  const left = toHundredths(amount) - toHundredths(taken)
+  return left > 0 ? fromHundredths(left) : null
+}
+
+/** In the middle of a sentence, such as "half a pack". */
+export function packsInWords(amount: string, t: TFunction): string {
+  const [whole, decimals] = amount.split('.')
+  const count = Number(whole)
+  if (!decimals) return t('products.packs', { count })
+  const percent = Number(decimals.padEnd(2, '0'))
+  if (count > 0) return t('history.packsAndPart', { count, percent })
+  if (percent === 25) return t('history.quarter')
+  if (percent === 50) return t('history.half')
+  if (percent === 75) return t('history.threeQuarters')
+  return t('history.part', { percent })
+}

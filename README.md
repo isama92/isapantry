@@ -10,7 +10,8 @@ from a farmers market.
 
 **Status: a household can keep track of what is in the house, where it is, and when it expires.** People can
 log in, also through single sign-on, create a household and invite others to it, and an admin can manage
-the users. Using stock, an overview of everything and a shopping list are not there yet.
+the users. What somebody uses or throws away is recorded, and the last change can be undone. An overview of
+everything and a shopping list are not there yet.
 
 ## Stack
 
@@ -270,7 +271,7 @@ Bricolage Grotesque, under their own licences. Those are in
 
 - **A product is not a batch.** A product is the thing you buy: name, barcodes, AH product ID,
   pack size, minimum stock. A batch is what is in the house: quantity, expiry date, location, and if it is opened.
-  Using a product takes from the batch that expires first.
+  Using a product takes from a pack that was started, and then from the batch that expires first.
 - **Stock is counted in packs.** A pack can be partly used, so two full packs and a half are stored
   as 2.5 and shown as two packs and one at 50%. Every amount is an exact decimal stored with its
   unit, and the percentage exists only on the screen. The list of units starts with just "pack".
@@ -393,9 +394,9 @@ somebody needs them.
     moved, and removing a location does not lose the batches in it. Opening one of several packs leaves
     the others with their own date and the total as it was, and the suggested date is never later
     than the one that the pack already has.
-- [ ] **2.4 Use and correct stock.** Take whole packs or part of a pack from the batch that expires
-  first, throw something away, or correct a wrong count. Every change is recorded and the last one
-  can be undone.
+- [x] **2.4 Use and correct stock.** Take whole packs or part of a pack, throw something away, or correct a
+  wrong count. An opened pack goes first, and then the batch that expires first. Every change is recorded
+  and the last one can be undone.
   - Depends on: 2.3.
   - Done when: half a pack can be used and leaves exactly the other half, using more than one batch
     holds continues into the next one, batches without an expiry date are used last, and two people

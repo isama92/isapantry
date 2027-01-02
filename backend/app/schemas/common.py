@@ -1,7 +1,11 @@
-from pydantic import BaseModel
+from typing import Annotated
+
+from pydantic import BaseModel, Field
 
 # The range of an id column. Postgres gives an error for anything larger.
 MAX_ID = 2**31 - 1
+# An id in a body.
+Id = Annotated[int, Field(strict=True, ge=1, le=MAX_ID)]
 
 
 class ErrorDetail(BaseModel):

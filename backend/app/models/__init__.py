@@ -6,12 +6,15 @@ from app.models.household import Household, HouseholdInvitation, HouseholdMember
 from app.models.location import Location
 from app.models.oidc_login_state import OidcLoginState
 from app.models.product import PACK, PackLabel, Product, Unit
+from app.models.stock_change import BatchState, ChangeKind, StockChange
 from app.models.user import User, UserStatus
 
 __all__ = [
     "PACK",
     "AuthToken",
     "Batch",
+    "BatchState",
+    "ChangeKind",
     "Household",
     "HouseholdInvitation",
     "HouseholdMember",
@@ -20,6 +23,7 @@ __all__ = [
     "OidcLoginState",
     "PackLabel",
     "Product",
+    "StockChange",
     "Unit",
     "User",
     "UserStatus",

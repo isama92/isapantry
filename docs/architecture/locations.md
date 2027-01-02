@@ -24,4 +24,4 @@ somebody opens a location, and it can still be a little out of date.
   household of the batch.
 - **`delete_location` locks the household**, and not the location or the batches. Every change to the stock holds
   the household too, so nothing moves in or out in the meantime. Why it is not an order of locks
-  is in [batches.md](batches.md#locks).
+  is in [stock.md](stock.md#locks).

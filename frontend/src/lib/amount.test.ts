@@ -1,6 +1,14 @@
 import { expect, test } from 'vitest'
 import i18n from '@/i18n/i18n'
-import { parseAmount, showAmount, showPacks, stepAmount } from './amount'
+import {
+  parseAmount,
+  showAmount,
+  showPacks,
+  stepAmount,
+  addAmounts,
+  isMore,
+  takeAmount,
+} from './amount'
 
 test.each([
   ['2.5', '2.5'],
@@ -52,4 +60,23 @@ test.each([
   ['99999.5', 1, null],
 ] as const)('one step from %s by %i is %s', (amount, step, expected) => {
   expect(stepAmount(amount, step)).toBe(expected)
+})
+
+test.each([
+  ['1', '0.5', '0.5'],
+  ['0.5', '0.5', null],
+  ['0.5', '1', null],
+  ['99999.99', '0.01', '99999.98'],
+  // Where a number with decimals would be wrong.
+  ['0.3', '0.1', '0.2'],
+  ['2.05', '1', '1.05'],
+])('%s without %s', (amount, taken, left) => {
+  expect(takeAmount(amount, taken)).toBe(left)
+})
+
+test('adds and compares amounts exactly', () => {
+  expect(addAmounts(['0.1', '0.2', '10'])).toBe('10.3')
+  expect(addAmounts(['0.75', '0.25'])).toBe('1')
+  expect(isMore('10', '9.99')).toBe(true)
+  expect(isMore('0.5', '0.50')).toBe(false)
 })

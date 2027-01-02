@@ -1,17 +1,19 @@
-"""Fake users, households, locations, products and batches for development. The CLI refuses to run
-this elsewhere."""
+"""Fake users, households, locations, products and batches for development, with a little history.
+The CLI refuses to run this elsewhere."""
 
-from datetime import timedelta
-from decimal import Decimal
+from datetime import UTC, datetime, timedelta
+from decimal import ROUND_CEILING, Decimal
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.households import today_in
 from app.core.security import hash_password
+from app.core.stock import lock_stock, record
 from app.models import (
     PACK,
     Batch,
+    ChangeKind,
     Household,
     HouseholdMember,
     HouseholdRole,
@@ -60,12 +62,12 @@ SEED_HOUSEHOLDS = (
             {"name": "Oat drink", "size": ("1", "l"), "is_archived": True},
         ),
         # The product, the packs, the days until it expires, the location, and how many days ago it
-        # was opened.
+        # was opened. The history has the whole packs that somebody added, and then what was used.
         "batches": (
             ("Milk", "1", -2, "Cellar", None),
-            ("Milk", "0.5", 2, "Fridge", 1),
             ("Milk", "2", 7, "Fridge", None),
             ("Milk", "6", None, "Cupboard", None),
+            ("Milk", "0.5", 2, "Fridge", 1),
             ("Eggs", "1", 12, "Fridge", None),
             ("Pasta", "2.5", 400, "Cupboard", None),
             ("Apples", "1", None, None, None),
@@ -181,19 +183,55 @@ async def _add_batches(session: AsyncSession, home: dict) -> bool:
         )
         for model in (Product, Location)
     ]
-    today = today_in(household)
-    batches = [
-        Batch(
-            household_id=household.id,
-            product_id=products[name],
-            location_id=locations.get(location),
-            quantity=Decimal(quantity),
-            unit=PACK,
-            expires_on=None if days is None else today + timedelta(days=days),
-            opened_on=None if opened is None else today - timedelta(days=opened),
-        )
-        for name, quantity, days, location, opened in home["batches"]
-        if name in products
+    owner, other = [
+        await session.scalar(select(User.id).where(User.email == email))
+        for email in home["people"][:2]
     ]
-    session.add_all(batches)
-    return bool(batches)
+    today = today_in(household)
+
+    async def change(
+        product_id: int, kind: ChangeKind, user_id: int | None, days_ago: int, **fields: object
+    ) -> None:
+        """Gives these fields to the newest batch of this product, or to a new one."""
+        stock = await lock_stock(session, household.id, product_id)
+        assert stock is not None and user_id is not None
+        if kind == ChangeKind.added:
+            session.add(
+                Batch(household_id=household.id, product_id=product_id, unit=PACK, **fields)
+            )
+        else:
+            newest = max(stock.batches, key=lambda batch: batch.id)
+            for name, value in fields.items():
+                setattr(newest, name, value)
+        recorded = await record(session, stock, kind, user_id)
+        assert recorded is not None
+        recorded.created_at = datetime.now(UTC) - timedelta(days=days_ago)
+
+    added = [batch for batch in home["batches"] if batch[0] in products]
+    for name, quantity, days, location, opened in added:
+        product_id, packs = products[name], Decimal(quantity)
+        whole = packs.to_integral_value(ROUND_CEILING)
+        expires_on = None if days is None else today + timedelta(days=days)
+        await change(
+            product_id,
+            ChangeKind.added,
+            owner,
+            3,
+            quantity=whole,
+            location_id=locations.get(location),
+            # Opening it made the date earlier.
+            expires_on=expires_on and expires_on + timedelta(days=5 if opened else 0),
+        )
+        if opened is not None:
+            opened_on = today - timedelta(days=opened)
+            await change(
+                product_id,
+                ChangeKind.opened,
+                owner,
+                opened,
+                opened_on=opened_on,
+                expires_on=expires_on,
+            )
+        if packs != whole:
+            await change(product_id, ChangeKind.used, other, 0, quantity=packs)
+    return bool(added)

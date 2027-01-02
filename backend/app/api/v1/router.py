@@ -14,6 +14,7 @@ from app.api.v1 import (
     products,
     profile,
     sso,
+    stock_changes,
 )
 
 api_router = APIRouter()
@@ -42,6 +43,12 @@ api_router.include_router(
     batches.router,
     prefix="/households/{household_id}/batches",
     tags=["batches"],
+    responses=UNAUTHENTICATED,
+)
+api_router.include_router(
+    stock_changes.router,
+    prefix="/households/{household_id}/stock-changes",
+    tags=["stock-changes"],
     responses=UNAUTHENTICATED,
 )
 api_router.include_router(

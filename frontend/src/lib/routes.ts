@@ -32,6 +32,10 @@ export const routes = {
     pattern: `${PANTRY}/:householdId/products/:id/edit`,
     to: (householdId: Id, id: Id) => `${PANTRY}/${householdId}/products/${id}/edit`,
   },
+  productHistory: {
+    pattern: `${PANTRY}/:householdId/products/:id/history`,
+    to: (householdId: Id, id: Id) => `${PANTRY}/${householdId}/products/${id}/history`,
+  },
   addPacks: {
     pattern: `${PANTRY}/:householdId/products/:id/packs/new`,
     to: (householdId: Id, id: Id) => `${PANTRY}/${householdId}/products/${id}/packs/new`,

@@ -1,57 +1,61 @@
-import { PackageOpenIcon, TriangleAlertIcon } from 'lucide-react'
+import { ChevronRightIcon, PlusIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import RowLink from '@/components/RowLink'
-import { Badge } from '@/components/ui/badge'
+import { Link } from 'react-router'
+import PackDetails from '@/components/packs/PackDetails'
+import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { showPacks } from '@/lib/amount'
-import { showDay } from '@/lib/dates'
 import type { Batch, Stock } from '@/lib/types'
+import { CAME_FROM_HERE } from '@/lib/useGoBack'
 
-type Props = { stock: Stock; to: (batch: Batch) => string }
+type Props = {
+  stock: Stock
+  to: (batch: Batch) => string
+  onUse: (batch: Batch) => void
+  /** The page to add packs, which gets the last row. */
+  addTo?: string
+}
 
 /** What is in the house of one product. A tap on a row leads to changing it. */
-export default function PackList({ stock: { today, batches }, to }: Props) {
-  const { t, i18n } = useTranslation()
-  const day = (value: string) => showDay(value, i18n.language, today)
-
-  function expires(value: string | null) {
-    if (!value) return t('packs.noDate')
-    if (value < today)
-      return (
-        <span className="flex items-center gap-1.5 font-semibold text-destructive">
-          <TriangleAlertIcon aria-hidden className="size-4 shrink-0" />
-          {t('packs.expired', { day: day(value) })}
-        </span>
-      )
-    return value === today ? t('packs.expiresToday') : t('packs.expiresOn', { day: day(value) })
-  }
-
+export default function PackList({ stock: { today, batches }, to, onUse, addTo }: Props) {
+  const { t } = useTranslation()
   return (
     <Card className="py-0">
       <ul className="divide-y">
         {batches.map((batch) => (
-          <li key={batch.id}>
-            <RowLink to={to(batch)} back>
-              <span className="flex w-full flex-col items-start gap-0.5">
-                {batch.opened_on && (
-                  <Badge variant="secondary" className="mb-0.5">
-                    <PackageOpenIcon aria-hidden className="size-4! text-primary-strong" />
-                    {t('packs.openedOn', { day: day(batch.opened_on) })}
-                  </Badge>
-                )}
-                <span className="font-semibold">{showPacks(batch.quantity, t)}</span>
-                <span className="flex max-w-full flex-wrap gap-x-4 text-sm text-muted-foreground">
-                  <span>{expires(batch.expires_on)}</span>
-                  {batch.location && (
-                    <span className="line-clamp-2 min-w-0 wrap-anywhere">
-                      {batch.location.name}
-                    </span>
-                  )}
-                </span>
-              </span>
-            </RowLink>
+          <li key={batch.id} className="relative flex items-center gap-3 px-4 py-3 hover:bg-muted">
+            {/* It covers the whole row, and the button lies on top of it. */}
+            <Link
+              to={to(batch)}
+              state={CAME_FROM_HERE}
+              className="min-w-0 flex-1 outline-none after:absolute after:inset-0 focus-visible:after:outline-3 focus-visible:after:-outline-offset-3 focus-visible:after:outline-ring"
+            >
+              <PackDetails batch={batch} today={today} />
+            </Link>
+            <Button
+              variant="outline"
+              size="sm"
+              className="relative z-1"
+              aria-label={t('use.row', { packs: showPacks(batch.quantity, t) })}
+              onClick={() => onUse(batch)}
+            >
+              {t('use.use')}
+            </Button>
+            <ChevronRightIcon aria-hidden className="size-5 shrink-0 text-muted-foreground" />
           </li>
         ))}
+        {addTo && (
+          <li>
+            <Link
+              to={addTo}
+              state={CAME_FROM_HERE}
+              className="flex min-h-15 items-center gap-3 px-4 py-3 font-semibold -outline-offset-3 hover:bg-muted"
+            >
+              <PlusIcon aria-hidden className="size-5 shrink-0" />
+              {t('packs.addTitle')}
+            </Link>
+          </li>
+        )}
       </ul>
     </Card>
   )

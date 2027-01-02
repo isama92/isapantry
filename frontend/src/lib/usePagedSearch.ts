@@ -36,7 +36,7 @@ export function usePagedSearch<T extends Page<unknown>>(path: string) {
   const params = new URLSearchParams({ page: String(query.page) })
   if (query.search) params.set('search', query.search)
   const wanted = `${path}${path.includes('?') ? '&' : '?'}${params}`
-  const { data, loadedPath, error } = useLoad<T>(wanted)
+  const { data, loadedPath, error, reload } = useLoad<T>(wanted)
   // The last page is gone when somebody else took away the rows that were on it.
   const pages = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1
   if (loadedPath === wanted && query.page > pages) setQuery({ ...query, page: pages })
@@ -44,6 +44,7 @@ export function usePagedSearch<T extends Page<unknown>>(path: string) {
   return {
     data,
     error,
+    reload,
     input,
     setInput,
     search: query.search,
