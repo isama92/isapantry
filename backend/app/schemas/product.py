@@ -1,5 +1,4 @@
 import re
-import unicodedata
 from decimal import Decimal
 from typing import Annotated
 
@@ -7,7 +6,7 @@ from pydantic import BaseModel, BeforeValidator, Field, PlainSerializer, WithJso
 
 from app.models.product import PackLabel
 from app.schemas.common import ErrorDetail, Page
-from app.schemas.household import HouseholdName
+from app.schemas.household import UniqueName
 
 AMOUNT = r"[0-9]{1,5}(\.[0-9]{1,2})?"
 
@@ -18,11 +17,6 @@ def _exact_amount(value: object) -> Decimal:
     if not isinstance(value, str) or not re.fullmatch(AMOUNT, value) or not Decimal(value):
         raise ValueError("not a valid amount")
     return Decimal(value)
-
-
-def _composed(value: object) -> object:
-    # An accent can be a character of its own, and the same name would then be free twice.
-    return unicodedata.normalize("NFC", value) if isinstance(value, str) else value
 
 
 def _shortest(value: Decimal) -> str:
@@ -36,7 +30,6 @@ Amount = Annotated[
     WithJsonSchema({"type": "string", "pattern": f"^{AMOUNT}$", "examples": ["0.5"]}),
 ]
 AmountRead = Annotated[Decimal, PlainSerializer(_shortest, return_type=str)]
-ProductName = Annotated[HouseholdName, BeforeValidator(_composed)]
 ShelfLife = Annotated[int, Field(strict=True, ge=1, le=9999)]
 
 
@@ -55,7 +48,7 @@ class PackSizeRead(BaseModel):
 class ProductCreate(BaseModel):
     """Only the name is required. The minimum stock is counted in packs."""
 
-    name: ProductName
+    name: UniqueName
     pack_size: PackSize | None = None
     minimum_stock: Amount | None = None
     shelf_life_days: ShelfLife | None = None
@@ -64,7 +57,7 @@ class ProductCreate(BaseModel):
 class ProductUpdate(BaseModel):
     """An absent field stays as it is. Null clears the three that are optional."""
 
-    name: ProductName | None = None
+    name: UniqueName | None = None
     pack_size: PackSize | None = None
     minimum_stock: Amount | None = None
     shelf_life_days: ShelfLife | None = None

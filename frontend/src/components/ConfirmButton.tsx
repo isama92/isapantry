@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 
-type Props = Pick<ComponentProps<typeof Button>, 'variant' | 'size' | 'aria-label'> & {
+type Props = Pick<ComponentProps<typeof Button>, 'variant' | 'size' | 'type' | 'aria-label'> & {
   /** On the button, and again on the one that confirms. */
   label: string
   title: string

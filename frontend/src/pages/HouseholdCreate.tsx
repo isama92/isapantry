@@ -10,11 +10,15 @@ import { routes } from '@/lib/routes'
 import type { Household } from '@/lib/types'
 
 export default function HouseholdCreate() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const navigate = useNavigate()
 
   async function create(payload: Partial<HouseholdPayload>) {
-    const household = await api.post<Household>(endpoints.households.root, payload)
+    const household = await api.post<Household>(endpoints.households.root, {
+      ...payload,
+      // What is on the screen, for the names of the first locations.
+      language: i18n.language,
+    })
     toast.success(t('households.created'))
     // To its own page, because inviting somebody is the next step.
     await navigate(routes.household.to(household.id), { replace: true })

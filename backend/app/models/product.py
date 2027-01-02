@@ -7,16 +7,15 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
-    Index,
     Numeric,
     String,
     event,
     func,
-    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
+from app.db.names import unique_name
 
 PACK = "pack"
 
@@ -48,14 +47,8 @@ class Product(Base):
 
     __tablename__ = "products"
     __table_args__ = (
-        # Archived products included. The collation is named, because in some databases lower()
-        # leaves a letter with an accent as it is. This also finds the products of a household.
-        Index(
-            "uq_products_name",
-            "household_id",
-            text('lower(name COLLATE "pg_c_utf8")'),
-            unique=True,
-        ),
+        # Archived products included.
+        unique_name("products"),
         CheckConstraint(
             "(pack_size_amount IS NULL) = (pack_size_label IS NULL)", name="pack_size_complete"
         ),

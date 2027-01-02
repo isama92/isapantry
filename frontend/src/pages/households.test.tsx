@@ -1,5 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
+import { changeLanguage } from '@/i18n/i18n'
 import type { Household, Member } from '@/lib/types'
 import { heading, member as me, renderApp, signedInAs, stubApi } from '@/test/utils'
 
@@ -95,7 +96,25 @@ test('creates a household in the timezone of the browser', async () => {
   expect(await screen.findByText('Household created')).toBeVisible()
   expect(await heading('The flat')).toBeVisible()
   expect(api.sent('POST', '/api/v1/households')).toEqual([
-    { name: 'The flat', timezone: Intl.DateTimeFormat().resolvedOptions().timeZone },
+    {
+      name: 'The flat',
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      language: 'en',
+    },
+  ])
+})
+
+test('sends the language on the screen, also for somebody who never chose one', async () => {
+  await changeLanguage('it')
+  const api = stubApi({ ...asOwner, 'POST /api/v1/households': { status: 201, body: owned } })
+  const user = renderApp('/households/new')
+
+  await user.type(await screen.findByLabelText('Nome'), 'Casa')
+  await user.click(screen.getByRole('button', { name: 'Crea una casa' }))
+
+  expect(await screen.findByText('Casa creata')).toBeVisible()
+  expect(api.sent('POST', '/api/v1/households')).toEqual([
+    expect.objectContaining({ language: 'it' }),
   ])
 })
 

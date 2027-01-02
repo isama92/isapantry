@@ -13,6 +13,7 @@ from app.schemas.household import (
     MyHouseholdRead,
     OwnerUpdate,
 )
+from app.schemas.location import LocationCreate, LocationRead, LocationUpdate
 from app.schemas.product import (
     PackSize,
     PackSizeRead,
@@ -43,6 +44,9 @@ __all__ = [
     "InvitationInfo",
     "InvitationRead",
     "InvitationToken",
+    "LocationCreate",
+    "LocationRead",
+    "LocationUpdate",
     "LoginRequest",
     "MemberRead",
     "MyHouseholdRead",

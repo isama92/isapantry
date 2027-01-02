@@ -8,7 +8,7 @@ It can track everything you buy, but it never forces you to. Most groceries are 
 come from an online order at Albert Heijn (ah.nl), with the rest added by hand, such as meat
 from a farmers market.
 
-**Status: a household can keep a list of its products.** People can log in, also through single sign-on,
+**Status: a household can keep a list of its products, and of the places where it keeps food.** People can log in, also through single sign-on,
 create a household and invite others to it, and an admin can manage the users. What is in the house, and
 when it expires, is not there yet.
 
@@ -380,7 +380,7 @@ somebody needs them.
   - Depends on: part 1.
   - Done when: a product can be saved with only a name, a minimum stock of half a pack is possible,
     and one household never sees the products of another.
-- [ ] **2.2 Locations.** A list of places per household, such as fridge, freezer and cupboard.
+- [x] **2.2 Locations.** A list of places per household, such as fridge, freezer and cupboard.
   - Depends on: part 1.
   - Done when: locations can be added, renamed and removed.
 - [ ] **2.3 Batches.** Add stock of a product with a quantity in packs, and optionally an expiry

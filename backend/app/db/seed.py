@@ -1,4 +1,5 @@
-"""Fake users, households and products for development. The CLI refuses to run this elsewhere."""
+"""Fake users, households, locations and products for development. The CLI refuses to run this
+elsewhere."""
 
 from decimal import Decimal
 
@@ -11,6 +12,7 @@ from app.models import (
     Household,
     HouseholdMember,
     HouseholdRole,
+    Location,
     Product,
     User,
     UserStatus,
@@ -45,6 +47,7 @@ SEED_HOUSEHOLDS = (
         "name": "Test household",
         "timezone": "Europe/Amsterdam",
         "people": ("member@example.com", "italian@example.com", "disabled@example.com"),
+        "locations": ("Fridge", "Freezer", "Cupboard", "Cellar"),
         "products": (
             {"name": "Milk", "size": ("1", "l"), "minimum": "2", "days": 7},
             {"name": "Caffè macinato", "size": ("250", "g"), "minimum": "0.5", "days": 365},
@@ -58,6 +61,7 @@ SEED_HOUSEHOLDS = (
         "name": "Test holiday home",
         "timezone": "Europe/Rome",
         "people": ("italian@example.com", "member@example.com"),
+        "locations": ("Frigorifero", "Credenza"),
         "products": (
             {"name": "Olive oil", "size": ("0.75", "l"), "minimum": "1"},
             {"name": "Salt", "size": ("1", "kg")},
@@ -68,8 +72,8 @@ SEED_HOUSEHOLDS = (
 
 
 async def seed(session: AsyncSession) -> list[str]:
-    """Adds the users and households that are missing, and products to a household without any.
-    Returns their addresses and names, and leaves the others alone."""
+    """Adds the users and households that are missing, and products and locations to a household
+    without any. Returns their addresses and names, and leaves the others alone."""
     existing = set(await session.scalars(select(User.email)))
     missing = [user for user in SEED_USERS if user["email"] not in existing]
     session.add_all(User(password_hash=hash_password(SEED_PASSWORD), **user) for user in missing)
@@ -93,18 +97,33 @@ async def seed(session: AsyncSession) -> list[str]:
     await session.flush()
 
     filled = [home for home in SEED_HOUSEHOLDS if await _add_products(session, home)]
+    placed = [home for home in SEED_HOUSEHOLDS if await _add_locations(session, home)]
     await session.commit()
     return [
         *(str(user["email"]) for user in missing),
         *(str(home["name"]) for home in missing_households),
         *(f"products of {home['name']}" for home in filled),
+        *(f"locations of {home['name']}" for home in placed),
     ]
 
 
-async def _add_products(session: AsyncSession, home: dict) -> bool:
-    household_id = await session.scalar(
+async def _find(session: AsyncSession, home: dict) -> int | None:
+    return await session.scalar(
         select(Household.id).where(Household.name == home["name"]).order_by(Household.id).limit(1)
     )
+
+
+async def _add_locations(session: AsyncSession, home: dict) -> bool:
+    household_id = await _find(session, home)
+    has_locations = select(Location.id).where(Location.household_id == household_id).limit(1)
+    if await session.scalar(has_locations) is not None:
+        return False
+    session.add_all(Location(household_id=household_id, name=name) for name in home["locations"])
+    return True
+
+
+async def _add_products(session: AsyncSession, home: dict) -> bool:
+    household_id = await _find(session, home)
     has_products = select(Product.id).where(Product.household_id == household_id).limit(1)
     if await session.scalar(has_products) is not None:
         return False

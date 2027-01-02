@@ -147,6 +147,23 @@
     "deleted": "Casa eliminata",
     "switch": "Mostra la dispensa di"
   },
+  "locations": {
+    "title": "Posti",
+    "text": "Dove tieni il cibo",
+    "firstTitle": "Ancora nessun posto",
+    "firstText": "Aggiungi i posti dove tieni il cibo, come il frigorifero o la cantina.",
+    "new": "Nuovo posto",
+    "add": "Aggiungi",
+    "added": "Aggiunto: {{name}}",
+    "change": "Modifica {{name}}",
+    "renamed": "Nome cambiato",
+    "nameTaken": "Esiste già un posto con questo nome.",
+    "remove": "Rimuovi",
+    "removeTitle": "Rimuovere {{name}}?",
+    "removeText": "Sparisce per tutti in questa casa.",
+    "removed": "Rimosso: {{name}}",
+    "gone": "{{name}} non c'è più."
+  },
   "products": {
     "name": "Nome",
     "add": "Aggiungi",

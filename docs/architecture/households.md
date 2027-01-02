@@ -5,6 +5,8 @@ Only what the code does not show at a glance.
 **Nothing creates a household automatically.** Not a new user, not `cli init`. Being in none is a
 normal state with its own page, and so is being in several. Only the development seed adds them.
 
+**A new household gets its first [locations](locations.md)**, and nothing else.
+
 ## Who sees what
 
 Everything in the pantry belongs to a household, so every feature asks one of these questions:

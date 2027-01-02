@@ -138,7 +138,7 @@ def main() -> None:
     clear.set_defaults(run=_clear_login_throttle)
 
     seed_parser = commands.add_parser(
-        "seed", help="add fake users, households and products, only in development"
+        "seed", help="add fake users, households, products and locations, only in development"
     )
     seed_parser.set_defaults(run=_seed)
 
