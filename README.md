@@ -8,9 +8,9 @@ It can track everything you buy, but it never forces you to. Most groceries are 
 come from an online order at Albert Heijn (ah.nl), with the rest added by hand, such as meat
 from a farmers market.
 
-**Status: a household can keep a list of its products, and of the places where it keeps food.** People can log in, also through single sign-on,
-create a household and invite others to it, and an admin can manage the users. What is in the house, and
-when it expires, is not there yet.
+**Status: a household can keep track of what is in the house, where it is, and when it expires.** People can
+log in, also through single sign-on, create a household and invite others to it, and an admin can manage
+the users. Using stock, an overview of everything and a shopping list are not there yet.
 
 ## Stack
 
@@ -269,7 +269,7 @@ Bricolage Grotesque, under their own licences. Those are in
 ## How it will work
 
 - **A product is not a batch.** A product is the thing you buy: name, barcodes, AH product ID,
-  pack size, minimum stock. A batch is what is in the house: quantity, expiry date, location.
+  pack size, minimum stock. A batch is what is in the house: quantity, expiry date, location, and if it is opened.
   Using a product takes from the batch that expires first.
 - **Stock is counted in packs.** A pack can be partly used, so two full packs and a half are stored
   as 2.5 and shown as two packs and one at 50%. Every amount is an exact decimal stored with its
@@ -383,12 +383,16 @@ somebody needs them.
 - [x] **2.2 Locations.** A list of places per household, such as fridge, freezer and cupboard.
   - Depends on: part 1.
   - Done when: locations can be added, renamed and removed.
-- [ ] **2.3 Batches.** Add stock of a product with a quantity in packs, and optionally an expiry
-  date and a location. The quantity is an exact decimal, never a float, stored with its unit.
+- [x] **2.3 Batches.** Add stock of a product with a quantity in packs, and optionally an expiry
+  date and a location. The quantity is an exact decimal, never a float, stored with its unit. One pack
+  can be marked as opened, which gives it a date of its own. A product can say how many days it keeps
+  once opened, to suggest that date.
   - Depends on: 2.1, 2.2.
   - Done when: a batch of 2.5 packs is stored as exactly 2.5 and shown as two packs and one at 50%,
     one product can hold several batches with different expiry dates, a batch can be edited or
-    moved, and removing a location does not lose the batches in it.
+    moved, and removing a location does not lose the batches in it. Opening one of several packs leaves
+    the others with their own date and the total as it was, and the suggested date is never later
+    than the one that the pack already has.
 - [ ] **2.4 Use and correct stock.** Take whole packs or part of a pack from the batch that expires
   first, throw something away, or correct a wrong count. Every change is recorded and the last one
   can be undone.

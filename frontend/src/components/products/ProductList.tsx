@@ -1,4 +1,4 @@
-import { ArchiveIcon, PlusIcon } from 'lucide-react'
+import { ArchiveIcon, HouseIcon, PlusIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import FormError from '@/components/FormError'
@@ -91,8 +91,16 @@ export default function ProductList({ householdId, archived = false }: Props) {
                 {products.items.map((product) => (
                   <li key={product.id}>
                     <RowLink to={routes.product.to(householdId, product.id)}>
-                      <span className="line-clamp-2 min-w-36 flex-1 font-medium wrap-anywhere">
-                        {product.name}
+                      <span className="min-w-36 flex-1">
+                        <span className="line-clamp-2 font-medium wrap-anywhere">
+                          {product.name}
+                        </span>
+                        {product.in_stock && (
+                          <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                            <HouseIcon aria-hidden className="size-4 shrink-0" />
+                            {t('products.inStock')}
+                          </span>
+                        )}
                       </span>
                       {product.pack_size && (
                         <span className="text-muted-foreground">{packSize(product.pack_size)}</span>

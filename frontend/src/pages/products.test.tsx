@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
-import type { MyHousehold, Product } from '@/lib/types'
+import type { Batch, MyHousehold, Product } from '@/lib/types'
 import { heading, member as me, renderApp, signedInAs, stubApi } from '@/test/utils'
 
 const LIST = 'GET /api/v1/households'
@@ -22,6 +22,7 @@ const milk: Product = {
   pack_size: null,
   minimum_stock: null,
   shelf_life_days: null,
+  opened_shelf_life_days: null,
   is_archived: false,
 }
 const coffee: Product = {
@@ -30,12 +31,31 @@ const coffee: Product = {
   pack_size: { amount: '0.25', label: 'kg' },
   minimum_stock: '2.5',
   shelf_life_days: 365,
+  opened_shelf_life_days: null,
   is_archived: false,
 }
-const page = (items: Product[], more: object = {}) => ({
+const page = (items: (Product & { in_stock?: boolean })[], more: object = {}) => ({
   body: { items, total: items.length, page: 1, page_size: 100, archived_total: 0, ...more },
 })
-const inOne = { ...signedInAs(me), [LIST]: { body: [home] }, [`GET ${HOME}`]: page([milk]) }
+const STOCK = 'GET /api/v1/households/7/batches'
+const stock = (batches: Batch[] = []) => ({
+  body: { today: '2027-01-02', suggested_expires_on: null, batches },
+})
+const pack: Batch = {
+  id: 5,
+  product_id: 1,
+  quantity: '1',
+  expires_on: null,
+  location: null,
+  opened_on: null,
+  expires_on_if_opened: null,
+}
+const inOne = {
+  ...signedInAs(me),
+  [LIST]: { body: [home] },
+  [`GET ${HOME}`]: page([milk]),
+  [STOCK]: stock(),
+}
 const inTwo = {
   ...inOne,
   [LIST]: { body: [home, cabin] },
@@ -66,12 +86,20 @@ const press = async (user: ReturnType<typeof renderApp>, name: string) =>
 test('lists the products, without a switcher for somebody in one household', async () => {
   const eggs = { ...milk, id: 3, name: 'Eggs', pack_size: { amount: '10', label: 'pieces' } }
   const melon = { ...milk, id: 4, name: 'Melon', pack_size: { amount: '1', label: 'pieces' } }
-  stubApi({ ...inOne, [`GET ${HOME}`]: page([coffee, eggs, melon, milk]) })
+  stubApi({ ...inOne, [`GET ${HOME}`]: page([coffee, eggs, melon, { ...milk, in_stock: true }]) })
   renderApp('/')
 
-  expect(await rows()).toEqual(['Coffee0.25 kg', 'Eggs10 pieces', 'Melon1 piece', 'Milk'])
+  expect(await rows()).toEqual([
+    'Coffee0.25 kg',
+    'Eggs10 pieces',
+    'Melon1 piece',
+    'MilkIn the house',
+  ])
   expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Milk' })).toHaveAttribute('href', '/pantry/7/products/1')
+  expect(screen.getByRole('link', { name: /^Milk/ })).toHaveAttribute(
+    'href',
+    '/pantry/7/products/1',
+  )
   expect(screen.queryByRole('link', { name: /archived/ })).not.toBeInTheDocument()
 })
 
@@ -251,6 +279,7 @@ test('sends amounts as text, typed with a comma', async () => {
   await user.type(screen.getByLabelText('Tieni sempre almeno'), '2,5')
   expect(screen.getByText('2 confezioni e una al 50%')).toBeVisible()
   await user.type(screen.getByLabelText('Di solito dura'), '365')
+  await user.type(screen.getByLabelText('Una volta aperto dura'), '30')
   await user.click(screen.getByRole('button', { name: 'Aggiungi prodotto' }))
 
   expect(await screen.findByText('Prodotto aggiunto')).toBeVisible()
@@ -260,6 +289,7 @@ test('sends amounts as text, typed with a comma', async () => {
       pack_size: { amount: '0.25', label: 'kg' },
       minimum_stock: '2.5',
       shelf_life_days: 365,
+      opened_shelf_life_days: 30,
     },
   ])
 })
@@ -270,6 +300,7 @@ test.each([
   ['Usually keeps for', '1.5', /whole number of days/],
   ['Usually keeps for', '0', /whole number of days/],
   ['Usually keeps for', '10000', /whole number of days/],
+  ['Once opened, keeps for', '0', /whole number of days/],
 ])('points at a value that makes no sense: %s %s', async (label, value, text) => {
   const api = stubApi(inOne)
   const user = renderApp('/pantry/7/products/new')
@@ -300,7 +331,7 @@ test('shows a product and saves only what changed', async () => {
     [`GET ${HOME}/2`]: { body: coffee },
     [`PATCH ${HOME}/2`]: { body: coffee },
   })
-  const user = renderApp('/pantry/7/products/2')
+  const user = renderApp('/pantry/7/products/2/edit')
 
   expect(await screen.findByLabelText('Name')).toHaveValue('Coffee')
   // Open, because there is something in it.
@@ -324,7 +355,7 @@ test('keeps a measure that only a newer server knows', async () => {
     [`GET ${HOME}/2`]: { body: product },
     [`PATCH ${HOME}/2`]: { body: product },
   })
-  const user = renderApp('/pantry/7/products/2')
+  const user = renderApp('/pantry/7/products/2/edit')
 
   await user.type(await screen.findByLabelText('Name'), '!')
   await press(user, 'Save')
@@ -351,7 +382,7 @@ test.each([
 
 test.each([
   ['/pantry/7/products/new', 'Add product', 'POST', HOME],
-  ['/pantry/7/products/2', 'Save', 'PATCH', `${HOME}/2`],
+  ['/pantry/7/products/2/edit', 'Save', 'PATCH', `${HOME}/2`],
 ])(
   'offers to bring back the archived product with that name on %s',
   async (path, button, ...to) => {
@@ -371,8 +402,7 @@ test.each([
 
     expect(await screen.findByText('Product is back')).toBeVisible()
     expect(api.sent('PATCH', `${HOME}/1`)).toEqual([{ is_archived: false }])
-    await waitFor(() => expect(screen.getByLabelText('Name')).toHaveValue('Milk'))
-    expect(await heading('Edit product')).toBeVisible()
+    expect(await heading('Milk')).toBeVisible()
   },
 )
 
@@ -382,7 +412,7 @@ test('says so when somebody else archived the product meanwhile', async () => {
     [`GET ${HOME}/1`]: { body: milk },
     [`PATCH ${HOME}/1`]: { body: { ...milk, is_archived: true } },
   })
-  const user = renderApp('/pantry/7/products/1')
+  const user = renderApp('/pantry/7/products/1/edit')
 
   await user.type(await screen.findByLabelText('Name'), '!')
   await press(user, 'Save')
@@ -397,7 +427,7 @@ test('archives a product', async () => {
     [`GET ${HOME}/1`]: { body: milk },
     [`PATCH ${HOME}/1`]: { body: { ...milk, is_archived: true } },
   })
-  const user = renderApp('/pantry/7/products/1')
+  const user = renderApp('/pantry/7/products/1/edit')
 
   await press(user, 'Archive product')
 
@@ -408,7 +438,7 @@ test('archives a product', async () => {
 
 test('explains a product that could not be archived', async () => {
   stubApi({ ...inOne, [`GET ${HOME}/1`]: { body: milk }, [`PATCH ${HOME}/1`]: { status: 404 } })
-  const user = renderApp('/pantry/7/products/1')
+  const user = renderApp('/pantry/7/products/1/edit')
 
   await press(user, 'Archive product')
 
@@ -416,21 +446,75 @@ test('explains a product that could not be archived', async () => {
   expect(screen.getByRole('button', { name: 'Archive product' })).toBeEnabled()
 })
 
-test('shows an archived product without a form, until it is back', async () => {
+test.each([
+  ['Archive product', [{ is_archived: true }]],
+  ['Cancel', []],
+])('archiving what is still in the house asks: %s', async (answer, sent) => {
+  const api = stubApi({
+    ...inOne,
+    [`GET ${HOME}/1`]: { body: milk },
+    [STOCK]: stock([pack]),
+    [`PATCH ${HOME}/1`]: { body: { ...milk, is_archived: true } },
+  })
+  const user = renderApp('/pantry/7/products/1/edit')
+
+  await press(user, 'Archive product')
+  const question = within(await screen.findByRole('alertdialog', { name: 'Archive Milk?' }))
+  expect(question.getByText(/You still have some of it in the house/)).toBeVisible()
+  expect(api.sent('PATCH', `${HOME}/1`)).toEqual([])
+  await user.click(question.getByRole('button', { name: answer }))
+
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+  expect(api.sent('PATCH', `${HOME}/1`)).toEqual(sent)
+})
+
+test('shows an archived product with what is left of it, until it is back', async () => {
+  let product = { ...milk, is_archived: true }
   stubApi({
     ...inOne,
-    [`GET ${HOME}/1`]: { body: { ...milk, is_archived: true } },
-    // The answer is enough, without loading the product again.
-    [`PATCH ${HOME}/1`]: { body: milk },
+    [`GET ${HOME}/1`]: () => ({ body: product }),
+    [STOCK]: stock([pack]),
+    [`PATCH ${HOME}/1`]: () => {
+      product = milk
+      return { body: product }
+    },
   })
   const user = renderApp('/pantry/7/products/1')
 
   expect(await heading('Milk')).toBeVisible()
   expect(screen.getByText(/This product is archived/)).toBeVisible()
-  expect(screen.queryByLabelText('Name')).not.toBeInTheDocument()
+  expect(await rows()).toEqual(['1 packNo date'])
+  expect(screen.queryByRole('link', { name: 'Add packs' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Edit product' })).not.toBeInTheDocument()
   await press(user, 'Bring it back')
 
-  expect(await screen.findByLabelText('Name')).toHaveValue('Milk')
+  expect(await screen.findByRole('link', { name: 'Add packs' })).toBeVisible()
+  expect(screen.queryByText(/This product is archived/)).not.toBeInTheDocument()
+  expect(await rows()).toEqual(['1 packNo date'])
+})
+
+test('explains a product that could not be brought back', async () => {
+  stubApi({
+    ...inOne,
+    [`GET ${HOME}/1`]: { body: { ...milk, is_archived: true } },
+    [`PATCH ${HOME}/1`]: { status: 404 },
+  })
+  const user = renderApp('/pantry/7/products/1')
+
+  await press(user, 'Bring it back')
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('no longer there')
+})
+
+test.each(['edit', 'packs/new'])('an archived product has no page to %s', async (last) => {
+  stubApi({
+    ...inOne,
+    'GET /api/v1/households/7/locations': { body: [] },
+    [`GET ${HOME}/1`]: { body: { ...milk, is_archived: true } },
+  })
+  renderApp(`/pantry/7/products/1/${last}`)
+
+  expect(await screen.findByRole('button', { name: 'Bring it back' })).toBeVisible()
 })
 
 test.each([404, 422])('says that a product is not there, for a %i', async (status) => {
@@ -497,7 +581,7 @@ test('keeps a choice that is still being saved for somebody who leaves and comes
 
   await user.selectOptions(await switcher(), 'The cabin')
   await user.click(await screen.findByRole('link', { name: 'Add' }))
-  await user.click(await screen.findByRole('link', { name: 'Cancel' }))
+  await press(user, 'Cancel')
 
   // The account still says the flat.
   expect(await rows()).toEqual(['Firewood'])
@@ -590,8 +674,9 @@ test('a product opens in its own household, whichever is the current one', async
     ...inTwo,
     [`GET ${CABIN}/9`]: { body: product },
     [`PATCH ${CABIN}/9`]: { body: product },
+    'GET /api/v1/households/8/batches': stock(),
   })
-  const user = renderApp('/pantry/8/products/9')
+  const user = renderApp('/pantry/8/products/9/edit')
 
   expect(await screen.findByLabelText('Name')).toHaveValue('Firewood')
   expect(await within(screen.getByRole('main')).findByText('The cabin')).toBeVisible()

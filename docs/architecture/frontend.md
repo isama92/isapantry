@@ -11,6 +11,15 @@ Only what the code does not show at a glance. How to write a page, a form or a t
   the answer. When that is out of date the backend refuses, and the page says so.
 - **The locations are behind a row on the page of their household**, above the people, because they are set up
   once and belong to that household. They have no row on "More", which would have to guess which household is meant.
+- **The page of a product shows what is in the house**, and its settings are behind the pencil. People look at
+  the stock every day, and at the settings once.
+- **A page that is done goes back with `useGoBack`.** That uses the back of the browser for somebody who came from
+  the page before it, so that one is not in the history twice. It
+  does nothing once the page is gone, because a step back is always from where somebody is by then.
+- **What depends on today loads again with `useOnReturn`**, because an app on a phone stays open for days. It never
+  replaces what somebody typed.
+- **A field for a date belongs in a form with a submit button.** A date that is half typed has an empty value, and only
+  the browser knows the difference with no date. Without the submit, it would be saved as none.
 - **The login page sends people back to where they were, with the part after the `#`.** An invitation
   link needs it, because its token is there. During a single sign-on, `src/lib/sso.ts` keeps it in
   `sessionStorage`.

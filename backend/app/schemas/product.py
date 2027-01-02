@@ -52,15 +52,17 @@ class ProductCreate(BaseModel):
     pack_size: PackSize | None = None
     minimum_stock: Amount | None = None
     shelf_life_days: ShelfLife | None = None
+    opened_shelf_life_days: ShelfLife | None = None
 
 
 class ProductUpdate(BaseModel):
-    """An absent field stays as it is. Null clears the three that are optional."""
+    """An absent field stays as it is. Null clears the four that are optional."""
 
     name: UniqueName | None = None
     pack_size: PackSize | None = None
     minimum_stock: Amount | None = None
     shelf_life_days: ShelfLife | None = None
+    opened_shelf_life_days: ShelfLife | None = None
     is_archived: bool | None = None
 
 
@@ -70,10 +72,16 @@ class ProductRead(BaseModel):
     pack_size: PackSizeRead | None
     minimum_stock: AmountRead | None
     shelf_life_days: int | None
+    opened_shelf_life_days: int | None
     is_archived: bool
 
 
-class ProductPage(Page[ProductRead]):
+class ProductInList(ProductRead):
+    # Whether any of it is in the house.
+    in_stock: bool
+
+
+class ProductPage(Page[ProductInList]):
     # How many archived products match the same search, to lead people to them.
     archived_total: int
 

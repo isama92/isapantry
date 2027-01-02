@@ -1,20 +1,20 @@
 import { ChevronDownIcon } from 'lucide-react'
 import { useState, type SubmitEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
 import Field from '@/components/Field'
 import FormError from '@/components/FormError'
 import { Button } from '@/components/ui/button'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { parseAmount, showAmount, showPacks } from '@/lib/amount'
 import { ApiError, errorMessage } from '@/lib/api'
-import { routes } from '@/lib/routes'
 import type { Product, ProductPayload } from '@/lib/types'
 
 // The same set as PackLabel in backend/app/models/product.py.
 const PACK_LABELS = ['g', 'kg', 'ml', 'l', 'pieces']
 
-type Problem = { field: 'size' | 'minimum' | 'days'; text: string }
+const DAYS = /^0*[1-9]\d{0,3}$/
+
+type Problem = { field: 'size' | 'minimum' | 'days' | 'opened'; text: string }
 
 type Props = {
   /** The product to edit, or nothing for a new one. */
@@ -24,10 +24,11 @@ type Props = {
   onSave: (payload: Partial<ProductPayload>) => Promise<void>
   /** Brings back the archived product that already has this name. */
   onRestore: (id: number) => Promise<void>
+  onCancel: () => void
 }
 
-/** One field, and three optional ones behind a line that says what they are. */
-export default function ProductForm({ product, submitLabel, onSave, onRestore }: Props) {
+/** One field, and four optional ones behind a line that says what they are. */
+export default function ProductForm({ product, submitLabel, onSave, onRestore, onCancel }: Props) {
   const { t, i18n } = useTranslation()
   const shown = (amount?: string | null) => (amount ? showAmount(amount, i18n.language) : '')
   const [name, setName] = useState(product?.name ?? '')
@@ -35,7 +36,8 @@ export default function ProductForm({ product, submitLabel, onSave, onRestore }:
   const [label, setLabel] = useState(product?.pack_size?.label ?? PACK_LABELS[0])
   const [minimum, setMinimum] = useState(() => shown(product?.minimum_stock))
   const [days, setDays] = useState(product?.shelf_life_days?.toString() ?? '')
-  const [hasDetails] = useState(Boolean(size || minimum || days))
+  const [opened, setOpened] = useState(product?.opened_shelf_life_days?.toString() ?? '')
+  const [hasDetails] = useState(Boolean(size || minimum || days || opened))
   const [error, setError] = useState<string | null>(null)
   const [invalid, setInvalid] = useState<Problem | null>(null)
   const [archivedId, setArchivedId] = useState<number | null>(null)
@@ -57,14 +59,17 @@ export default function ProductForm({ product, submitLabel, onSave, onRestore }:
     if (size.trim() && !amount) return { field: 'size', text: t('errors.invalidAmount') }
     if (minimum.trim() && !minimumAmount)
       return { field: 'minimum', text: t('errors.invalidAmount') }
-    if (days.trim() && !/^0*[1-9]\d{0,3}$/.test(days.trim()))
+    if (days.trim() && !DAYS.test(days.trim()))
       return { field: 'days', text: t('errors.invalidDays') }
+    if (opened.trim() && !DAYS.test(opened.trim()))
+      return { field: 'opened', text: t('errors.invalidDays') }
     return {
       payload: {
         name,
         pack_size: amount ? { amount, label } : null,
         minimum_stock: minimumAmount,
         shelf_life_days: days.trim() ? Number(days) : null,
+        opened_shelf_life_days: opened.trim() ? Number(opened) : null,
       },
     }
   }
@@ -189,6 +194,20 @@ export default function ProductForm({ product, submitLabel, onSave, onRestore }:
               {t('products.daysWord')}
             </span>
           </Field>
+          <Field
+            label={t('products.openedShelfLife')}
+            name="opened"
+            hint={t('products.openedShelfLifeHint')}
+            inputMode="numeric"
+            autoComplete="off"
+            error={problem('opened')}
+            value={opened}
+            onValue={typing(setOpened)}
+          >
+            <span aria-hidden className="w-32 shrink-0 text-muted-foreground">
+              {t('products.daysWord')}
+            </span>
+          </Field>
         </div>
       </details>
       <FormError>{error}</FormError>
@@ -206,8 +225,8 @@ export default function ProductForm({ product, submitLabel, onSave, onRestore }:
         <Button type="submit" className="flex-1" disabled={saving}>
           {saving ? t('common.saving') : submitLabel}
         </Button>
-        <Button asChild variant="ghost">
-          <Link to={routes.home}>{t('common.cancel')}</Link>
+        <Button type="button" variant="ghost" onClick={onCancel}>
+          {t('common.cancel')}
         </Button>
       </div>
     </form>

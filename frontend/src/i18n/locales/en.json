@@ -12,7 +12,8 @@
     "sessionExpired": "Your session has ended. Please sign in again.",
     "previous": "Previous",
     "next": "Next",
-    "page": "Page {{page}} of {{pages}}"
+    "page": "Page {{page}} of {{pages}}",
+    "optional": "(optional)"
   },
   "errors": {
     "throttled": "Too many attempts. Please try again later.",
@@ -25,7 +26,8 @@
     "tooLong_other": "Must be at most {{count}} characters",
     "unknownTimezone": "Choose a timezone from the list",
     "invalidAmount": "Enter an amount above 0, with at most 2 decimals",
-    "invalidDays": "Enter a whole number of days, from 1 to 9999"
+    "invalidDays": "Enter a whole number of days, from 1 to 9999",
+    "invalidDate": "Enter a date from 2000 to 2099"
   },
   "nav": {
     "label": "Main navigation",
@@ -162,7 +164,9 @@
     "removeTitle": "Remove {{name}}?",
     "removeText": "It disappears for everybody in this household.",
     "removed": "{{name}} removed",
-    "gone": "{{name}} is no longer there."
+    "gone": "{{name}} is no longer there.",
+    "removeKeeps_one": "What you keep here stays in your pantry, without a location. That is {{count}} entry.",
+    "removeKeeps_other": "What you keep here stays in your pantry, without a location. Those are {{count}} entries."
   },
   "products": {
     "name": "Name",
@@ -209,7 +213,60 @@
     "archiveText": "Not buying this any more? Archive it. You can always bring it back.",
     "archived": "Product archived",
     "notFound": "This product does not exist, or you are not in its household.",
-    "gone": "This is no longer there, or you are no longer in this household."
+    "gone": "This is no longer there, or you are no longer in this household.",
+    "inStock": "In the house",
+    "perPack": "{{size}} per pack",
+    "openedShelfLife": "Once opened, keeps for",
+    "openedShelfLifeHint": "In days, from when you open a pack.",
+    "archiveTitle": "Archive {{name}}?",
+    "archiveStock": "You still have some of it in the house. It stays as it is, but this product is no longer in your pantry list."
+  },
+  "packs": {
+    "none": "You have none of this in the house.",
+    "noDate": "No date",
+    "expiresOn": "Expires {{day}}",
+    "expiresToday": "Expires today",
+    "expired": "Expired {{day}}",
+    "openedOn": "Opened {{day}}",
+    "addTitle": "Add packs",
+    "add": "Add",
+    "added": "Packs added",
+    "changeTitle": "Change packs",
+    "saved": "Packs saved",
+    "quantity": "How many packs",
+    "quantityHint": "Half a pack is {{half}}.",
+    "less": "One pack less",
+    "more": "One pack more",
+    "onePack": "An opened pack is one pack at most.",
+    "expires": "Expires on",
+    "clearDate": "Clear the date",
+    "suggested_one": "A suggestion: this usually keeps for {{count}} day.",
+    "suggested_other": "A suggestion: this usually keeps for {{count}} days.",
+    "where": "Where",
+    "nowhere": "No location",
+    "changed": "Somebody changed these packs in the meantime. Go back and look at them again.",
+    "locationGone": "This location is no longer there. Choose another one.",
+    "archived": "Somebody archived this product in the meantime. Bring it back to add packs.",
+    "gone": "These packs are no longer there.",
+    "open": "Open a pack",
+    "openTitle": "Open a pack of {{name}}?",
+    "openOnly": "This one is then marked as opened.",
+    "openFull_one": "One of them is then marked as opened. The other one keeps its date.",
+    "openFull_other": "One of them is then marked as opened. The other {{count}} keep their date.",
+    "openPart_one": "The pack at {{percent}}% is then marked as opened. The full one keeps its date.",
+    "openPart_other": "The pack at {{percent}}% is then marked as opened. The {{count}} full ones keep their date.",
+    "openText": "It gets a date of its own. You only need this when it keeps shorter once opened.",
+    "openUnsaved": "Save or cancel your changes first. Then you can open a pack.",
+    "thenExpires": "Then expires on",
+    "openSuggested_one": "A suggestion: keeps for {{count}} day once opened.",
+    "openSuggested_other": "A suggestion: keeps for {{count}} days once opened.",
+    "sameDate": "A suggestion: the date that it already has.",
+    "opened": "Pack opened",
+    "removeText": "Added by mistake?",
+    "remove": "Remove",
+    "removeTitle": "Remove these packs of {{name}}?",
+    "removeQuestion": "They disappear from your pantry for everybody. You cannot undo this.",
+    "removed": "Packs removed"
   },
   "invitations": {
     "title": "Invitations",

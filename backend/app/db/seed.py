@@ -1,14 +1,17 @@
-"""Fake users, households, locations and products for development. The CLI refuses to run this
-elsewhere."""
+"""Fake users, households, locations, products and batches for development. The CLI refuses to run
+this elsewhere."""
 
+from datetime import timedelta
 from decimal import Decimal
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.households import today_in
 from app.core.security import hash_password
 from app.models import (
     PACK,
+    Batch,
     Household,
     HouseholdMember,
     HouseholdRole,
@@ -49,12 +52,24 @@ SEED_HOUSEHOLDS = (
         "people": ("member@example.com", "italian@example.com", "disabled@example.com"),
         "locations": ("Fridge", "Freezer", "Cupboard", "Cellar"),
         "products": (
-            {"name": "Milk", "size": ("1", "l"), "minimum": "2", "days": 7},
+            {"name": "Milk", "size": ("1", "l"), "minimum": "2", "days": 7, "opened_days": 3},
             {"name": "Caffè macinato", "size": ("250", "g"), "minimum": "0.5", "days": 365},
             {"name": "Eggs", "size": ("10", "pieces"), "minimum": "1", "days": 21},
             {"name": "Pasta", "size": ("500", "g"), "minimum": "2.5"},
             {"name": "Apples"},
             {"name": "Oat drink", "size": ("1", "l"), "is_archived": True},
+        ),
+        # The product, the packs, the days until it expires, the location, and how many days ago it
+        # was opened.
+        "batches": (
+            ("Milk", "1", -2, "Cellar", None),
+            ("Milk", "0.5", 2, "Fridge", 1),
+            ("Milk", "2", 7, "Fridge", None),
+            ("Milk", "6", None, "Cupboard", None),
+            ("Eggs", "1", 12, "Fridge", None),
+            ("Pasta", "2.5", 400, "Cupboard", None),
+            ("Apples", "1", None, None, None),
+            ("Oat drink", "1", 30, "Cupboard", None),
         ),
     },
     {
@@ -67,13 +82,14 @@ SEED_HOUSEHOLDS = (
             {"name": "Salt", "size": ("1", "kg")},
             {"name": "Milk"},
         ),
+        "batches": (("Olive oil", "1.25", 200, "Credenza", None),),
     },
 )
 
 
 async def seed(session: AsyncSession) -> list[str]:
-    """Adds the users and households that are missing, and products and locations to a household
-    without any. Returns their addresses and names, and leaves the others alone."""
+    """Adds the users and households that are missing, and products, locations and batches to a
+    household without any. Returns their addresses and names, and leaves the others alone."""
     existing = set(await session.scalars(select(User.email)))
     missing = [user for user in SEED_USERS if user["email"] not in existing]
     session.add_all(User(password_hash=hash_password(SEED_PASSWORD), **user) for user in missing)
@@ -98,12 +114,15 @@ async def seed(session: AsyncSession) -> list[str]:
 
     filled = [home for home in SEED_HOUSEHOLDS if await _add_products(session, home)]
     placed = [home for home in SEED_HOUSEHOLDS if await _add_locations(session, home)]
+    await session.flush()
+    stocked = [home for home in SEED_HOUSEHOLDS if await _add_batches(session, home)]
     await session.commit()
     return [
         *(str(user["email"]) for user in missing),
         *(str(home["name"]) for home in missing_households),
         *(f"products of {home['name']}" for home in filled),
         *(f"locations of {home['name']}" for home in placed),
+        *(f"batches of {home['name']}" for home in stocked),
     ]
 
 
@@ -139,7 +158,42 @@ async def _add_products(session: AsyncSession, home: dict) -> bool:
                 minimum_stock=minimum and Decimal(minimum),
                 minimum_stock_unit=minimum and PACK,
                 shelf_life_days=item.get("days"),
+                opened_shelf_life_days=item.get("opened_days"),
                 is_archived=item.get("is_archived", False),
             )
         )
     return True
+
+
+async def _add_batches(session: AsyncSession, home: dict) -> bool:
+    """Leaves out a product that somebody renamed, and the location when that is gone."""
+    household = await session.get_one(Household, await _find(session, home))
+    has_batches = select(Batch.id).where(Batch.household_id == household.id).limit(1)
+    if await session.scalar(has_batches) is not None:
+        return False
+    products, locations = [
+        dict(
+            (
+                await session.execute(
+                    select(model.name, model.id).where(model.household_id == household.id)
+                )
+            ).all()
+        )
+        for model in (Product, Location)
+    ]
+    today = today_in(household)
+    batches = [
+        Batch(
+            household_id=household.id,
+            product_id=products[name],
+            location_id=locations.get(location),
+            quantity=Decimal(quantity),
+            unit=PACK,
+            expires_on=None if days is None else today + timedelta(days=days),
+            opened_on=None if opened is None else today - timedelta(days=opened),
+        )
+        for name, quantity, days, location, opened in home["batches"]
+        if name in products
+    ]
+    session.add_all(batches)
+    return bool(batches)

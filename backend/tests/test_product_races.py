@@ -3,8 +3,9 @@
 import asyncio
 
 import pytest
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 
+from app.core.households import lock_household
 from app.models import Household, HouseholdMember, Product
 from tests.conftest import BOTH_ORDERS, DELETE_HOME, Action, World, household, in_order
 
@@ -40,6 +41,23 @@ async def test_two_products_swap_their_names(world: World, race, swapped: bool) 
 
     assert await in_order(race, rename(milk, "Tea"), rename(tea, "Milk"), swapped) == (409, 409)
     assert await products(world) == ["Milk", "Tea"]
+
+
+async def test_a_new_name_waits_for_another_new_name(world: World) -> None:
+    """In the race above they rarely meet halfway. Here they do, and without the lock on the
+    household each would hold the row that the other one needs."""
+    milk, tea = await add(world, "Milk"), await add(world, "Tea")
+    async with world.factory() as other:
+        await lock_household(other, world.household_id)
+        await other.execute(update(Product).where(Product.id == milk).values(name="Cocoa"))
+        waiting = asyncio.create_task(world.request(*rename(tea, "Milk")(world)))
+        done, _ = await asyncio.wait([waiting], timeout=0.5)
+        assert not done
+        await other.execute(update(Product).where(Product.id == tea).values(name="Juice"))
+        await other.commit()
+
+    assert (await waiting).status_code == 200
+    assert await products(world) == ["Cocoa", "Milk"]
 
 
 @BOTH_ORDERS

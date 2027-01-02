@@ -16,20 +16,12 @@ the fridge. It has a name and nothing else, and every member may add, rename and
 
 ## Removing
 
-It deletes the row, and there is no archive. **Batches (2.3) must not disappear with it.** What 2.3 has to do:
+It deletes the row, and there is no archive. **The batches in it stay, without a location**, and the question
+before removing says how many those are. The list has that number in `batch_count`. It reads the list again when
+somebody opens a location, and it can still be a little out of date.
 
-- **Point at the location with a nullable `location_id` and `ondelete="SET NULL"`**, with an index. The batch
-  then stays, without a location. `CASCADE` would delete the food.
-- **Keep showing a batch without a location**, and say in the question before removing how many batches lose
-  theirs.
-- **Lock in this order: household, location, batch.** That goes for adding a batch, for moving one, and for
-  `delete_location`:
-  1. The household with `with_for_update(read=True, key_share=True)`, and a 404 when it is gone. Moving and removing
-     add no row, but need it too. Deleting the household also takes its locations and batches, in an order that
-     Postgres chooses, and is a deadlock with whoever holds one of them without this.
-  2. The location, looked for by its id and its household, and a 404 when it is gone. For adding and moving with
-     `with_for_update(read=True, key_share=True)`, and for removing with `with_for_update()`.
-  3. The batches, by id. Removing locks all those in the location before it deletes. Left to `SET NULL`, Postgres
-     takes them in any order, which is a deadlock with somebody who uses several at once. None can be added in
-     between, because that waits for the location.
-- Add these pairs to `tests/test_location_races.py`, and each of them against deleting the household.
+- `SET NULL (location_id)` in the foreign key does it. Without the column in brackets Postgres would also empty the
+  household of the batch.
+- **`delete_location` locks the household**, and not the location or the batches. Every change to the stock holds
+  the household too, so nothing moves in or out in the meantime. Why it is not an order of locks
+  is in [batches.md](batches.md#locks).

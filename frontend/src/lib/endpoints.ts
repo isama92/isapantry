@@ -22,6 +22,15 @@ export const endpoints = {
     byId: (householdId: number | string, id: number | string) =>
       `/api/v1/households/${householdId}/products/${id}`,
   },
+  batches: {
+    root: (householdId: number | string) => `/api/v1/households/${householdId}/batches`,
+    ofProduct: (householdId: number | string, productId: number | string) =>
+      `/api/v1/households/${householdId}/batches?product_id=${productId}`,
+    byId: (householdId: number | string, id: number) =>
+      `/api/v1/households/${householdId}/batches/${id}`,
+    open: (householdId: number | string, id: number) =>
+      `/api/v1/households/${householdId}/batches/${id}/open`,
+  },
   invitations: {
     preview: '/api/v1/invitations/preview',
     accept: '/api/v1/invitations/accept',

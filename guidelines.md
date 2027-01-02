@@ -135,9 +135,9 @@ there, decide how the second one finds out.
   a household, a household before what is in it, and several rows of one table go by id.
 - **Lock the household for a change to itself, its members, its owner or its invitations.**
   `MyHouseholdLocked` and `OwnedHousehold` do that.
-- **`MyHousehold` locks nothing**, so a route that uses stock locks the rows with that stock itself. When it
-  also adds a row, it first locks the household with `with_for_update(read=True, key_share=True)`. That holds
-  up nobody except a change to the household. Without it, deleting the household at that moment is a deadlock.
+- **`MyHousehold` locks nothing**, so a route that changes stock first calls `hold_household`, and then locks the rows
+  with that stock. That holds up nobody except a change to the household or its locations. Without it, deleting
+  one of those at that moment is a deadlock. See [batches.md](docs/architecture/batches.md#locks).
 - **Let a unique constraint decide**, and not a query beforehand. Call `flush`, catch the
   `IntegrityError`, roll back and answer 409, as `_flush_email` in `api/v1/admin_users.py` does. For a
   name in a household, `commit_name` in `api/names.py` does it.

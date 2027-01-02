@@ -9,6 +9,7 @@ from sqlalchemy import (
     ForeignKey,
     Numeric,
     String,
+    UniqueConstraint,
     event,
     func,
 )
@@ -49,6 +50,8 @@ class Product(Base):
     __table_args__ = (
         # Archived products included.
         unique_name("products"),
+        # Only for the foreign key of a batch.
+        UniqueConstraint("household_id", "id"),
         CheckConstraint(
             "(pack_size_amount IS NULL) = (pack_size_label IS NULL)", name="pack_size_complete"
         ),
@@ -66,6 +69,8 @@ class Product(Base):
     minimum_stock: Mapped[Decimal | None] = mapped_column(Numeric(7, 2))
     minimum_stock_unit: Mapped[str | None] = mapped_column(ForeignKey("units.code"))
     shelf_life_days: Mapped[int | None]
+    # From the day a pack is opened.
+    opened_shelf_life_days: Mapped[int | None]
     is_archived: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(

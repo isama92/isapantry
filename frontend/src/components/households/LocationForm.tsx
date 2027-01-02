@@ -5,11 +5,11 @@ import Field from '@/components/Field'
 import FormError from '@/components/FormError'
 import { Button } from '@/components/ui/button'
 import { ApiError, api, errorMessage } from '@/lib/api'
-import type { Location } from '@/lib/types'
+import type { LocationInList } from '@/lib/types'
 
 type Props = {
   path: string
-  location: Location
+  location: LocationInList
   /** While a request runs the form stays open, or nobody would see why it failed. */
   busy: boolean
   onBusy: (busy: boolean) => void
@@ -102,7 +102,11 @@ export default function LocationForm({
         variant="destructive"
         label={t('locations.remove')}
         title={t('locations.removeTitle', { name: location.name })}
-        text={t('locations.removeText')}
+        text={
+          location.batch_count > 0
+            ? t('locations.removeKeeps', { count: location.batch_count })
+            : t('locations.removeText')
+        }
         blocked={busy}
         onConfirm={() => void run('remove', () => api.delete(path), onRemoved)}
       />

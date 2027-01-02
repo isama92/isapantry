@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, String, func
+from sqlalchemy import DateTime, ForeignKey, String, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -11,7 +11,11 @@ class Location(Base):
     """A place in the house where food is kept, such as the fridge."""
 
     __tablename__ = "locations"
-    __table_args__ = (unique_name("locations"),)
+    __table_args__ = (
+        unique_name("locations"),
+        # Only for the foreign key of a batch.
+        UniqueConstraint("household_id", "id"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     household_id: Mapped[int] = mapped_column(ForeignKey("households.id", ondelete="CASCADE"))
