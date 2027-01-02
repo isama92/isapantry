@@ -12,7 +12,8 @@
     "sessionExpired": "La tua sessione è terminata. Accedi di nuovo.",
     "previous": "Precedente",
     "next": "Successiva",
-    "page": "Pagina {{page}} di {{pages}}"
+    "page": "Pagina {{page}} di {{pages}}",
+    "optional": "(facoltativo)"
   },
   "errors": {
     "throttled": "Troppi tentativi. Riprova più tardi.",
@@ -25,7 +26,8 @@
     "tooLong_other": "Deve contenere al massimo {{count}} caratteri",
     "unknownTimezone": "Scegli un fuso orario dall'elenco",
     "invalidAmount": "Inserisci una quantità maggiore di 0, con al massimo 2 decimali",
-    "invalidDays": "Inserisci un numero intero di giorni, da 1 a 9999"
+    "invalidDays": "Inserisci un numero intero di giorni, da 1 a 9999",
+    "invalidDate": "Inserisci una data dal 2000 al 2099"
   },
   "nav": {
     "label": "Navigazione principale",
@@ -162,7 +164,9 @@
     "removeTitle": "Rimuovere {{name}}?",
     "removeText": "Sparisce per tutti in questa casa.",
     "removed": "Rimosso: {{name}}",
-    "gone": "{{name}} non c'è più."
+    "gone": "{{name}} non c'è più.",
+    "removeKeeps_one": "Quello che tieni qui resta nella dispensa, senza un posto. Si tratta di {{count}} voce.",
+    "removeKeeps_other": "Quello che tieni qui resta nella dispensa, senza un posto. Si tratta di {{count}} voci."
   },
   "products": {
     "name": "Nome",
@@ -209,7 +213,60 @@
     "archiveText": "Non lo compri più? Archivialo. Puoi sempre ripristinarlo.",
     "archived": "Prodotto archiviato",
     "notFound": "Questo prodotto non esiste, o non fai parte della sua casa.",
-    "gone": "Non c'è più, oppure non fai più parte di questa casa."
+    "gone": "Non c'è più, oppure non fai più parte di questa casa.",
+    "inStock": "In casa",
+    "perPack": "{{size}} per confezione",
+    "openedShelfLife": "Una volta aperto dura",
+    "openedShelfLifeHint": "In giorni, da quando apri una confezione.",
+    "archiveTitle": "Archiviare {{name}}?",
+    "archiveStock": "Ne hai ancora in casa. Resta tutto com'è, ma questo prodotto non compare più nella lista della dispensa."
+  },
+  "packs": {
+    "none": "Non ne hai in casa.",
+    "noDate": "Senza data",
+    "expiresOn": "Scadenza: {{day}}",
+    "expiresToday": "Scadenza: oggi",
+    "expired": "Scadenza superata: {{day}}",
+    "openedOn": "Aperta ({{day}})",
+    "addTitle": "Aggiungi confezioni",
+    "add": "Aggiungi",
+    "added": "Confezioni aggiunte",
+    "changeTitle": "Modifica confezioni",
+    "saved": "Confezioni salvate",
+    "quantity": "Quante confezioni",
+    "quantityHint": "Mezza confezione è {{half}}.",
+    "less": "Una confezione in meno",
+    "more": "Una confezione in più",
+    "onePack": "Se è aperta, può essere al massimo una confezione.",
+    "expires": "Scade il",
+    "clearDate": "Togli la data",
+    "suggested_one": "Un suggerimento: di solito dura {{count}} giorno.",
+    "suggested_other": "Un suggerimento: di solito dura {{count}} giorni.",
+    "where": "Dove",
+    "nowhere": "Nessun posto",
+    "changed": "Nel frattempo qualcuno ha modificato queste confezioni. Torna indietro e ricontrollale.",
+    "locationGone": "Questo posto non c'è più. Scegline un altro.",
+    "archived": "Nel frattempo qualcuno ha archiviato questo prodotto. Ripristinalo per aggiungere confezioni.",
+    "gone": "Queste confezioni non ci sono più.",
+    "open": "Apri una confezione",
+    "openTitle": "Aprire una confezione di {{name}}?",
+    "openOnly": "Viene segnata come aperta.",
+    "openFull_one": "Una viene segnata come aperta. L'altra mantiene la sua data.",
+    "openFull_other": "Una viene segnata come aperta. Le altre {{count}} mantengono la loro data.",
+    "openPart_one": "Quella al {{percent}}% viene segnata come aperta. Quella piena mantiene la sua data.",
+    "openPart_other": "Quella al {{percent}}% viene segnata come aperta. Le {{count}} piene mantengono la loro data.",
+    "openText": "Avrà una data tutta sua. Serve solo se una volta aperta dura meno.",
+    "openUnsaved": "Prima salva o annulla le modifiche. Poi puoi aprire una confezione.",
+    "thenExpires": "Poi scade il",
+    "openSuggested_one": "Un suggerimento: una volta aperta dura {{count}} giorno.",
+    "openSuggested_other": "Un suggerimento: una volta aperta dura {{count}} giorni.",
+    "sameDate": "Un suggerimento: la data che ha già.",
+    "opened": "Confezione aperta",
+    "removeText": "Aggiunte per errore?",
+    "remove": "Rimuovi",
+    "removeTitle": "Rimuovere queste confezioni di {{name}}?",
+    "removeQuestion": "Spariscono dalla dispensa per tutti. Non puoi annullare l'operazione.",
+    "removed": "Confezioni rimosse"
   },
   "invitations": {
     "title": "Inviti",

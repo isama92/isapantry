@@ -5,7 +5,9 @@ import { routes } from '@/lib/routes'
 import UserCreate from '@/pages/admin/UserCreate'
 import UserEdit from '@/pages/admin/UserEdit'
 import Users from '@/pages/admin/Users'
+import AddPacks from '@/pages/AddPacks'
 import ArchivedProducts from '@/pages/ArchivedProducts'
+import ChangePacks from '@/pages/ChangePacks'
 import Home from '@/pages/Home'
 import Household from '@/pages/Household'
 import HouseholdCreate from '@/pages/HouseholdCreate'
@@ -16,6 +18,7 @@ import Login from '@/pages/Login'
 import More from '@/pages/More'
 import Product from '@/pages/Product'
 import ProductCreate from '@/pages/ProductCreate'
+import ProductEdit from '@/pages/ProductEdit'
 import Profile from '@/pages/Profile'
 
 export default function App() {
@@ -27,6 +30,9 @@ export default function App() {
         <Route path={routes.newProduct.pattern} element={<ProductCreate />} />
         <Route path={routes.archivedProducts.pattern} element={<ArchivedProducts />} />
         <Route path={routes.product.pattern} element={<Product />} />
+        <Route path={routes.editProduct.pattern} element={<ProductEdit />} />
+        <Route path={routes.addPacks.pattern} element={<AddPacks />} />
+        <Route path={routes.changePacks.pattern} element={<ChangePacks />} />
         <Route path={routes.more} element={<More />} />
         <Route path={routes.profile} element={<Profile />} />
         <Route path={routes.households} element={<Households />} />

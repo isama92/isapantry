@@ -23,9 +23,23 @@ export const routes = {
     pattern: `${PANTRY}/:householdId/products/archived`,
     to: (householdId: Id) => `${PANTRY}/${householdId}/products/archived`,
   },
+  /** What is in the house of one product. Its settings are behind the pencil. */
   product: {
     pattern: `${PANTRY}/:householdId/products/:id`,
-    to: (householdId: Id, id: number) => `${PANTRY}/${householdId}/products/${id}`,
+    to: (householdId: Id, id: Id) => `${PANTRY}/${householdId}/products/${id}`,
+  },
+  editProduct: {
+    pattern: `${PANTRY}/:householdId/products/:id/edit`,
+    to: (householdId: Id, id: Id) => `${PANTRY}/${householdId}/products/${id}/edit`,
+  },
+  addPacks: {
+    pattern: `${PANTRY}/:householdId/products/:id/packs/new`,
+    to: (householdId: Id, id: Id) => `${PANTRY}/${householdId}/products/${id}/packs/new`,
+  },
+  changePacks: {
+    pattern: `${PANTRY}/:householdId/products/:id/packs/:batchId`,
+    to: (householdId: Id, id: Id, batchId: number) =>
+      `${PANTRY}/${householdId}/products/${id}/packs/${batchId}`,
   },
   profile: '/profile',
   // The token comes after a #, so that the browser never sends it along with a page.

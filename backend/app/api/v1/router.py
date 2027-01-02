@@ -6,6 +6,7 @@ from app.api.responses import ADMIN_ONLY, UNAUTHENTICATED
 from app.api.v1 import (
     admin_users,
     auth,
+    batches,
     health,
     households,
     invitations,
@@ -35,6 +36,12 @@ api_router.include_router(
     locations.router,
     prefix="/households/{household_id}/locations",
     tags=["locations"],
+    responses=UNAUTHENTICATED,
+)
+api_router.include_router(
+    batches.router,
+    prefix="/households/{household_id}/batches",
+    tags=["batches"],
     responses=UNAUTHENTICATED,
 )
 api_router.include_router(

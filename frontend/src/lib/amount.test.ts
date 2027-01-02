@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import i18n from '@/i18n/i18n'
-import { parseAmount, showAmount, showPacks } from './amount'
+import { parseAmount, showAmount, showPacks, stepAmount } from './amount'
 
 test.each([
   ['2.5', '2.5'],
@@ -40,4 +40,16 @@ test.each([
   expect(showPacks(amount, i18n.t)).toBe(english)
   await i18n.changeLanguage('it')
   expect(showPacks(amount, i18n.t)).toBe(italian)
+})
+
+test.each([
+  ['1', 1, '2'],
+  ['2.5', 1, '3.5'],
+  ['1.05', -1, '0.05'],
+  [null, 1, '1'],
+  ['1', -1, null],
+  ['0.5', -1, null],
+  ['99999.5', 1, null],
+] as const)('one step from %s by %i is %s', (amount, step, expected) => {
+  expect(stepAmount(amount, step)).toBe(expected)
 })

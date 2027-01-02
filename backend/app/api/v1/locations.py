@@ -1,15 +1,15 @@
 """The places in a household where food is kept. Everybody in it may do all of this."""
 
 from fastapi import APIRouter, HTTPException, status
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import MyHousehold, RowId, SessionDep
 from app.api.names import commit_name
 from app.api.responses import HOUSEHOLD_NOT_FOUND, refusal
 from app.core.households import lock_household
-from app.models import Location
-from app.schemas import LocationCreate, LocationRead, LocationUpdate
+from app.models import Batch, Location
+from app.schemas import LocationCreate, LocationInList, LocationRead, LocationUpdate
 
 router = APIRouter()
 
@@ -23,13 +23,23 @@ async def _save(session: AsyncSession, location: Location) -> Location:
     return location
 
 
-@router.get("", response_model=list[LocationRead], responses=HOUSEHOLD_NOT_FOUND)
-async def list_locations(access: MyHousehold, session: SessionDep) -> list[Location]:
+@router.get("", response_model=list[LocationInList], responses=HOUSEHOLD_NOT_FOUND)
+async def list_locations(access: MyHousehold, session: SessionDep) -> list[LocationInList]:
     """In the order in which they were added, so that a new name moves nothing."""
-    locations = await session.scalars(
-        select(Location).where(Location.household_id == access.household.id).order_by(Location.id)
+    rows = await session.execute(
+        select(Location.id, Location.name, func.count(Batch.id))
+        .outerjoin(
+            Batch,
+            (Batch.household_id == Location.household_id) & (Batch.location_id == Location.id),
+        )
+        .where(Location.household_id == access.household.id)
+        .group_by(Location.id)
+        .order_by(Location.id)
     )
-    return list(locations)
+    return [
+        LocationInList(id=location_id, name=name, batch_count=count)
+        for location_id, name, count in rows
+    ]
 
 
 @router.post(
@@ -67,10 +77,15 @@ async def update_location(
 
 @router.delete("/{location_id}", status_code=status.HTTP_204_NO_CONTENT, responses=NOT_FOUND)
 async def delete_location(location_id: RowId, access: MyHousehold, session: SessionDep) -> None:
+    """What was in it stays, without a location."""
+    household_id = access.household.id
+    # Postgres empties the location of each batch, in any order. Nobody else holds one of them,
+    # because whoever changes stock holds the household, see `hold_household`.
+    await lock_household(session, household_id)
     # One statement, so that the second of two people finds nothing instead of an error.
     deleted = await session.scalar(
         delete(Location)
-        .where(Location.id == location_id, Location.household_id == access.household.id)
+        .where(Location.id == location_id, Location.household_id == household_id)
         .returning(Location.id)
     )
     if deleted is None:

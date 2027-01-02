@@ -3,9 +3,9 @@
 Self-hosted pantry and grocery tracker for households: what is in the house, how much, and when
 it expires. Phone-first, with optional links to Albert Heijn (AH).
 
-**Only accounts, households, products and locations exist**: login, also through single sign-on, a profile, user
-administration, households with members and invitations, and a list of products and of locations per
-household. There is no stock yet. This file describes what is already true.
+**Only accounts, households, products, locations and batches exist**: login, also through single sign-on, a profile, user
+administration, households with members and invitations, and products, locations and
+what is in the house per household. Nobody can use stock yet, only correct it. This file describes what is already true.
 
 ## Read this first
 
@@ -138,7 +138,7 @@ pre-commit run --all-files
 # accounts
 docker compose exec backend python -m app.cli init --email admin@example.com \
   --first-name Test --last-name Admin                        # the first admin, asks for a password
-docker compose exec backend python -m app.cli seed           # fake users, households, products and locations, development only
+docker compose exec backend python -m app.cli seed           # fake users, households, products, locations and batches, development only
 docker compose exec backend python -m app.cli clear-login-throttle
 docker compose exec backend python -m app.cli unlink-sso --email member@example.com
 
@@ -177,6 +177,7 @@ an error.
 | Who sees a household, its owner, invitations | [docs/architecture/households.md](docs/architecture/households.md) |
 | Which household a page shows | [guidelines.md](guidelines.md#which-household-a-page-is-about) |
 | Products: names, search, amounts, archiving | [docs/architecture/products.md](docs/architecture/products.md) |
+| Batches: the order, opening a pack, locks, what 2.4 to 2.6 have to do | [docs/architecture/batches.md](docs/architecture/batches.md) |
 | Locations: the first three, the order, removing | [docs/architecture/locations.md](docs/architecture/locations.md) |
 | Expiry dates, and what "today" is | [docs/architecture/households.md](docs/architecture/households.md#timezone) |
 | Tabs, themes, the language, installing | [docs/architecture/frontend.md](docs/architecture/frontend.md) |

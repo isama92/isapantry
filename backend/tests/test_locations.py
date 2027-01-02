@@ -44,7 +44,7 @@ async def test_a_member_adds_renames_and_removes(client: AsyncClient, path: str)
 
     renamed = await client.patch(url, json={"name": "Cellar"})
     assert (renamed.status_code, renamed.json()) == (200, created | {"name": "Cellar"})
-    assert (await client.get(path)).json() == [renamed.json()]
+    assert (await client.get(path)).json() == [renamed.json() | {"batch_count": 0}]
 
     removed = await client.delete(url)
     assert (removed.status_code, removed.content) == (204, b"")
@@ -153,7 +153,7 @@ async def test_another_household_does_not_exist(
     # Nor does a name there matter here.
     await add(client, own)
     await sign_in(member)
-    assert (await client.get(path)).json() == [location]
+    assert (await client.get(path)).json() == [location | {"batch_count": 0}]
 
 
 async def test_a_location_is_only_found_through_its_own_household(
@@ -167,7 +167,7 @@ async def test_a_location_is_only_found_through_its_own_household(
     for resp in (await client.patch(wrong, json={"name": "New"}), await client.delete(wrong)):
         assert resp.status_code == 404
         assert resp.json() == {"detail": "Location not found"}
-    assert (await client.get(path)).json() == [location]
+    assert (await client.get(path)).json() == [location | {"batch_count": 0}]
 
 
 async def test_locations_need_a_session(client: AsyncClient, path: str) -> None:

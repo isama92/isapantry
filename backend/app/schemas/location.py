@@ -18,3 +18,8 @@ class LocationRead(BaseModel):
 
     id: int
     name: str
+
+
+class LocationInList(LocationRead):
+    # What stays behind without a location when this one is removed.
+    batch_count: int

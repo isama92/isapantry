@@ -1,56 +1,50 @@
+import { PencilIcon, PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
 import FormError from '@/components/FormError'
 import PageTitle from '@/components/PageTitle'
-import ProductForm from '@/components/products/ProductForm'
+import PackList from '@/components/packs/PackList'
+import { usePackSize } from '@/components/products/usePackSize'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { api, errorMessage } from '@/lib/api'
 import { endpoints } from '@/lib/endpoints'
 import { routes } from '@/lib/routes'
-import type { Product as ProductData } from '@/lib/types'
+import { CAME_FROM_HERE } from '@/lib/useGoBack'
 import { useHouseholdName } from '@/lib/useHouseholdName'
-import { useLoad } from '@/lib/useLoad'
+import { useOnReturn } from '@/lib/useOnReturn'
+import { useProductStock } from '@/lib/useProductStock'
 
+/** What is in the house of one product. */
 export default function Product() {
   const { householdId = '', id = '' } = useParams()
-  // The key starts over for another product, with what was loaded or typed for this one.
+  // The key starts over for another product, with what was loaded for this one.
   return <ProductPage key={`${householdId}/${id}`} householdId={householdId} id={id} />
 }
 
 function ProductPage({ householdId, id }: { householdId: string; id: string }) {
   const { t } = useTranslation()
-  const navigate = useNavigate()
+  const packSize = usePackSize()
   const householdName = useHouseholdName(householdId)
-  const path = endpoints.products.byId(householdId, id)
-  const { data: loaded, error: loadError } = useLoad<ProductData>(path)
-  const [restored, setRestored] = useState<ProductData | null>(null)
-  const product = restored ?? loaded
+  const { data, error: loadError, reload } = useProductStock(householdId, id)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
-  if (!product) {
-    if (!loadError) return <p className="text-muted-foreground">{t('common.loading')}</p>
-    // A 422 means that an id in the address is not a number.
-    const notFound = t('products.notFound')
-    return <FormError>{errorMessage(loadError, { 404: notFound, 422: notFound })}</FormError>
-  }
+  useOnReturn(reload)
 
-  async function restore(productId: number) {
-    const saved = await api.patch<ProductData>(endpoints.products.byId(householdId, productId), {
-      is_archived: false,
-    })
-    toast.success(t('products.restored'))
-    return saved
-  }
+  if (!data && loadError) return <FormError>{loadError}</FormError>
+  if (!data) return <p className="text-muted-foreground">{t('common.loading')}</p>
+  const { product, stock } = data
 
-  async function run(request: () => Promise<void>) {
+  async function restore() {
     setBusy(true)
     setError(null)
     try {
-      await request()
+      await api.patch(endpoints.products.byId(householdId, id), { is_archived: false })
+      toast.success(t('products.restored'))
+      reload()
     } catch (err) {
       setError(errorMessage(err, { 404: t('products.gone') }))
     } finally {
@@ -58,65 +52,53 @@ function ProductPage({ householdId, id }: { householdId: string; id: string }) {
     }
   }
 
-  if (product.is_archived) {
-    return (
-      <div className="flex flex-col gap-4">
-        <PageTitle title={product.name} subtitle={householdName} />
+  const size = product.pack_size && t('products.perPack', { size: packSize(product.pack_size) })
+  return (
+    <div className="flex flex-col gap-4 max-md:pb-17 max-md:[&_a]:scroll-mb-20">
+      <PageTitle
+        title={product.name}
+        subtitle={[size, householdName].filter(Boolean).join('\n') || undefined}
+      >
+        {!product.is_archived && (
+          <Button asChild variant="outline" size="icon">
+            <Link
+              to={routes.editProduct.to(householdId, id)}
+              state={CAME_FROM_HERE}
+              aria-label={t('products.editTitle')}
+            >
+              <PencilIcon aria-hidden />
+            </Link>
+          </Button>
+        )}
+      </PageTitle>
+      <FormError>{loadError}</FormError>
+      {product.is_archived && (
         <Card>
           <CardContent className="flex flex-col gap-4">
             <p>{t('products.isArchived')}</p>
             <FormError>{error}</FormError>
-            <Button
-              disabled={busy}
-              onClick={() => void run(async () => setRestored(await restore(product.id)))}
-            >
+            <Button disabled={busy} onClick={() => void restore()}>
               {t('products.restore')}
             </Button>
           </CardContent>
         </Card>
-      </div>
-    )
-  }
-
-  return (
-    <div className="flex flex-col gap-4">
-      <PageTitle title={t('products.editTitle')} subtitle={householdName} />
-      <Card>
-        <CardContent>
-          <ProductForm
-            product={product}
-            submitLabel={t('common.save')}
-            onSave={async (payload) => {
-              const saved = await api.patch<ProductData>(path, payload)
-              // Somebody else can archive it while this form is open.
-              if (saved.is_archived) toast.warning(t('products.savedArchived'))
-              else toast.success(t('products.saved'))
-              await navigate(routes.home, { replace: true })
-            }}
-            onRestore={async (other) => {
-              await restore(other)
-              await navigate(routes.product.to(householdId, other), { replace: true })
-            }}
-          />
-        </CardContent>
-      </Card>
-      <section className="flex flex-col items-start gap-3 px-2 pt-2">
-        <p className="text-sm text-muted-foreground">{t('products.archiveText')}</p>
-        <Button
-          variant="outline"
-          disabled={busy}
-          onClick={() =>
-            void run(async () => {
-              await api.patch(path, { is_archived: true })
-              toast.success(t('products.archived'))
-              await navigate(routes.home, { replace: true })
-            })
-          }
-        >
-          {t('products.archive')}
-        </Button>
-        <FormError>{error}</FormError>
-      </section>
+      )}
+      {stock.batches.length > 0 ? (
+        <PackList stock={stock} to={(batch) => routes.changePacks.to(householdId, id, batch.id)} />
+      ) : (
+        <p className="px-2 text-muted-foreground">{t('packs.none')}</p>
+      )}
+      {!product.is_archived && (
+        // Near the thumb on a phone, where the list of products has its search field.
+        <div className="flex max-md:fixed max-md:inset-x-0 max-md:bottom-(--tabs-height) max-md:z-10 max-md:border-t max-md:bg-background max-md:px-3 max-md:py-2">
+          <Button asChild className="max-md:flex-1">
+            <Link to={routes.addPacks.to(householdId, id)} state={CAME_FROM_HERE}>
+              <PlusIcon aria-hidden />
+              {t('packs.addTitle')}
+            </Link>
+          </Button>
+        </div>
+      )}
     </div>
   )
 }

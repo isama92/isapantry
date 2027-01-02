@@ -5,7 +5,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, status
 from fastapi.responses import JSONResponse
-from sqlalchemy import func, literal, select
+from sqlalchemy import exists, func, literal, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import MyHousehold, RowId, SessionDep
@@ -13,11 +13,12 @@ from app.api.names import commit_name
 from app.api.responses import HOUSEHOLD_NOT_FOUND, Responses, refusal
 from app.core.households import lock_household
 from app.db.names import lower_case, without_accents
-from app.models import PACK, Product
+from app.models import PACK, Batch, Product
 from app.schemas import (
     PackSize,
     PackSizeRead,
     ProductCreate,
+    ProductInList,
     ProductNameTaken,
     ProductPage,
     ProductRead,
@@ -43,6 +44,7 @@ def _read(product: Product) -> ProductRead:
         pack_size=size,
         minimum_stock=product.minimum_stock,
         shelf_life_days=product.shelf_life_days,
+        opened_shelf_life_days=product.opened_shelf_life_days,
         is_archived=product.is_archived,
     )
 
@@ -61,6 +63,8 @@ def _change(product: Product, payload: ProductCreate | ProductUpdate) -> None:
         product.minimum_stock_unit = None if payload.minimum_stock is None else PACK
     if "shelf_life_days" in sent:
         product.shelf_life_days = payload.shelf_life_days
+    if "opened_shelf_life_days" in sent:
+        product.opened_shelf_life_days = payload.opened_shelf_life_days
 
 
 async def _save(
@@ -102,8 +106,11 @@ async def list_products(
         select(Product.is_archived, func.count()).where(*conditions).group_by(Product.is_archived)
     )
     totals = dict(counts.tuples().all())
-    products = await session.scalars(
-        select(Product)
+    in_stock = exists().where(
+        Batch.household_id == Product.household_id, Batch.product_id == Product.id
+    )
+    products = await session.execute(
+        select(Product, in_stock)
         .where(*conditions, Product.is_archived == archived)
         # The id makes the order certain, or a product could show up on two pages.
         .order_by(without_accents(Product.name), Product.id)
@@ -111,7 +118,10 @@ async def list_products(
         .offset((page - 1) * page_size)
     )
     return ProductPage(
-        items=[_read(product) for product in products],
+        items=[
+            ProductInList(**_read(product).model_dump(), in_stock=stocked)
+            for product, stocked in products
+        ],
         total=totals.get(archived, 0),
         page=page,
         page_size=page_size,

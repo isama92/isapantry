@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { ApiError, api, errorMessage } from '@/lib/api'
 import { endpoints } from '@/lib/endpoints'
-import type { Location } from '@/lib/types'
+import type { Location, LocationInList } from '@/lib/types'
 import { useHouseholdName } from '@/lib/useHouseholdName'
 import { useLoad } from '@/lib/useLoad'
 
@@ -25,8 +25,9 @@ export default function LocationList({ householdId }: { householdId: string }) {
     data,
     error: loadError,
     reload,
-  } = useLoad<Location[]>(endpoints.locations.root(householdId))
-  const [openId, setOpenId] = useState<number | null>(null)
+  } = useLoad<LocationInList[]>(endpoints.locations.root(householdId))
+  const [opened, setOpened] = useState<Location | null>(null)
+  const openId = opened?.id ?? null
   // Whether the open one is being saved or removed.
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -45,14 +46,24 @@ export default function LocationList({ householdId }: { householdId: string }) {
   const locations = loadError instanceof ApiError && loadError.status === 404 ? null : data
   const notFound = t('households.notFound')
 
-  function open(id: number) {
+  // Somebody else removed it, which opening it finds out.
+  const vanished = opened !== null && locations?.every(({ id }) => id !== opened.id)
+
+  useEffect(() => {
+    // The form is gone, and the focus with it.
+    if (vanished) list.current?.focus()
+  }, [vanished])
+
+  function open(location: Location) {
     setError(null)
-    setOpenId(id)
+    setOpened(location)
+    // For how many packs are in it by now, which the question before removing says.
+    reload()
   }
 
   function close(focus: number | 'list') {
     next.current = focus
-    setOpenId(null)
+    setOpened(null)
   }
 
   return (
@@ -60,7 +71,11 @@ export default function LocationList({ householdId }: { householdId: string }) {
       <PageTitle title={t('locations.title')} subtitle={householdName} />
       {/* A 422 means that the id in the address is not a number. */}
       <FormError>
-        {loadError ? errorMessage(loadError, { 404: notFound, 422: notFound }) : error}
+        {loadError
+          ? errorMessage(loadError, { 404: notFound, 422: notFound })
+          : vanished
+            ? t('locations.gone', { name: opened.name })
+            : error}
       </FormError>
       {!locations && !loadError && <p className="text-muted-foreground">{t('common.loading')}</p>}
       {locations && (
@@ -111,7 +126,7 @@ export default function LocationList({ householdId }: { householdId: string }) {
                         data-location={location.id}
                         aria-label={t('locations.change', { name: location.name })}
                         className="flex min-h-15 w-full items-center gap-3 px-4 py-3 text-left -outline-offset-3 hover:bg-muted"
-                        onClick={() => open(location.id)}
+                        onClick={() => open(location)}
                       >
                         <span className="min-w-0 flex-1 font-medium wrap-anywhere">
                           {location.name}
@@ -129,6 +144,7 @@ export default function LocationList({ householdId }: { householdId: string }) {
               householdId={householdId}
               onAdded={() => {
                 setError(null)
+                if (vanished) setOpened(null)
                 reload()
               }}
             />

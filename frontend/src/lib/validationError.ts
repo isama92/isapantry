@@ -12,6 +12,10 @@ const FIELD_LABELS = {
   pack_size: 'products.packSize',
   minimum_stock: 'products.minimum',
   shelf_life_days: 'products.shelfLife',
+  opened_shelf_life_days: 'products.openedShelfLife',
+  quantity: 'packs.quantity',
+  expires_on: 'packs.expires',
+  location_id: 'packs.where',
 } as const
 
 type Issue = { type?: string; loc?: unknown[]; msg?: string; ctx?: Record<string, unknown> }
@@ -24,6 +28,7 @@ function messageFor({ type, msg, ctx }: Issue): string | undefined {
   if (msg?.startsWith('value is not a valid email address')) return i18n.t('errors.invalidEmail')
   if (msg === 'Value error, unknown timezone') return i18n.t('errors.unknownTimezone')
   if (msg === 'Value error, not a valid amount') return i18n.t('errors.invalidAmount')
+  if (msg === 'Value error, not a valid date') return i18n.t('errors.invalidDate')
   return msg
 }
 

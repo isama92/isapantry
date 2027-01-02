@@ -14,6 +14,7 @@ FULL = {
     "pack_size": {"amount": "250", "label": "g"},
     "minimum_stock": "0.5",
     "shelf_life_days": 365,
+    "opened_shelf_life_days": 30,
 }
 
 
@@ -56,6 +57,7 @@ async def test_a_product_needs_only_a_name(client: AsyncClient, path: str) -> No
         "pack_size": None,
         "minimum_stock": None,
         "shelf_life_days": None,
+        "opened_shelf_life_days": None,
         "is_archived": False,
     }
     assert (await client.get(f"{path}/{created['id']}")).json() == created
@@ -146,6 +148,8 @@ async def test_an_amount_that_is_not_exact_or_too_large_is_refused(
         {"shelf_life_days": 10_000},
         {"shelf_life_days": 1.5},
         {"shelf_life_days": "7"},
+        {"opened_shelf_life_days": 0},
+        {"opened_shelf_life_days": 10_000},
     ],
 )
 async def test_invalid_values_are_refused(
@@ -177,6 +181,7 @@ async def test_an_update_changes_only_what_was_sent(client: AsyncClient, path: s
     assert changed == product | {"minimum_stock": "2.5"}
 
     cleared = {"pack_size": None, "minimum_stock": None, "shelf_life_days": None}
+    cleared["opened_shelf_life_days"] = None
     assert (await client.patch(url, json=cleared)).json() == product | cleared
     assert (await client.get(url)).json() == product | cleared
 

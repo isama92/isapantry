@@ -40,6 +40,7 @@ function NewProduct({ householdId }: { householdId: string }) {
               toast.success(t('products.restored'))
               await navigate(routes.product.to(householdId, id), { replace: true })
             }}
+            onCancel={() => void navigate(routes.home)}
           />
         </CardContent>
       </Card>

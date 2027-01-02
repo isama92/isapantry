@@ -1,6 +1,7 @@
 """Re-export every model here. Alembic only sees the models that this package imports."""
 
 from app.models.auth_token import AuthToken
+from app.models.batch import Batch
 from app.models.household import Household, HouseholdInvitation, HouseholdMember, HouseholdRole
 from app.models.location import Location
 from app.models.oidc_login_state import OidcLoginState
@@ -10,6 +11,7 @@ from app.models.user import User, UserStatus
 __all__ = [
     "PACK",
     "AuthToken",
+    "Batch",
     "Household",
     "HouseholdInvitation",
     "HouseholdMember",

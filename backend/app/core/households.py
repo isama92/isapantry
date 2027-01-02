@@ -11,7 +11,8 @@ them decides on what the previous one left behind.
 
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import Select, delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -70,6 +71,21 @@ async def lock_household(session: AsyncSession, household_id: int) -> Household 
         .with_for_update(key_share=True)
         .execution_options(populate_existing=True)
     )
+
+
+async def hold_household(session: AsyncSession, household_id: int) -> bool:
+    """For everything that changes what is in the house. Any number of those go on together, and
+    only whoever uses `lock_household` or deletes the household has to wait, or is waited for.
+    False when the household is gone."""
+    held = await session.scalar(
+        select(Household.id).where(Household.id == household_id).with_for_update(read=True)
+    )
+    return held is not None
+
+
+def today_in(household: Household) -> date:
+    """The calendar day in the household. Not in Postgres, which has timezones of its own."""
+    return datetime.now(ZoneInfo(household.timezone)).date()
 
 
 async def get_access(

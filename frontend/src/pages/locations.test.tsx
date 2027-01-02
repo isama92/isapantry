@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import type { Location, MyHousehold } from '@/lib/types'
+import type { LocationInList, MyHousehold } from '@/lib/types'
 import { heading, member as me, renderApp, signedInAs, stubApi } from '@/test/utils'
 
 const LIST = 'GET /api/v1/households'
@@ -20,18 +20,26 @@ const refused = (status: number) => ({ status, body: { detail: 'English' } })
 
 /** A backend with these locations, that really adds, renames and removes. */
 function pantry(...names: string[]) {
-  let locations: Location[] = names.map((name, index) => ({ id: index + 1, name }))
+  let locations: LocationInList[] = names.map((name, index) => ({
+    id: index + 1,
+    name,
+    batch_count: 0,
+  }))
   return {
     ...signedInAs(me),
     [LIST]: { body: [home] },
     [`GET ${ROOT}`]: () => ({ body: locations }),
     [`POST ${ROOT}`]: () => {
-      const added = { id: locations.length + 1, name: `New ${locations.length + 1}` }
+      const added = {
+        id: locations.length + 1,
+        name: `New ${locations.length + 1}`,
+        batch_count: 0,
+      }
       locations = [...locations, added]
       return { status: 201, body: added }
     },
     [`PATCH ${ROOT}/1`]: () => {
-      locations = locations.map((one) => (one.id === 1 ? { id: 1, name: 'Cellar' } : one))
+      locations = locations.map((one) => (one.id === 1 ? { ...one, name: 'Cellar' } : one))
       return { body: locations[0] }
     },
     [`DELETE ${ROOT}/1`]: () => {
@@ -269,6 +277,26 @@ test('removes a location', async () => {
   expect(screen.getByRole('group', { name: 'Locations' })).toHaveFocus()
 })
 
+test.each([
+  [1, /stays in your pantry, without a location. That is 1 entry/],
+  [3, /stays in your pantry, without a location. Those are 3 entries/],
+])('the question says what stays behind: %i', async (batch_count, text) => {
+  // Somebody else put it there after this page opened.
+  const counts = [0, batch_count]
+  stubApi({
+    ...pantry(),
+    [`GET ${ROOT}`]: () => ({
+      body: [{ id: 1, name: 'Fridge', batch_count: counts.shift() ?? batch_count }],
+    }),
+  })
+  const user = renderApp(PAGE)
+
+  await user.click(await button('Change Fridge'))
+  await user.click(await button('Remove'))
+
+  expect(await screen.findByText(text)).toBeVisible()
+})
+
 test('removing asks first, and Escape only closes the question', async () => {
   const api = stubApi(pantry('Fridge'))
   const user = renderApp(PAGE)
@@ -284,7 +312,9 @@ test('removing asks first, and Escape only closes the question', async () => {
 })
 
 test.each(['PATCH', 'DELETE'])('says so when it was removed already: %s', async (method) => {
-  const answers = [[{ id: 1, name: 'Fridge' }], []]
+  const fridge = [{ id: 1, name: 'Fridge', batch_count: 0 }]
+  // Once more when it is opened.
+  const answers = [fridge, fridge, []]
   stubApi({
     ...pantry(),
     [`GET ${ROOT}`]: () => ({ body: answers.shift() ?? [] }),
@@ -305,8 +335,23 @@ test.each(['PATCH', 'DELETE'])('says so when it was removed already: %s', async 
   await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
 })
 
+test('says so when it turns out to be gone on opening it', async () => {
+  const answers = [[{ id: 1, name: 'Fridge', batch_count: 0 }]]
+  stubApi({ ...pantry(), [`GET ${ROOT}`]: () => ({ body: answers.shift() ?? [] }) })
+  const user = renderApp(PAGE)
+
+  await user.click(await button('Change Fridge'))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Fridge is no longer there.')
+  expect(screen.queryByLabelText('Name')).not.toBeInTheDocument()
+  expect(screen.getByRole('group', { name: 'Locations' })).toHaveFocus()
+  await user.type(await field(), 'Cellar{Enter}')
+  await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+})
+
 test('shows nothing to somebody who is no longer in the household', async () => {
-  const answers = [{ body: [{ id: 1, name: 'Fridge' }] }, refused(404)]
+  const fridge = { body: [{ id: 1, name: 'Fridge', batch_count: 0 }] }
+  const answers = [fridge, fridge, refused(404)]
   stubApi({
     ...pantry(),
     [`GET ${ROOT}`]: () => answers.shift()!,

@@ -33,3 +33,11 @@ export function showPacks(amount: string, t: TFunction): string {
     ? t('products.partOfPack', { percent })
     : t('products.packsAndPart', { count, percent })
 }
+
+/** One pack more or less, such as "2.5" from "1.5". Null when that is no amount any more. */
+export function stepAmount(amount: string | null, step: 1 | -1): string | null {
+  const [whole, decimals] = (amount ?? '0').split('.')
+  const next = Number(whole) + step
+  if (next < 0 || next > 99_999 || (next === 0 && !decimals)) return null
+  return decimals ? `${next}.${decimals}` : String(next)
+}

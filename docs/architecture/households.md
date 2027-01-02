@@ -92,13 +92,15 @@ Each household has one, because it is a place. The form starts with the one of t
 `tzdata` package is needed because Debian leaves out older names that browsers still report, such as
 `Asia/Calcutta`.
 
-Nothing depends on a date yet. What part 2 has to respect:
+What everything with a date has to respect:
 
-- **An expiry date is a calendar day.** Store it as a `date`, never as a moment. Then changing the
+- **An expiry date is a calendar day**, and so is the day on which a pack was opened. Store it as a `date`, never as a moment. Then changing the
   timezone of a household does not move it, and nothing has to be dated again.
 - "Today" is the day in the timezone of the household, not of the server or of the person looking.
-  Work it out in Python with `ZoneInfo`. Postgres has its own list of timezones, and a name it does
+  `today_in` in `core/households.py` works it out in Python. Postgres has its own list of timezones, and a name it does
   not know is an error in the middle of a query.
+- **The browser never calculates with days.** It gets "today" and every suggested date from the API, and only
+  writes them down, with `lib/dates.ts`.
 - A list across several households can have more than one "today".
 
 ## Audit lines
