@@ -3,8 +3,8 @@ version: 2
 # `lockfile-only` keeps every update inside the ranges in pyproject.toml and package.json. That
 # is what holds TypeScript below 7 and @types/node on the major of the Node image.
 #
-# Docker images are left out on purpose. Postgres has to stay on the major that production
-# uses, and Python and Node are written down in a second place that has to move with them.
+# The images in the Dockerfiles are left out on purpose. Python and Node are written down in a
+# second place that has to move with them, and nginx follows its stable version by itself.
 updates:
   - package-ecosystem: uv
     directory: /backend
@@ -36,3 +36,19 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+
+  # Both Compose files, because CI wants the same versions in them.
+  - package-ecosystem: docker-compose
+    directories:
+      - /
+      - /deploy
+    schedule:
+      interval: monthly
+    groups:
+      services:
+        patterns: ["*"]
+    ignore:
+      # A new major cannot read the data of the old one, so that is an upgrade by hand.
+      - dependency-name: postgres
+      # Our own, which .env chooses.
+      - dependency-name: "ghcr.io/isama92/*"
