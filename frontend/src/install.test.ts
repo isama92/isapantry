@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { DEFAULT_ACCENT, DEFAULT_THEME } from './lib/themes'
 
 // Nothing else looks at these files. A mistake in them only shows on a phone, where the app can then
 // no longer be installed.
@@ -8,6 +9,7 @@ const manifest = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8'))
   [key: string]: unknown
   icons: { src: string; sizes: string; purpose: string }[]
 }
+const css = readFileSync('src/index.css', 'utf8')
 const href = (selector: string) => html.querySelector(selector)?.getAttribute('href')
 const meta = (name: string) =>
   html.querySelector(`meta[name="${name}"]`)?.getAttribute('content') ?? ''
@@ -38,6 +40,12 @@ describe('the manifest', () => {
     for (const { src, sizes } of manifest.icons) expect(png(src).size).toBe(sizes)
   })
 
+  it('opens with the colour of the icon', () => {
+    const icon = readFileSync('public/favicon.svg', 'utf8')
+    const background = /<rect [^>]*fill="(#\w+)"/.exec(icon)![1]
+    expect(manifest.background_color).toBe(background)
+  })
+
   it('has an icon that Android can cut to its own shape, filled to the edges', () => {
     const maskable = manifest.icons.find(({ purpose }) => purpose === 'maskable')!
     expect(png(maskable.src).transparent).toBe(false)
@@ -65,4 +73,16 @@ describe('index.html', () => {
     const bar = html.querySelector('meta[name="theme-color"]')!
     expect(bar.compareDocumentPosition(script) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
+
+  it('has the colour of the default theme, like the manifest', () => {
+    const block = css.split(`[data-theme='${DEFAULT_THEME}'] {`)[1]
+    const background = /--background: (#\w+);/.exec(block)![1]
+    expect(meta('theme-color')).toBe(background)
+    expect(manifest.theme_color).toBe(background)
+  })
+})
+
+it('index.css uses the default accent for one that it does not know', () => {
+  const root = css.split(':root {')[1].split('}')[0]
+  expect(root).toContain(`--primary: var(--ctp-${DEFAULT_ACCENT});`)
 })

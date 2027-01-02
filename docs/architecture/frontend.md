@@ -41,9 +41,13 @@
 ## Themes
 
 - **Four themes of Catppuccin and fourteen accents, chosen apart from each other.** They are saved on
-  the account as plain strings, and null means no choice: the theme then follows the device, and the
-  accent is blue. Sending null to the API takes a choice away. For the language null still means "leave
-  it".
+  the account as plain strings, and null means no choice: Latte in flamingo, also on the login page
+  and on a dark device. Sending null to the API brings that default back. For the language null still
+  means "leave it".
+- **Following the device is a choice like any other**, saved as `device`. It shows Latte or Mocha, and
+  changes along with the device. It is a `ThemeChoice` and not a `Theme`, because it has no colours.
+- **The default is written down in three places too**: `themes.ts`, `theme-init.js` and the accent at the
+  top of `index.css`. The colour of the page in Latte is also in `index.html` and the manifest.
 - **The sets are written down in three places**: `src/lib/themes.ts`, `backend/app/schemas/user.py`
   and the blocks in `src/index.css`. `public/theme-init.js` only knows the themes, with the colour of
   the page for the status bar. Tests compare all of it except the backend.
@@ -74,7 +78,8 @@
 - **The icon is `public/favicon.svg`**, and the PNG files are drawn from it. `icon-maskable-512.png` and
   `apple-touch-icon.png` have no rounded corners and no transparency, because the phone cuts out its
   own shape and iOS shows black where it is transparent. After a change to the drawing, make all four
-  again. Its blue is fixed and does not follow the accent.
+  again. Its colour is fixed and does not follow the accent. It is flamingo, a shade deeper than in
+  Latte, because white is not clear enough on that one. The manifest has it too, as `background_color`.
 - `src/install.test.ts` checks the manifest, the sizes of the icons and the head of `index.html`.
 
 ### For the production server (1.5)

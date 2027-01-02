@@ -101,8 +101,8 @@ test('does not keep the theme of somebody else', async () => {
   renderApp('/')
 
   expect(await screen.findByText('Hello Test')).toBeVisible()
-  // This user follows the device, which is a light one here.
-  expect(document.documentElement.dataset).toMatchObject({ theme: 'latte', accent: 'blue' })
+  // This user has not chosen anything.
+  expect(document.documentElement.dataset).toMatchObject({ theme: 'latte', accent: 'flamingo' })
   expect(localStorage.getItem('isapantry-theme')).toBeNull()
 })
 

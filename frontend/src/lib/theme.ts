@@ -1,8 +1,17 @@
 import { useSyncExternalStore } from 'react'
-import { DEFAULT_ACCENT, isAccent, isTheme, THEMES, type Accent, type Theme } from './themes'
+import {
+  DEFAULT_ACCENT,
+  DEFAULT_THEME,
+  DEVICE,
+  isAccent,
+  isThemeChoice,
+  THEMES,
+  type Accent,
+  type ThemeChoice,
+} from './themes'
 
-/** What somebody chose. Without a theme the device decides, and without an accent it is blue. */
-export type Appearance = { theme: Theme | null; accent: Accent | null }
+/** What somebody chose. Null is no choice, which shows the default. */
+export type Appearance = { theme: ThemeChoice | null; accent: Accent | null }
 
 // Also in public/theme-init.js, which puts both on the page before this file is loaded.
 const THEME_KEY = 'isapantry-theme'
@@ -13,7 +22,7 @@ const listeners = new Set<() => void>()
 
 // From an account or from storage, where a newer version may have written something else.
 const known = (theme: unknown, accent: unknown): Appearance => ({
-  theme: isTheme(theme) ? theme : null,
+  theme: isThemeChoice(theme) ? theme : null,
   accent: isAccent(accent) ? accent : null,
 })
 
@@ -35,7 +44,8 @@ function remember(key: string, value: string | null) {
 }
 
 function resolve(chosen: Appearance) {
-  const shown = chosen.theme ?? (device.matches ? 'mocha' : 'latte')
+  const theme = chosen.theme ?? DEFAULT_THEME
+  const shown = theme === DEVICE ? (device.matches ? 'mocha' : 'latte') : theme
   const { dark, accents } = THEMES.find(({ id }) => id === shown)!
   return { chosen, shown, dark, accents, accent: chosen.accent ?? DEFAULT_ACCENT }
 }

@@ -19,7 +19,7 @@ type Session = {
 
 function apply({ language, theme, accent_color }: Preferences) {
   if (language) void changeLanguage(language)
-  // Without a choice too, because that means following the device again.
+  // Without a choice too, because that means the default again.
   setAppearance(theme, accent_color)
 }
 
@@ -54,7 +54,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
       // Not from `user`, because another tab may have changed it since.
       if (mine.waiting === 0) mine.settled = { language: null, theme, accent_color: accent }
       mine.waiting += 1
-      // Null is a choice too: the device, or the normal accent.
+      // Null counts as a change too, because it brings the default back.
       if (change.theme !== undefined || change.accent_color !== undefined) {
         const { theme: nextTheme = theme, accent_color: nextAccent = accent } = change
         setAppearance(nextTheme, nextAccent)

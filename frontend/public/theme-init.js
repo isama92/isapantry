@@ -15,15 +15,17 @@
     theme = localStorage.getItem('isapantry-theme')
     accent = localStorage.getItem('isapantry-accent')
   } catch {
-    // Storage is blocked, so the device decides.
+    // Storage is blocked, so it is the default.
   }
-  if (!theme || !Object.hasOwn(THEMES, theme)) {
+  if (theme === 'device') {
     theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'mocha' : 'latte'
+  } else if (!theme || !Object.hasOwn(THEMES, theme)) {
+    theme = 'latte'
   }
   var root = document.documentElement
   root.dataset.theme = theme
-  // An unknown accent is blue in index.css.
-  root.dataset.accent = accent || 'blue'
+  // An unknown accent is flamingo in index.css.
+  root.dataset.accent = accent || 'flamingo'
   root.classList.toggle('dark', theme !== 'latte')
   document.querySelector('meta[name="theme-color"]').content = THEMES[theme]
 })()

@@ -11,7 +11,7 @@ from app.schemas import ProfileUpdate, UserRead
 
 router = APIRouter()
 
-# Here null is a choice: back to following the device, or to the default.
+# Here null is a choice: back to the default.
 CLEARABLE = ("theme", "accent_color")
 
 

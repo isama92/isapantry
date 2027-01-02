@@ -15,7 +15,7 @@ import i18n from '@/i18n/i18n'
 import { LANGUAGES } from '@/i18n/languages'
 import { errorMessage } from '@/lib/api'
 import { useTheme } from '@/lib/theme'
-import { ACCENTS, THEMES } from '@/lib/themes'
+import { ACCENTS, DEFAULT_THEME, DEVICE, THEMES } from '@/lib/themes'
 import type { ProfileChange, User } from '@/lib/types'
 
 /** The language, the theme and its accent. Each is saved as soon as it is chosen. */
@@ -79,10 +79,10 @@ export default function Appearance() {
           <NativeSelect
             id={`${id}-theme`}
             className="w-full"
-            value={chosen.theme ?? ''}
-            onChange={(event) => choose({ theme: event.target.value || null })}
+            value={chosen.theme ?? DEFAULT_THEME}
+            onChange={(event) => choose({ theme: event.target.value })}
           >
-            <NativeSelectOption value="">{t('profile.themeDevice')}</NativeSelectOption>
+            <NativeSelectOption value={DEVICE}>{t('profile.themeDevice')}</NativeSelectOption>
             {[false, true].map((dark) => (
               <NativeSelectOptGroup
                 key={String(dark)}

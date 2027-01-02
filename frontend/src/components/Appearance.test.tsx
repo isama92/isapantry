@@ -68,7 +68,16 @@ test('shows a theme at once, and saves only that', async () => {
   expect(shown()).toEqual({ theme: 'mocha', accent: 'peach' })
 })
 
-test('goes back to following the device', async () => {
+test('selects the default for somebody who has not chosen', async () => {
+  stubApi(signedInAs(member))
+  renderApp('/profile')
+
+  expect(await screen.findByLabelText('Theme')).toHaveValue('latte')
+  expect(await swatch('Flamingo')).toBeChecked()
+  expect(shown()).toEqual({ theme: 'latte', accent: 'flamingo' })
+})
+
+test('saves following the device as a choice of its own', async () => {
   const { api, waiting } = slowAccount(chosen)
   const user = renderApp('/profile')
 
@@ -77,8 +86,21 @@ test('goes back to following the device', async () => {
   waiting[0](200)
 
   expect(await screen.findByText('Appearance saved')).toBeVisible()
-  expect(api.sent('PATCH', PROFILE)).toEqual([{ theme: null }])
+  expect(api.sent('PATCH', PROFILE)).toEqual([{ theme: 'device' }])
+  // The device is a light one here.
   expect(shown()).toEqual({ theme: 'latte', accent: 'peach' })
+  expect(screen.getByLabelText('Theme')).toHaveValue('device')
+  expect(localStorage.getItem('isapantry-theme')).toBe('device')
+})
+
+test('goes back to the default when the first choice could not be saved', async () => {
+  stubApi({ ...signedInAs(member), [PATCH]: { status: 502 } })
+  const user = renderApp('/profile')
+
+  await user.selectOptions(await screen.findByLabelText('Theme'), 'Mocha')
+
+  expect(await screen.findByRole('alert')).toBeVisible()
+  expect(shown()).toEqual({ theme: 'latte', accent: 'flamingo' })
   expect(localStorage.getItem('isapantry-theme')).toBeNull()
 })
 

@@ -50,10 +50,12 @@ beforeEach(() => {
 
 describe('before the bundle is loaded', () => {
   it.each([
-    { stored: null, deviceDark: true, shown: 'mocha' },
+    { stored: null, deviceDark: true, shown: 'latte' },
     { stored: null, deviceDark: false, shown: 'latte' },
-    { stored: 'nonsense', deviceDark: true, shown: 'mocha' },
-    { stored: 'constructor', deviceDark: false, shown: 'latte' },
+    { stored: 'nonsense', deviceDark: true, shown: 'latte' },
+    { stored: 'constructor', deviceDark: true, shown: 'latte' },
+    { stored: 'device', deviceDark: true, shown: 'mocha' },
+    { stored: 'device', deviceDark: false, shown: 'latte' },
     ...THEMES.map(({ id, dark }) => ({ stored: id, deviceDark: !dark, shown: id })),
   ])(
     'shows $shown with $stored stored and dark=$deviceDark on the device',
@@ -61,11 +63,11 @@ describe('before the bundle is loaded', () => {
       if (stored) localStorage.setItem(THEME_KEY, stored)
       const { useTheme } = await open({ deviceDark })
 
-      expect(onScreen()).toEqual({ theme: shown, accent: 'blue', dark: shown !== 'latte' })
+      expect(onScreen()).toEqual({ theme: shown, accent: 'flamingo', dark: shown !== 'latte' })
       expect(statusBar()).toBe(backgrounds[shown])
       // The application gives the same answer after it, or the page would change colour.
       const { result } = renderHook(() => useTheme())
-      expect(result.current).toMatchObject({ shown, accent: 'blue', dark: shown !== 'latte' })
+      expect(result.current).toMatchObject({ shown, accent: 'flamingo', dark: shown !== 'latte' })
     },
   )
 
@@ -91,14 +93,14 @@ describe('choosing', () => {
     expect(localStorage.getItem(ACCENT_KEY)).toBe('peach')
   })
 
-  it('goes back to the device and to blue without a choice', async () => {
-    localStorage.setItem(THEME_KEY, 'latte')
+  it('goes back to Latte and flamingo without a choice, also on a dark device', async () => {
+    localStorage.setItem(THEME_KEY, 'mocha')
     localStorage.setItem(ACCENT_KEY, 'red')
     const { setAppearance } = await open({ deviceDark: true })
 
     setAppearance(null, null)
 
-    expect(onScreen()).toEqual({ theme: 'mocha', accent: 'blue', dark: true })
+    expect(onScreen()).toEqual({ theme: 'latte', accent: 'flamingo', dark: false })
     expect(localStorage.getItem(THEME_KEY)).toBeNull()
     expect(localStorage.getItem(ACCENT_KEY)).toBeNull()
   })
@@ -106,7 +108,7 @@ describe('choosing', () => {
   it('ignores what only a newer version knows', async () => {
     const { setAppearance } = await open()
     setAppearance('solarized', 'chartreuse')
-    expect(onScreen()).toEqual({ theme: 'latte', accent: 'blue', dark: false })
+    expect(onScreen()).toEqual({ theme: 'latte', accent: 'flamingo', dark: false })
   })
 
   it('gives the status bar the colour of the page', async () => {
@@ -124,25 +126,35 @@ describe('choosing', () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked)
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked)
     const { setAppearance } = await open({ deviceDark: true })
-    expect(onScreen().theme).toBe('mocha')
+    expect(onScreen().theme).toBe('latte')
 
-    setAppearance('latte', 'green')
+    setAppearance('device', 'green')
 
-    expect(onScreen()).toEqual({ theme: 'latte', accent: 'green', dark: false })
+    expect(onScreen()).toEqual({ theme: 'mocha', accent: 'green', dark: true })
   })
 })
 
 describe('a change from outside', () => {
-  it('follows the device, unless a theme was chosen', async () => {
+  it('follows the device when that was chosen', async () => {
     const { setAppearance } = await open()
+    setAppearance('device', null)
+    expect(onScreen().theme).toBe('latte')
+    expect(localStorage.getItem(THEME_KEY)).toBe('device')
+
     device.matches = true
     device.change()
-    expect(onScreen().theme).toBe('mocha')
-
-    setAppearance('frappe', null)
+    expect(onScreen()).toMatchObject({ theme: 'mocha', dark: true })
     device.matches = false
     device.change()
-    expect(onScreen().theme).toBe('frappe')
+    expect(onScreen()).toMatchObject({ theme: 'latte', dark: false })
+  })
+
+  it.each([null, 'frappe'])('ignores the device with %s', async (theme) => {
+    const { setAppearance } = await open()
+    setAppearance(theme, null)
+    device.matches = true
+    device.change()
+    expect(onScreen().theme).toBe(theme ?? 'latte')
   })
 
   it('follows a choice in another tab, and ignores other keys', async () => {
@@ -156,7 +168,7 @@ describe('a change from outside', () => {
     expect(onScreen().theme).toBe('mocha')
   })
 
-  it('goes back to the device when another tab clears the storage', async () => {
+  it('goes back to the default when another tab clears the storage', async () => {
     localStorage.setItem(THEME_KEY, 'mocha')
     await open()
     localStorage.clear()

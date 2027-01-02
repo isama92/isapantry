@@ -22,7 +22,8 @@ NewPassword = Annotated[str, Field(min_length=8)]
 # The same set as in frontend/src/i18n/languages.ts.
 Language = Literal["en", "it"]
 # The same sets as in frontend/src/lib/themes.ts.
-Theme = Literal["latte", "frappe", "macchiato", "mocha"]
+# "device" is Latte or Mocha, whatever the device is set to.
+Theme = Literal["device", "latte", "frappe", "macchiato", "mocha"]
 Accent = Literal[
     "rosewater",
     "flamingo",
@@ -91,7 +92,7 @@ class ProfileUpdate(BaseModel):
     """What users may change about themselves. A new password needs the current one.
 
     An absent field stays as it is, and so does null, except that a null theme or accent colour
-    takes the choice away."""
+    brings the default back."""
 
     first_name: Name | None = None
     last_name: Name | None = None

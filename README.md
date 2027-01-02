@@ -70,8 +70,8 @@ Open the application in the browser of the phone and choose "Add to Home screen"
 its menu, or in the share menu on an iPhone. It then opens like any other app. This needs HTTPS.
 There is no offline mode, and nothing of your household is kept on the phone.
 
-Under More, Profile, everybody chooses a theme and an accent colour. Without a choice the application
-is light or dark like the device.
+Under More, Profile, everybody chooses a theme and an accent colour. It starts as
+Latte, which is light, with the accent flamingo. It can also be light or dark like the device.
 
 ## Single sign-on
 

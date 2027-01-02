@@ -65,10 +65,10 @@
   --accent-foreground: var(--foreground);
   --ring: var(--primary-strong);
   --primary-tint: color-mix(in srgb, var(--primary) 14%, var(--card));
-  /* Also for an accent that this version does not know. */
-  --primary: var(--ctp-blue);
-  --primary-strong: var(--ctp-blue-strong, var(--ctp-blue));
-  --primary-foreground: var(--ctp-blue-on, var(--on-accent));
+  /* The default, also for an accent that this version does not know. */
+  --primary: var(--ctp-flamingo);
+  --primary-strong: var(--ctp-flamingo-strong, var(--ctp-flamingo));
+  --primary-foreground: var(--ctp-flamingo-on, var(--on-accent));
   /* What the bar with the tabs covers at the bottom. On a wide screen it stands at the side. */
   --tabs-height: calc(4.5rem + env(safe-area-inset-bottom));
   --tabs-width: calc(14.5rem + env(safe-area-inset-left));

@@ -36,6 +36,16 @@ async def test_users_choose_a_theme_and_an_accent(make_user: MakeUser, sign_in: 
     assert (me["theme"], me["accent_color"]) == ("mocha", "mauve")
 
 
+async def test_following_the_device_is_a_choice_of_its_own(
+    make_user: MakeUser, sign_in: SignIn
+) -> None:
+    client = await sign_in(await make_user())
+
+    await client.patch(PROFILE, json={"theme": "device"})
+
+    assert (await client.get("/api/v1/auth/me")).json()["theme"] == "device"
+
+
 async def test_null_takes_only_the_choice_of_a_theme_or_accent_away(
     make_user: MakeUser, sign_in: SignIn
 ) -> None:

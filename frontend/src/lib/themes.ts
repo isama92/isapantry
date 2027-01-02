@@ -13,6 +13,10 @@ export const THEMES = [
 }[]
 export type Theme = (typeof THEMES)[number]['id']
 
+/** Saved like a theme, but it is Latte or Mocha, whatever the device is set to. */
+export const DEVICE = 'device'
+export type ThemeChoice = Theme | typeof DEVICE
+
 export const ACCENTS = [
   'rosewater',
   'flamingo',
@@ -31,7 +35,10 @@ export const ACCENTS = [
 ] as const
 export type Accent = (typeof ACCENTS)[number]
 
-export const DEFAULT_ACCENT: Accent = 'blue'
+// For everybody who has not chosen. Also in public/theme-init.js, and the accent in index.css.
+export const DEFAULT_THEME: Theme = 'latte'
+export const DEFAULT_ACCENT: Accent = 'flamingo'
 
-export const isTheme = (value: unknown): value is Theme => THEMES.some(({ id }) => id === value)
+export const isThemeChoice = (value: unknown): value is ThemeChoice =>
+  value === DEVICE || THEMES.some(({ id }) => id === value)
 export const isAccent = (value: unknown): value is Accent => ACCENTS.some((id) => id === value)
