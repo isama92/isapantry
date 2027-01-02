@@ -225,6 +225,9 @@ async def update_product_on_list(
     if item is None:
         item = ShoppingItem(household_id=household_id, product_id=product_id)
         session.add(item)
+    if not listed.is_ticked:
+        # It can have ended, which follows from `asked_after`. Once that moves it would be back.
+        item.ticked_after = None
     last_id = await _last_change_id(session, household_id, product_id)
     if "quantity" in payload.model_fields_set:
         item.quantity = payload.quantity
@@ -244,8 +247,12 @@ async def remove_product_from_list(
     household_id = access.household.id
     await _hold(session, household_id)
     await lock_product(session, household_id, product_id)
+    listed = await _find(session, household_id, product_id=product_id)
     item = await _find_item(session, household_id, product_id)
     if item is not None:
+        if listed is None or not listed.is_ticked:
+            # As in `update_product_on_list`.
+            item.ticked_after = None
         item.quantity = None
         item.asked_after = None
         await session.commit()

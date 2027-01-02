@@ -436,6 +436,26 @@ async def test_a_later_recount_leaves_the_rest_as_it_is(
     assert await rows(client, url) == [("Cola", 2, True)]
 
 
+@pytest.mark.parametrize("minimum", ["9", None])
+async def test_a_tick_that_ended_never_comes_back(
+    client: AsyncClient, root: str, url: str, minimum: str | None
+) -> None:
+    """A correction ended it, and then somebody changes the amount or takes that back."""
+    cola = await product(client, root, "Cola", minimum)
+    await post(client, url, product_id=cola, quantity=12)
+    batch = await add_packs(client, root, cola, "4")
+    await patch(client, url, cola, is_ticked=True)
+    await recount(client, root, batch, "4", "3")
+    assert await rows(client, url) == [("Cola", 9, False)]
+
+    if minimum is None:
+        await patch(client, url, cola, quantity=10)
+        assert await rows(client, url) == [("Cola", 10, False)]
+    else:
+        assert (await client.delete(f"{url}/products/{cola}")).status_code == 204
+        assert await rows(client, url) == [("Cola", 6, False)]
+
+
 async def test_undoing_packs_brings_it_back_whenever_that_is(
     client: AsyncClient, db_session: AsyncSession, root: str, url: str
 ) -> None:

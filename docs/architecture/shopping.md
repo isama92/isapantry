@@ -30,6 +30,8 @@ Only what the code does not show at a glance. The rules are in `app/core/shoppin
   day, because Postgres works out the list, and a day would need the timezone of the household there.
 - **A later recount upwards does not count either.** It can make up for an earlier one downwards, and then the list would
   hide something that nobody bought. A row that stays can be taken off by hand.
+- **One thing that this gets wrong:** when only a part was bought, and after that hour somebody removes those packs and adds
+  them again, they count twice. So the rest can be off the list too early. Correcting them has no such problem.
 - **Fewer packs than were needed** leave the rest on the list, without the tick. Added by hand without an amount, the first
   packs are enough.
 - **An old tick never hides something.** When a product drops below its minimum its tick goes, in `record` and
