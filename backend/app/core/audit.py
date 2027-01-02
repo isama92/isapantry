@@ -28,6 +28,12 @@ class AuditEvent(StrEnum):
     user_changed = "user_changed"
     user_disabled = "user_disabled"
     user_enabled = "user_enabled"
+    household_created = "household_created"
+    household_deleted = "household_deleted"
+    household_transferred = "household_transferred"
+    household_joined = "household_joined"
+    household_left = "household_left"
+    household_member_removed = "household_member_removed"
 
 
 def configure_logging() -> None:

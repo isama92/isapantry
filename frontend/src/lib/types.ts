@@ -10,6 +10,34 @@ export type User = {
   language: Language | null
 }
 
+export type Household = {
+  id: number
+  name: string
+  timezone: string
+  /** What the signed-in user is here. A plain string, because a newer server may know more. */
+  role: string
+  member_count: number
+}
+
+export type Member = {
+  id: number
+  first_name: string
+  last_name: string
+  role: string
+}
+
+export type Invitation = {
+  id: number
+  created_at: string
+  expires_at: string
+}
+
+export type InvitationInfo = {
+  household_name: string
+  owner_first_name: string
+  already_member: boolean
+}
+
 export type Page<T> = {
   items: T[]
   total: number

@@ -121,7 +121,7 @@ test.each(['/admin/users', '/admin/users/new', '/admin/users/1'])(
 
     expect(await heading('Hello Test')).toBeVisible()
     expect(screen.queryByRole('link', { name: 'Users' })).not.toBeInTheDocument()
-    expect(api.calls.map((call) => call.url)).toEqual(['/api/v1/auth/me'])
+    expect(api.calls.filter((call) => call.url.includes('/admin/'))).toEqual([])
   },
 )
 

@@ -3,8 +3,9 @@
 Self-hosted pantry and grocery tracker for households: what is in the house, how much, and when
 it expires. Phone-first, with optional links to Albert Heijn (AH).
 
-**Only accounts exist**: login, a profile and user administration, without households. This file
-describes what is already true, so do not assume that a command or path from isachore works here.
+**Only accounts and households exist**: login, a profile, user administration, and households with
+members and invitations. There is no pantry yet. This file describes what is already true, so do not
+assume that a command or path from isachore works here.
 
 ## Read this first
 
@@ -131,7 +132,7 @@ pre-commit run --all-files
 # accounts
 docker compose exec backend python -m app.cli init --email admin@example.com \
   --first-name Test --last-name Admin                        # the first admin, asks for a password
-docker compose exec backend python -m app.cli seed           # fake users, development only
+docker compose exec backend python -m app.cli seed           # fake users and households, development only
 docker compose exec backend python -m app.cli clear-login-throttle
 
 # new migration, as your own user so that root does not own the file
@@ -154,11 +155,12 @@ docker compose exec frontend npm ci && docker compose restart frontend   # packa
 | What is still unverified about AH | [README.md](README.md#open-questions) |
 | Code conventions, until this repository has its own | isachore, `guidelines.md` |
 | Sessions, login limit, CSRF, last admin, audit lines | [docs/architecture/auth.md](docs/architecture/auth.md) |
+| Who sees a household, its owner, invitations, timezone | [docs/architecture/households.md](docs/architecture/households.md) |
 | API calls, translations, changed components, test helpers | [docs/architecture/frontend.md](docs/architecture/frontend.md) |
-| Households, timezones, single sign-on, deployment | isachore, `docs/architecture/` |
+| Dates in a timezone, single sign-on, deployment | isachore, `docs/architecture/` |
 | Setup for a fresh clone | [README.md](README.md#development-setup) |
 | API routes, settings, database session | `backend/app/`: `api/v1/`, `core/config.py`, `db/session.py` |
-| Who may call a route | `backend/app/api/deps.py`: `CurrentUser`, `AdminUser` |
+| Who may call a route | `backend/app/api/deps.py`: `CurrentUser`, `AdminUser`, `MyHousehold`, `OwnedHousehold` |
 | Migrations, and what runs them on boot | `backend/alembic/versions/`, `backend/docker-entrypoint.sh` |
 | Pages and shadcn components | `frontend/src/`, `frontend/src/components/ui/` |
 | What CI checks | `.github/workflows/ci.yml`, with the backend setup in `.github/actions/backend/` |
@@ -181,6 +183,14 @@ docker compose exec frontend npm ci && docker compose restart frontend   # packa
   from 19.
 - **Backend containers run as root.** Their caches are kept out of the bind mount, because files
   owned by root stop `git worktree remove`.
+
+**Households**
+
+- **Everything in the pantry belongs to a household.** Scope a list with `visible_household_ids`, and
+  take `MyHousehold` in a route about one household. Never read a `household_id` from a body or a
+  query without one of them, and answer a non-member with the same 404 as for an unknown id.
+- **Change the status of a user only together with `settle_ownership`.** Otherwise a household can
+  end up with members and without an owner.
 
 **CI and the pre-commit hook**
 

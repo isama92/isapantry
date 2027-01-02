@@ -24,11 +24,19 @@ from app.db.base import Base
 from app.db.redis import get_redis
 from app.db.session import get_session
 from app.main import app
-from app.models import AuthToken, User, UserStatus
+from app.models import (
+    AuthToken,
+    Household,
+    HouseholdMember,
+    HouseholdRole,
+    User,
+    UserStatus,
+)
 
 PASSWORD = "correct horse battery"
 
 MakeUser = Callable[..., Awaitable[User]]
+MakeHousehold = Callable[..., Awaitable[Household]]
 SignIn = Callable[[User], Awaitable[AsyncClient]]
 
 # Next to the development database, so that the tests never touch its data.
@@ -79,6 +87,7 @@ async def committed(test_engine: AsyncEngine) -> AsyncIterator[async_sessionmake
     factory = async_sessionmaker(test_engine, expire_on_commit=False)
     yield factory
     async with factory() as session:
+        await session.execute(delete(Household))
         await session.execute(delete(User))
         await session.commit()
 
@@ -134,6 +143,34 @@ def sign_in(client: AsyncClient, db_session: AsyncSession) -> SignIn:
         return client
 
     return enter
+
+
+@pytest.fixture
+def make_household(db_session: AsyncSession) -> MakeHousehold:
+    async def make(owner: User, *members: User, name: str = "Home") -> Household:
+        return await add_household(db_session, owner, *members, name=name)
+
+    return make
+
+
+async def add_household(
+    session: AsyncSession, owner: User, *members: User, name: str = "Home"
+) -> Household:
+    """The members join a day after each other, in this order."""
+    household = Household(name=name, timezone="Europe/Amsterdam")
+    session.add(household)
+    await session.flush()
+    session.add_all(
+        HouseholdMember(
+            household_id=household.id,
+            user_id=user.id,
+            role=HouseholdRole.member if day else HouseholdRole.owner,
+            joined_at=datetime(2027, 1, 1 + day, tzinfo=UTC),
+        )
+        for day, user in enumerate((owner, *members))
+    )
+    await session.commit()
+    return household
 
 
 async def add_session(

@@ -6,6 +6,10 @@ import UserCreate from '@/pages/admin/UserCreate'
 import UserEdit from '@/pages/admin/UserEdit'
 import Users from '@/pages/admin/Users'
 import Home from '@/pages/Home'
+import Household from '@/pages/Household'
+import HouseholdCreate from '@/pages/HouseholdCreate'
+import Households from '@/pages/Households'
+import Invite from '@/pages/Invite'
 import Login from '@/pages/Login'
 import Profile from '@/pages/Profile'
 
@@ -16,6 +20,10 @@ export default function App() {
       <Route element={<RequireAuth />}>
         <Route path={routes.home} element={<Home />} />
         <Route path={routes.profile} element={<Profile />} />
+        <Route path={routes.households} element={<Households />} />
+        <Route path={routes.newHousehold} element={<HouseholdCreate />} />
+        <Route path={routes.household.pattern} element={<Household />} />
+        <Route path={routes.invite} element={<Invite />} />
         <Route element={<RequireAdmin />}>
           <Route path={routes.admin.users} element={<Users />} />
           <Route path={routes.admin.newUser} element={<UserCreate />} />

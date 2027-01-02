@@ -12,5 +12,11 @@
 - **Some shadcn components were changed**, so updating them with the CLI undoes it. Buttons, inputs
   and selects are 40 pixels high, to be easy to touch. `sonner` has a fixed light theme until 1.4
   adds the theme.
+- **`useLoad` loads what a page shows**, and `reload` asks again after a change. `ConfirmButton` is a
+  button that asks first.
+- **Only hides too:** the page of a household shows its settings to the owner alone, by the `role` in
+  the answer. When that is out of date the backend refuses, and the page says so.
+- **The login page sends people back to where they were, with the part after the `#`.** An invitation
+  link needs it, because its token is there.
 - Tests render the whole application at an address with `renderApp` and answer its requests with
   `stubApi`, both in `src/test/utils.tsx`.

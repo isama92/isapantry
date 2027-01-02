@@ -8,7 +8,12 @@ export default function RequireAuth() {
   const location = useLocation()
 
   if (loading) return null
-  if (!user) return <Navigate to={routes.login} replace state={{ from: location.pathname }} />
+  if (!user) {
+    // With the part after the #, which has the token of an invitation. The state stays in this
+    // browser.
+    const from = location.pathname + location.hash
+    return <Navigate to={routes.login} replace state={{ from }} />
+  }
 
   return (
     <>

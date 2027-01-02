@@ -8,8 +8,8 @@ It can track everything you buy, but it never forces you to. Most groceries are 
 come from an online order at Albert Heijn (ah.nl), with the rest added by hand, such as meat
 from a farmers market.
 
-**Status: only accounts exist.** People can log in, and an admin can manage the users. The pantry
-itself is not there yet.
+**Status: accounts and households exist.** People can log in, create a household and invite others
+to it, and an admin can manage the users. The pantry itself is not there yet.
 
 ## Stack
 
@@ -43,9 +43,9 @@ docker compose exec backend python -m app.cli init \
   --email admin@example.com --first-name Test --last-name Admin
 ```
 
-Then log in at <http://localhost:5180>. For a few fake users, one of them an admin, run
-`docker compose exec backend python -m app.cli seed` instead. It prints their password, and it
-refuses to run outside development.
+Then log in at <http://localhost:5180>. For a few fake users, one of them an admin, and two
+households, run `docker compose exec backend python -m app.cli seed` instead. It prints their
+password, and it refuses to run outside development.
 
 To run a second checkout at the same time, give it another `SLOT` in its `.env` before you start it.
 The slot is the last digit of every port, so slot 3 has its page on 5183.
@@ -132,7 +132,7 @@ Items that can run in parallel may still both add a database migration, and
   - Done when: the command line creates the first admin on an empty database, the admin creates a
     user, and that user can log in and change their password but cannot reach the admin pages. A
     disabled user is logged out and cannot return.
-- [ ] **1.3b Households.** Households with members, roles, invitations and a timezone, taken over
+- [x] **1.3b Households.** Households with members, roles, invitations and a timezone, taken over
   from isachore.
   - Depends on: 1.3a.
   - Done when: a user can create a household and invite somebody, the roles decide who may do what,

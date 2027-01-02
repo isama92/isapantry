@@ -55,7 +55,11 @@ export function stubApi(answers: Answers) {
 export const signedOut: Answers = {
   'GET /api/v1/auth/me': { status: 401, body: { detail: 'Not authenticated' } },
 }
-export const signedInAs = (user: User): Answers => ({ 'GET /api/v1/auth/me': { body: user } })
+/** In no household, which the start page asks for. */
+export const signedInAs = (user: User): Answers => ({
+  'GET /api/v1/auth/me': { body: user },
+  'GET /api/v1/households': { body: [] },
+})
 
 /** The whole application at an address, because the pages depend on the routes and the user. */
 export function renderApp(path: string) {

@@ -1,13 +1,14 @@
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Path, Query, status
+from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import AdminUser, ClientIp, SessionDep
+from app.api.deps import AdminUser, ClientIp, RowId, SessionDep
 from app.api.responses import refusal
 from app.core.audit import AuditEvent, log_event
+from app.core.households import settle_ownership
 from app.core.security import hash_password
 from app.core.sessions import end_sessions
 from app.models import User, UserStatus
@@ -15,9 +16,6 @@ from app.schemas import Page, UserCreate, UserRead, UserUpdate
 from app.schemas.user import NO_NUL
 
 router = APIRouter()
-
-# The range of the column. Postgres gives an error for anything larger.
-UserId = Annotated[int, Path(ge=1, le=2**31 - 1)]
 
 NOT_FOUND = refusal(404, "No user with this id")
 EMAIL_TAKEN = refusal(409, "Another user already has this email address")
@@ -96,7 +94,7 @@ async def list_users(
 
 
 @router.get("/{user_id}", response_model=UserRead, responses=NOT_FOUND)
-async def get_user(user_id: UserId, _: AdminUser, session: SessionDep) -> User:
+async def get_user(user_id: RowId, _: AdminUser, session: SessionDep) -> User:
     return await _get_user(session, user_id)
 
 
@@ -123,7 +121,7 @@ async def create_user(
     responses=NOT_YOURSELF | NOT_FOUND | EMAIL_TAKEN,
 )
 async def update_user(
-    user_id: UserId, payload: UserUpdate, admin: AdminUser, session: SessionDep, ip: ClientIp
+    user_id: RowId, payload: UserUpdate, admin: AdminUser, session: SessionDep, ip: ClientIp
 ) -> User:
     if payload.password is not None and user_id == admin.id:
         # The profile asks for the current password, and this must not be a way around that.
@@ -143,6 +141,7 @@ async def update_user(
     await _flush_email(session)
     if payload.password is not None or user.status == UserStatus.disabled:
         await end_sessions(session, user.id)
+    new_owners = await settle_ownership(session, user.id) if "status" in changed else []
     await session.commit()
 
     events: list[tuple[AuditEvent, str | None]] = []
@@ -156,6 +155,14 @@ async def update_user(
         events.append((AuditEvent.password_changed, None))
     for event, detail in events:
         log_event(event, user_id=user.id, actor_id=admin.id, ip=ip, detail=detail)
+    for household_id, owner_id in new_owners:
+        log_event(
+            AuditEvent.household_transferred,
+            user_id=owner_id,
+            actor_id=admin.id,
+            ip=ip,
+            detail=f"household={household_id} automatic",
+        )
     return user
 
 
@@ -164,8 +171,6 @@ async def update_user(
     status_code=status.HTTP_204_NO_CONTENT,
     responses=NOT_YOURSELF | NOT_FOUND,
 )
-async def disable_user(
-    user_id: UserId, admin: AdminUser, session: SessionDep, ip: ClientIp
-) -> None:
+async def disable_user(user_id: RowId, admin: AdminUser, session: SessionDep, ip: ClientIp) -> None:
     """Disables the user. The row stays, because other data will point at it."""
     await update_user(user_id, UserUpdate(status=UserStatus.disabled), admin, session, ip)

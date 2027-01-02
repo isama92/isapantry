@@ -16,6 +16,9 @@ are listed at the end.
   while it adds its session. The change waits for that lock, so the delete also finds the new
   session.
 
+- Disabling or enabling a user can also give a household another owner, see
+  [households.md](households.md#there-is-always-one-owner).
+
 ## Login
 
 - Every refusal gives the same answer and costs one Argon2 check, so neither the text nor the time
