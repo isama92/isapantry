@@ -28,6 +28,8 @@ Only what the code does not show at a glance. The rules are in `app/core/shoppin
   for use that nobody wrote down, and what somebody asked for never comes back because of that. What was in the house
   before never counts. Below a minimum this makes no difference, because that follows the stock. It is an hour and not a
   day, because Postgres works out the list, and a day would need the timezone of the household there.
+- **A later recount upwards does not count either.** It can make up for an earlier one downwards, and then the list would
+  hide something that nobody bought. A row that stays can be taken off by hand.
 - **Fewer packs than were needed** leave the rest on the list, without the tick. Added by hand without an amount, the first
   packs are enough.
 - **An old tick never hides something.** When a product drops below its minimum its tick goes, in `record` and
@@ -46,7 +48,7 @@ Only what the code does not show at a glance. The rules are in `app/core/shoppin
 - `tests/test_shopping_races.py` runs the pairs.
 - **`on_the_list` works out the added packs once, in a subquery.** In the place of each use Postgres planned it eight times,
   and compiling that took longer than running it. With 2000 products, 100,000 changes and 300 added by hand, the two
-  queries took about 42 ms on a development machine.
+  queries took about 48 ms on a development machine.
 
 ## On the screen
 

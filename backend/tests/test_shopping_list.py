@@ -421,8 +421,18 @@ async def test_a_later_recount_leaves_the_rest_as_it_is(
     await undo_last(client, root, cola)
     assert await rows(client, url) == [("Cola", 2, True)]
 
+    # And then there is less, or the same again.
+    await recount(client, root, batch, "4", "5")
+    assert await rows(client, url) == [("Cola", 1, True)]
+    await recount(client, root, batch, "5", "3")
+    assert await rows(client, url) == [("Cola", 3, False)]
+    await recount(client, root, batch, "3", "4")
+    assert await rows(client, url) == [("Cola", 2, True)]
+
     await let_pass(db_session, timedelta(days=1))
-    await recount(client, root, batch, "4", "3")
+    await recount(client, root, batch, "4", "6")
+    assert await rows(client, url) == [("Cola", 2, True)]
+    await recount(client, root, batch, "6", "3")
     assert await rows(client, url) == [("Cola", 2, True)]
 
 

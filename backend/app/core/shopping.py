@@ -60,8 +60,8 @@ async def take_off(session: AsyncSession, product: Product) -> None:
 
 
 def _added_since(household_id: int) -> Subquery:
-    """How many packs were added after somebody asked for a product, and whether that changed after
-    somebody ticked it. What was undone does not count. Worked out once for each, and not in every
+    """How many packs were added after somebody asked for a product, and whether that ends the
+    tick of somebody. What was undone does not count. Worked out once for each, and not in every
     place that needs it, because Postgres would then plan it again and again."""
     is_added = StockChange.kind == ChangeKind.added
     of_batch = (ShoppingItem.id, BatchState.batch_id)
@@ -103,7 +103,11 @@ def _added_since(household_id: int) -> Subquery:
             func.sum(packs.c.quantity)
             .filter(packs.c.added_in > packs.c.asked_after)
             .label("asked"),
-            func.count().filter(packs.c.change_id > packs.c.ticked_after).label("since_tick"),
+            or_(
+                func.bool_or(packs.c.added_in > packs.c.ticked_after),
+                # Fewer were bought after all, so there is more to buy than somebody ticked.
+                func.sum(packs.c.quantity).filter(packs.c.change_id > packs.c.ticked_after) < 0,
+            ).label("ends_tick"),
         )
         .where(packs.c.at <= packs.c.added_at + JUST_ADDED)
         .group_by(packs.c.id)
@@ -141,7 +145,7 @@ def on_the_list(household_id: int) -> CTE:
             func.coalesce(added.c.asked, 0).label("added"),
             and_(
                 ShoppingItem.ticked_after.is_not(None),
-                func.coalesce(added.c.since_tick, 0) == 0,
+                ~func.coalesce(added.c.ends_tick, False),
             ).label("is_ticked"),
         )
         .outerjoin(stock, stock.c.product_id == Product.id)
