@@ -80,7 +80,7 @@ The main checkout is slot 0 and worktrees use 1 to 9. Without worktrees there is
 | Backend | `820${SLOT}` | 8200 | 8203 |
 | Postgres | `550${SLOT}` | 5500 | 5503 |
 
-- Before taking a slot for a worktree, look at the `.env` of every checkout in `git worktree list`.
+- Before taking a slot, look at the `.env` of every checkout in `git worktree list`, and of any other clone.
   A stopped stack still owns its slot.
 - `COMPOSE_PROJECT_NAME` is set in `.env`, and Compose prefixes volumes and networks with it. So
   `compose.yml` must never set `container_name`, or a fixed `name` on a volume or network.
@@ -132,7 +132,7 @@ docker compose exec backend ruff format .    # writes, with --check it only chec
 # the production images, run like a server does (how to build them: docs/architecture/deployment.md)
 docker/smoke-test.sh <tag>
 
-# what the pre-commit hook runs, on every file (needs `npm ci` in frontend/)
+# what the pre-commit hook runs, on every file that git knows, so `git add` a new one first
 pre-commit run --all-files
 
 # accounts
@@ -142,7 +142,7 @@ docker compose exec backend python -m app.cli seed           # fake users and ho
 docker compose exec backend python -m app.cli clear-login-throttle
 docker compose exec backend python -m app.cli unlink-sso --email member@example.com
 
-# the API by hand. All routes are on http://localhost:8200/docs
+# the API by hand, with the port of your own slot. All routes are on http://localhost:8200/docs
 curl -c /tmp/jar -H 'X-CSRF-Token: 1' --json '{"email": "member@example.com", "password": "password"}' \
   http://localhost:8200/api/v1/auth/login
 curl -b /tmp/jar http://localhost:8200/api/v1/households
@@ -198,8 +198,8 @@ apply here. Never edit it from here.
 
 **CI and the pre-commit hook**
 
-- **Do not rename a CI job, and do not add `paths-ignore` or a job-level `if`.** The job names are
-  required checks. A required check that never reports blocks the PR, and a skipped job counts
+- **Do not rename a CI job, and do not add `paths-ignore` or a job-level `if`.** Branch protection finds
+  the required checks by these names. One that never reports blocks the PR, and a skipped job counts
   as passed. Only `Publish` has an `if`, and it must never be a required check.
 - **CI reads its versions from the repository**: uv and Node from `docker/*.Dockerfile`, Python from
   `backend/.python-version` and Postgres from `compose.yml`. Never write one in the workflow, and
@@ -208,8 +208,8 @@ apply here. Never edit it from here.
   and `backend/.python-version`, ruff in `backend/uv.lock` and `.pre-commit-config.yaml`, the Node
   major in the Dockerfile and `@types/node`, and Postgres and Redis in the two Compose files.
   Dependabot leaves ruff alone for this reason.
-- **Coverage counts files that no test imports.** The settings and the few exclusions, each with its
-  reason, are in `backend/pyproject.toml` and `frontend/vite.config.ts`.
+- **The settings of the coverage** and the few exclusions, each with its reason, are in
+  `backend/pyproject.toml` and `frontend/vite.config.ts`.
 
 **This repository is public**
 

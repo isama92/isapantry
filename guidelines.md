@@ -1,8 +1,8 @@
 # Guidelines
 
 How code is written here. Read it once before your first change, and then the document in
-[docs/architecture/](docs/architecture/) about the part that you touch. Each rule names a file that
-follows it. Copy from there.
+[docs/architecture/](docs/architecture/) about the part that you touch. Most sections name a file to
+copy from.
 
 Setup and pull requests are in [CONTRIBUTING.md](CONTRIBUTING.md), and the commands in
 [CLAUDE.md](CLAUDE.md#commands).
@@ -43,7 +43,8 @@ Everything that waits is async. Annotate every signature.
 - A new row answers 201 with the row, and a delete answers 204.
 - **Commit once, at the end**, and call `log_event` after that. Only events about accounts and
   households are logged, with ids and never with what somebody typed.
-- **A list that can grow is a `Page`**, as in `api/v1/admin_users.py`. Its order ends with the id, or
+- **A list without a natural limit is a `Page`**, as in `api/v1/admin_users.py` and `pages/admin/Users.tsx`. A
+  short one, such as the households of a user, is a plain list. Its order ends with the id, or
   a row could be on two pages. Search with `icontains(term, autoescape=True)`.
 - Never add `CORSMiddleware`. The [CSRF protection](docs/architecture/auth.md#csrf) depends on it.
 
@@ -54,7 +55,7 @@ Everything in the pantry belongs to a household, so this is the normal case.
 - **Put `household_id` in the path and take `MyHousehold`.** It answers somebody from outside with the
   same 404 as for an unknown id. `OwnedHousehold` is for the owner only, and also locks.
 - **Give each subject a module of its own**, registered with the prefix
-  `/households/{household_id}/<subject>`.
+  `/households/{household_id}/<subject>`. Members and invitations are older, and stand in `households.py`.
 - **Put the household in the query for anything inside it**, as `revoke_invitation` does:
 
   ```python
@@ -100,8 +101,8 @@ Everything in the pantry belongs to a household, so this is the normal case.
 
 Generate the migration with the [command in CLAUDE.md](CLAUDE.md#commands), read it, and commit it with
 the model. A branch adds [at most one](CLAUDE.md#migrations-the-second-branch-moves).
-**The tests never run a migration.** They create the tables from the models. Only CI builds an empty
-database from the migrations and compares it with the models. To do the same here:
+**The tests never run a migration.** They create the tables from the models. CI builds an empty database
+from the migrations and compares it with the models. To check yours here:
 
 ```bash
 docker compose exec backend alembic upgrade head
@@ -122,16 +123,20 @@ there, decide how the second one finds out.
 - **Lock with `with_for_update(key_share=True)`.** Others can then still add rows that point at the one you
   hold.
 - **Add `populate_existing=True`** when the session may have the row already. Otherwise you keep the old
-  values. `session.refresh(row, with_for_update=True)` does both.
+  values. `session.refresh(row, with_for_update={"key_share": True})` locks and reads again in one go.
 - **Lock in the same order everywhere**, or two requests wait for each other forever. A user comes before
-  a household, and several rows of one table go by id.
-- **Lock the household for a change to its members, owner or invitations**, and nothing else.
-  `MyHouseholdLocked` and `OwnedHousehold` do that. `MyHousehold` locks nothing, so a route that uses
-  stock locks the rows with that stock itself.
+  a household, a household before what is in it, and several rows of one table go by id.
+- **Lock the household for a change to itself, its members, its owner or its invitations.**
+  `MyHouseholdLocked` and `OwnedHousehold` do that.
+- **`MyHousehold` locks nothing**, so a route that uses stock locks the rows with that stock itself. When it
+  also adds a row, it first locks the household with `with_for_update(read=True, key_share=True)`. That holds
+  up nobody except a change to the household. Without it, deleting the household at that moment is a deadlock.
 - **Let a unique constraint decide**, and not a query beforehand. Call `flush`, catch the
   `IntegrityError`, roll back and answer 409, as `_flush_email` in `api/v1/admin_users.py` does.
 - **Adding a row to a household that is deleted at that moment gives an `IntegrityError` too**, and the answer
   is 404. `exc.orig.sqlstate` tells them apart: `23505` is a value that is taken, `23503` a parent that is gone.
+- **Select a row with a lock before you change it**, and answer 404 when it is gone. Without the lock, a row
+  that somebody deletes in the meantime gives a `StaleDataError`, which is not an `IntegrityError`.
 - Never wait for another server while a transaction is open.
 
 ### A setting
@@ -188,12 +193,13 @@ The first item that needs it asks the maintainer.
 `components/households/HouseholdForm.tsx` is the example.
 
 - Use `Field`, which ties the label and the hint to the input. Repeat the limits of the schema, such as
-  `required` and `maxLength`.
+  `required` and `maxLength`. A password gets no `maxLength`, because a browser cuts off what somebody pastes
+  without saying so.
 - Disable the button while saving, and send only what changed.
 - **An error stays on the page in a `FormError`. Success is a toast.** An action without a place for an
   error may use a toast for that too.
 - **Add the name of each field to `FIELD_LABELS` in `lib/validationError.ts`.** Otherwise a 422 does not
-  say which field is wrong. A message of your own validator is translated there as well.
+  say which field is wrong. A name has one label in the whole application. A message of your own validator is translated there as well.
 - Something that cannot be undone asks first, with `ConfirmButton`.
 
 ### Look and feel
@@ -206,7 +212,8 @@ The first item that needs it asks the maintainer.
 - **Add a new pair of colours to `PAIRS` in `lib/contrast.test.ts`.** It checks WCAG 2.1 AA in every theme
   with every accent.
 - **Design for a phone and one thumb.** Nothing scrolls sideways there, not even with a long name without
-  spaces. What people tap is at least 44 pixels high.
+  spaces. What people tap is at least 44 pixels high, so leave the sizes `xs`
+  and `icon-*` of `Button` alone, except `icon` itself.
 - **Some components in `ui/` were changed here**, so answer no when the shadcn CLI wants to overwrite one.
 
 [frontend.md](docs/architecture/frontend.md) has the themes, the tabs and installing.
@@ -219,19 +226,18 @@ The first item that needs it asks the maintainer.
   tests the page or route. More is in `Tabs.test.tsx`, for example.
 - **Break the code and watch the test fail.** A test for one condition has to meet all the others, or it
   passes for another reason. That is why `stranger` in `test_households.py` has a household too.
-- **Coverage of both suites is at least 95%**, and CI fails below it. It counts files that no test
-  imports. Do not exclude a file to get there.
+- **Do not exclude a file to reach the minimum coverage.** Files that no test imports count too.
 
 **Backend.** The fixtures are in `tests/conftest.py`: `client`, `make_user`, `make_household` and
 `sign_in`. A test shares one transaction with its requests, which is rolled back.
 
 **Requests at the same moment** need real connections, which is what `committed` gives.
 `tests/test_household_races.py` is the example. Its `race` holds each request at its second query until
-all of them are there. Otherwise they could run one after the other and prove nothing. Move it to `conftest.py`
-when a second file needs it. What to know:
+all of them are there. Otherwise they could run one after the other and prove nothing. Move it to `conftest.py`,
+with `world` and what they use, when a second file needs it. What to know:
 
 - The first query is the session and the second is often the check of the membership, so the requests start
-  together but nothing holds them after that. Take the lock out of the route, and check that the test fails.
+  together but nothing holds them after that. Take the lock or the constraint away, and check that the test fails.
 - It only counts `scalar`, `scalars` and `execute`, and not `refresh`, `get` or `flush`.
 - Run each pair in both orders, and check what must be true afterwards instead of who wins.
 - `committed` cleans up by deleting the households and users. A table that does not follow from those has
@@ -239,4 +245,4 @@ when a second file needs it. What to know:
 
 **Frontend.** Render the whole application with `renderApp` and answer its requests with `stubApi`, both
 in `test/utils.tsx`. Find things by their role and text, as a person would. A request without an answer
-fails.
+fails, and the page shows its general error.
