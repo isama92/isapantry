@@ -1,28 +1,19 @@
 # Frontend
 
-- **Every request goes through `src/lib/api.ts`.** It adds the CSRF header, and a 401 during a
-  session brings the user back to the login page.
-- **The backend only speaks English.** A page passes its own translated text for the refusals that
-  it expects to `errorMessage`. Field errors are translated in `src/lib/validationError.ts`.
-- **Texts are in `src/i18n/locales/`.** A key that is missing in English is a type error, and a test
-  compares the two languages. A new language also goes into `languages.ts` and into `Language` in
-  `backend/app/schemas/user.py`.
+Only what the code does not show at a glance. How to write a page, a form or a text is in the
+[guidelines](../../guidelines.md#frontend).
+
 - **The language belongs to the user** and is also remembered in the browser, for the login page.
 - **`RequireAdmin` only hides pages.** The backend checks the rights on every request.
-- **Some shadcn components were changed**, so updating them with the CLI undoes it. Buttons, inputs
-  and selects are 50 pixels high, to be easy to touch. Focus is one rule for everything in
-  `src/index.css`, and a hover never changes a colour that carries text.
-- **`useLoad` loads what a page shows**, and `reload` asks again after a change. `ConfirmButton` is a
-  button that asks first.
-- **Only hides too:** the page of a household shows its settings to the owner alone, by the `role` in
+- **Buttons, inputs and selects are 50 pixels high**, to be easy to touch. Focus is one rule for everything
+  in `src/index.css`, and a hover never changes a colour that carries text.
+- **The page of a household shows its settings to the owner alone**, by the `role` in
   the answer. When that is out of date the backend refuses, and the page says so.
 - **The login page sends people back to where they were, with the part after the `#`.** An invitation
   link needs it, because its token is there. During a single sign-on, `src/lib/sso.ts` keeps it in
   `sessionStorage`.
 - **Why a single sign-on was refused** comes as a code in the address of the login page. The codes are
   in `src/lib/sso.ts`, and a code it does not know gets a general text.
-- Tests render the whole application at an address with `renderApp` and answer its requests with
-  `stubApi`, both in `src/test/utils.tsx`.
 
 ## The shell
 
@@ -35,8 +26,6 @@
 - **`--tabs-height` and `--tabs-width`** are what the tabs take away from the page, with the safe area
   of a phone with a notch included. The page is padded with them, and `scroll-padding-bottom` keeps
   what has the focus from ending up behind the bar.
-- **Start a page with `PageTitle`, and put what is on it in a `Card`.** `RowLink` is a row in a list
-  that opens a page.
 
 ## Themes
 
@@ -60,11 +49,9 @@
   text, icons, lines and focus, and is a darker shade in Latte, where the accents are too light.
   `primary-tint` is a light wash, with `foreground` on top.
 - **`src/lib/contrast.test.ts` calculates WCAG 2.1 AA for all 56 combinations** from the real
-  stylesheet. A new pair of colours on the screen also goes into its list. It reads only hex colours,
-  `var()` and `color-mix()` in srgb.
+  stylesheet. It reads only hex colours, `var()` and `color-mix()` in srgb.
 - **An accent can be red or peach.** So an error has an icon, and a destructive button is an outline
-  while the main button is filled. Expiry dates in part 2 need words or an icon as well.
-
+  while the main button is filled.
 - **Save the profile with `saveProfile`** from `useAuth`, never with a request of your own. It sends one
   change after the other, shows a theme at once, puts it back after an error, and ignores an answer that
   comes after signing out.
@@ -73,14 +60,12 @@
 
 - **No service worker.** Browsers install an app from their menu without one, and Chrome reports no
   problem. Chrome may not offer it by itself. A worker would only add an offline page, with the risk of
-  keeping household data on the device. Should one come after all, it must never cache `/api/`, and
-  isachore describes the other mistakes to avoid.
+  keeping household data on the device. Should one come after all, it must never cache `/api/`.
 - **The icon is `public/favicon.svg`**, and the PNG files are drawn from it. `icon-maskable-512.png` and
   `apple-touch-icon.png` have no rounded corners and no transparency, because the phone cuts out its
   own shape and iOS shows black where it is transparent. After a change to the drawing, make all four
   again. Its colour is fixed and does not follow the accent. It is flamingo, a shade deeper than in
   Latte, because white is not clear enough on that one. The manifest has it too, as `background_color`.
 - `src/install.test.ts` checks the manifest, the sizes of the icons and the head of `index.html`.
-
 - **Installing needs HTTPS.**
 - How the files are served is in [deployment.md](deployment.md#the-web-server).

@@ -14,55 +14,12 @@ yet.
 
 ## Stack
 
-isapantry uses the same stack and conventions as its sibling application isachore, and reuses
-its authentication, single sign-on, households, scheduler and UI where they fit.
-
 | Layer    | Tech                                                    |
 | -------- | ------------------------------------------------------- |
 | Backend  | FastAPI, async SQLAlchemy, Alembic, Python              |
 | Frontend | React, TypeScript, Vite, Tailwind CSS, shadcn/ui        |
 | Database | PostgreSQL, and Redis for the login limit               |
 | Infra    | Docker for development and production, images on GHCR    |
-
-## Development setup
-
-You need Git and Docker with the Compose plugin.
-
-```bash
-git clone https://github.com/isama92/isapantry.git
-cd isapantry
-cp .env.example .env
-mkdir -p frontend/node_modules   # otherwise Docker creates it, owned by root
-docker compose up -d --build --wait
-```
-
-Database migrations run each time the backend container starts. There is no registration, so create
-the first admin from the command line. It asks for a password:
-
-```bash
-docker compose exec backend python -m app.cli init \
-  --email admin@example.com --first-name Test --last-name Admin
-```
-
-Then log in at <http://localhost:5180>. For a few fake users, one of them an admin, and two
-households, run `docker compose exec backend python -m app.cli seed` instead. It prints their
-password, and it refuses to run outside development.
-
-To run a second checkout at the same time, give it another `SLOT` in its `.env` before you start it.
-The slot is the last digit of every port, so slot 3 has its page on 5183.
-[CLAUDE.md](CLAUDE.md#ports-compose-names-and-volumes-one-slot-per-checkout) has the full rule, and
-the commands for tests and linting.
-
-To commit changes, install the Git hook that lints and formats them. You need
-[uv](https://docs.astral.sh/uv/) and the Node version from `docker/frontend.Dockerfile`:
-
-```bash
-uv tool install pre-commit
-pre-commit install       # once per clone, and it covers all its worktrees
-cd frontend && npm ci    # once per checkout, because the hook runs ESLint and Prettier from here
-```
-
-`docker compose down` stops the stack. Adding `-v` also deletes its database.
 
 ## Production
 
@@ -256,8 +213,7 @@ Register a confidential client with the provider, for the authorisation code flo
 | Scopes | `openid` and `email` |
 | Signing key | A key pair, such as RS256. A token signed with the client secret (HS256) is refused |
 
-Then fill in these settings in `.env`, in production and in development alike, and run
-`docker compose up -d`. A `restart` does not read them
+Then fill in these settings in `.env` and run `docker compose up -d`. A `restart` does not read them
 again.
 
 | Setting | Value |
@@ -298,6 +254,11 @@ docker compose exec backend python -m app.cli unlink-sso --email member@example.
 ```
 
 When it does not work, the log of the backend says why, in the lines with `single sign-on`.
+
+## Contributing
+
+[CONTRIBUTING.md](CONTRIBUTING.md) takes you from a clone to a running stack and a pull request. Report a
+security problem [privately](SECURITY.md).
 
 ## Licence
 
@@ -347,14 +308,15 @@ tests.
 
 "Depends on" lists what must be merged first. Each part ends with what can run in parallel.
 Items that can run in parallel may still both add a database migration, and
-[CLAUDE.md](CLAUDE.md) has the rule for that.
+[CLAUDE.md](CLAUDE.md#migrations-the-second-branch-moves) has the rule for that.
 
 ### Part 1: Initial setup
 
 **Goal:** an empty application that runs, is tested, and lets a household log in.
 
 - [x] **1.1 Skeleton and development stack.** Backend, frontend and Compose stack laid out as in
-  isachore, with the port and slot rule from [CLAUDE.md](CLAUDE.md).
+  isachore, with the port and slot rule from
+  [CLAUDE.md](CLAUDE.md#ports-compose-names-and-volumes-one-slot-per-checkout).
   - Depends on: nothing.
   - Done when: the stack starts from a fresh clone, and two worktrees and isachore can all run
     at the same time.
@@ -390,7 +352,7 @@ Items that can run in parallel may still both add a database migration, and
   - Depends on: 1.2.
   - Done when: a merge to `main` publishes images, and a server can run them without a clone of
     this repository.
-- [ ] **1.6 Contributor documentation.** Code guidelines, architecture notes, setup instructions
+- [x] **1.6 Contributor documentation.** Code guidelines, architecture notes, setup instructions
   and the commands in CLAUDE.md.
   - Depends on: 1.1 to 1.5.
   - Done when: somebody new can go from a clone to a running stack using only the documentation.
