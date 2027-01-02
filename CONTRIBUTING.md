@@ -21,7 +21,7 @@ docker compose up -d --build --wait
 docker compose exec backend python -m app.cli seed
 ```
 
-The last command adds fake users and two households, and prints the password. Log in at
+The last command adds fake users and two households with products, and prints the password. Log in at
 <http://localhost:5180> as `member@example.com`, or as `admin@example.com` to manage users. To start
 without them, [create an admin](CLAUDE.md#commands) instead.
 

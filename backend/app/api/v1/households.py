@@ -4,7 +4,7 @@ automatically, so having none is normal."""
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, HTTPException, status
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import (
@@ -23,6 +23,7 @@ from app.core.households import (
     change_owner,
     close_invitations,
     count_members,
+    current_household_id,
 )
 from app.core.security import generate_token, hash_token
 from app.models import (
@@ -41,6 +42,7 @@ from app.schemas import (
     InvitationCreated,
     InvitationRead,
     MemberRead,
+    MyHouseholdRead,
     OwnerUpdate,
 )
 
@@ -73,8 +75,8 @@ async def _delete_member(session: AsyncSession, household_id: int, user_id: int)
     await session.delete(member)
 
 
-@router.get("", response_model=list[HouseholdRead])
-async def list_households(user: CurrentUser, session: SessionDep) -> list[HouseholdRead]:
+@router.get("", response_model=list[MyHouseholdRead])
+async def list_households(user: CurrentUser, session: SessionDep) -> list[MyHouseholdRead]:
     rows = (
         await session.execute(
             select(Household, HouseholdMember.role)
@@ -84,13 +86,15 @@ async def list_households(user: CurrentUser, session: SessionDep) -> list[Househ
         )
     ).all()
     counts = await count_members(session, [household.id for household, _ in rows])
+    current_id = await current_household_id(session, user.id)
     return [
-        HouseholdRead(
+        MyHouseholdRead(
             id=household.id,
             name=household.name,
             timezone=household.timezone,
             role=role,
             member_count=counts.get(household.id, 0),
+            is_current=household.id == current_id,
         )
         for household, role in rows
     ]
@@ -130,6 +134,25 @@ async def update_household(
         setattr(access.household, field, value)
     await session.commit()
     return await read_household(session, access)
+
+
+@router.put(
+    "/{household_id}/current",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=HOUSEHOLD_NOT_FOUND,
+)
+async def choose_household(access: MyHousehold, user: CurrentUser, session: SessionDep) -> None:
+    """Makes this the household that the pantry opens with, on every device of this user."""
+    # Without a lock. When the membership ends at this moment there is nothing left to choose.
+    await session.execute(
+        update(HouseholdMember)
+        .where(
+            HouseholdMember.household_id == access.household.id,
+            HouseholdMember.user_id == user.id,
+        )
+        .values(chosen_at=datetime.now(UTC))
+    )
+    await session.commit()
 
 
 # Not a DELETE, because a proxy may drop the body of one, and in the address the name would end up

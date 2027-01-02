@@ -21,8 +21,10 @@ Only what the code does not show at a glance. How to write a page, a form or a t
   on a screen of 768 pixels and wider. Only what people use every day gets a tab. Profile, households,
   users and signing out are on the page "More".
 - **Part 2 adds List and Add between Pantry and More**, so the two that are there keep their place.
-  Scanning belongs behind Add. A search field for the pantry goes right above the tabs, within reach of
-  the thumb. Do not add a tab before its page exists.
+  Scanning belongs behind Add. The search field of the pantry is right above the tabs, within reach of the
+  thumb. Do not add a tab before its page exists.
+- **The search field of the pantry moves to the top while somebody types.** The keyboard of a phone covers
+  the bottom, and the results start at the top.
 - **`--tabs-height` and `--tabs-width`** are what the tabs take away from the page, with the safe area
   of a phone with a notch included. The page is padded with them, and `scroll-padding-bottom` keeps
   what has the focus from ending up behind the bar.

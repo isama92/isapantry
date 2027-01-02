@@ -9,7 +9,10 @@
     "firstName": "First name",
     "lastName": "Last name",
     "passwordMin": "At least 8 characters",
-    "sessionExpired": "Your session has ended. Please sign in again."
+    "sessionExpired": "Your session has ended. Please sign in again.",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {{page}} of {{pages}}"
   },
   "errors": {
     "throttled": "Too many attempts. Please try again later.",
@@ -20,7 +23,9 @@
     "tooShort_other": "Must be at least {{count}} characters",
     "tooLong_one": "Must be at most {{count}} character",
     "tooLong_other": "Must be at most {{count}} characters",
-    "unknownTimezone": "Choose a timezone from the list"
+    "unknownTimezone": "Choose a timezone from the list",
+    "invalidAmount": "Enter an amount above 0, with at most 2 decimals",
+    "invalidDays": "Enter a whole number of days, from 1 to 9999"
   },
   "nav": {
     "label": "Main navigation",
@@ -53,8 +58,7 @@
     }
   },
   "home": {
-    "greeting": "Hello {{name}}",
-    "empty": "You are signed in. The pantry itself is still being built."
+    "greeting": "Hello {{name}}"
   },
   "profile": {
     "title": "Your profile",
@@ -102,7 +106,7 @@
     "add": "Add household",
     "newTitle": "New household",
     "firstTitle": "You are not in a household yet",
-    "firstText": "A household is where the pantry will be, and you share it with the people you live with. Create one, or ask somebody for an invitation link to theirs.",
+    "firstText": "A household has one pantry, and you share it with the people you live with. Create one, or ask somebody for an invitation link to theirs.",
     "create": "Create a household",
     "created": "Household created",
     "saved": "Household saved",
@@ -140,7 +144,55 @@
     "deleteText": "This deletes the household and everything in it, for everybody. It cannot be undone.",
     "deleteName": "Type {{name}} to confirm",
     "deleteWrong": "This is not the name of the household.",
-    "deleted": "Household deleted"
+    "deleted": "Household deleted",
+    "switch": "Show the pantry of"
+  },
+  "products": {
+    "name": "Name",
+    "add": "Add",
+    "search": "Search products",
+    "firstTitle": "No products yet",
+    "firstText": "Start with something you always have in the house. A name is enough.",
+    "addFirst": "Add a product",
+    "noneFound": "No products found.",
+    "archivedCount_one": "{{count}} archived product",
+    "archivedCount_other": "{{count}} archived products",
+    "archivedTitle": "Archived products",
+    "noneArchived": "Nothing is archived.",
+    "newTitle": "New product",
+    "create": "Add product",
+    "created": "Product added",
+    "editTitle": "Edit product",
+    "savedArchived": "Saved. Somebody archived this product in the meantime, so it is not in your list.",
+    "saved": "Product saved",
+    "details": "Pack size, minimum and shelf life",
+    "optional": "(optional)",
+    "packSize": "Pack size",
+    "packLabel": "Pack size is in",
+    "pieces_one": "{{amount}} piece",
+    "pieces_other": "{{amount}} pieces",
+    "piecesLabel": "pieces",
+    "minimum": "Always have at least",
+    "minimumHint": "In packs. Half a pack is {{half}}.",
+    "packsWord": "packs",
+    "packs_one": "{{count}} pack",
+    "packs_other": "{{count}} packs",
+    "packsAndPart_one": "{{count}} pack and one at {{percent}}%",
+    "packsAndPart_other": "{{count}} packs and one at {{percent}}%",
+    "partOfPack": "One pack at {{percent}}%",
+    "shelfLife": "Usually keeps for",
+    "shelfLifeHint": "In days, from when you buy it.",
+    "daysWord": "days",
+    "nameTaken": "There is already a product with this name.",
+    "nameArchived": "There is already a product with this name, but it is archived.",
+    "restore": "Bring it back",
+    "restored": "Product is back",
+    "isArchived": "This product is archived, so it is not in your pantry list.",
+    "archive": "Archive product",
+    "archiveText": "Not buying this any more? Archive it. You can always bring it back.",
+    "archived": "Product archived",
+    "notFound": "This product does not exist, or you are not in its household.",
+    "gone": "This is no longer there, or you are no longer in this household."
   },
   "invitations": {
     "title": "Invitations",
@@ -171,9 +223,6 @@
     "none": "No users found.",
     "total_one": "{{count}} user",
     "total_other": "{{count}} users",
-    "page": "Page {{page}} of {{pages}}",
-    "previous": "Previous",
-    "next": "Next",
     "you": "You",
     "admin": "Admin",
     "disabled": "Disabled",

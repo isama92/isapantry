@@ -52,16 +52,13 @@ test.each(['/', '/households'])('explains having no household on %s', async (pat
   expect(await heading('New household')).toBeVisible()
 })
 
-test.each([{ body: [owned] }, { status: 502 }])(
-  'does not ask for a first household with %o',
-  async (answer) => {
-    stubApi({ ...signedInAs(me), [LIST]: answer })
-    renderApp('/')
+test('does not ask for a first household when the list could not be loaded', async () => {
+  stubApi({ ...signedInAs(me), [LIST]: { status: 502 } })
+  renderApp('/')
 
-    expect(await screen.findByText(/still being built/)).toBeVisible()
-    expect(screen.queryByText('You are not in a household yet')).not.toBeInTheDocument()
-  },
-)
+  expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong')
+  expect(screen.queryByText('You are not in a household yet')).not.toBeInTheDocument()
+})
 
 test('lists your households', async () => {
   const other = { ...joined, id: 8, name: 'The cabin', member_count: 1 }

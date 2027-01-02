@@ -43,6 +43,24 @@ def visible_household_ids(user_id: int) -> Select[tuple[int]]:
     return select(HouseholdMember.household_id).where(HouseholdMember.user_id == user_id)
 
 
+async def current_household_id(session: AsyncSession, user_id: int) -> int | None:
+    """The household that the pages of the pantry show to this user. It is the one they chose last,
+    or else the one they joined first. Never use this to decide what somebody may see or change.
+
+    The choice is in the membership, so it goes away together with it. Nothing has to be cleaned up
+    when somebody leaves a household or when it is deleted."""
+    return await session.scalar(
+        select(HouseholdMember.household_id)
+        .where(HouseholdMember.user_id == user_id)
+        .order_by(
+            HouseholdMember.chosen_at.desc().nulls_last(),
+            HouseholdMember.joined_at,
+            HouseholdMember.household_id,
+        )
+        .limit(1)
+    )
+
+
 async def lock_household(session: AsyncSession, household_id: int) -> Household | None:
     """Holds the household until the transaction ends. Rows that only point at it, such as a
     product, can still be added in the meantime."""

@@ -18,6 +18,14 @@ test.each([
     },
     'Email: Enter a valid email address',
   ],
+  [
+    {
+      type: 'value_error',
+      loc: ['body', 'pack_size', 'amount'],
+      msg: 'Value error, not a valid amount',
+    },
+    'Pack size: Enter an amount above 0, with at most 2 decimals',
+  ],
   [{ type: 'other', loc: ['body', 'unknown'], msg: 'Not allowed' }, 'Not allowed'],
   [{ type: 'other', msg: 'Not allowed' }, 'Not allowed'],
 ])('translates an issue', (issue, expected) => {

@@ -66,7 +66,7 @@ async def test_create_makes_you_the_owner(client: AsyncClient, owner: User) -> N
         "member_count": 1,
     }
     assert resp.json() == expected
-    assert (await client.get(HOUSEHOLDS)).json() == [expected]
+    assert (await client.get(HOUSEHOLDS)).json() == [expected | {"is_current": True}]
 
 
 @pytest.mark.parametrize(

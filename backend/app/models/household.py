@@ -52,6 +52,9 @@ class HouseholdMember(Base):
     # A plain string, so that another role needs no migration.
     role: Mapped[str] = mapped_column(String(32))
     joined_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # When this user last chose to look at this household. The latest one is their current
+    # household, see `current_household_id` in app/core/households.py.
+    chosen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class HouseholdInvitation(Base):

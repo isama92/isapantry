@@ -58,6 +58,11 @@ class HouseholdRead(BaseModel):
     member_count: int
 
 
+class MyHouseholdRead(HouseholdRead):
+    # True for exactly one of the households of a user. A preference, and never a permission.
+    is_current: bool
+
+
 class MemberRead(BaseModel):
     """What the members may know about each other. An email address is not part of it."""
 
