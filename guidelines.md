@@ -172,7 +172,7 @@ still start with the `.env` that a server already has.
 1. Its address goes in `lib/routes.ts` and `App.tsx`, the one of the API in `lib/endpoints.ts`, and the
    type of the answer in `lib/types.ts`. That type is written by hand, so keep it equal to the schema.
 2. Start with `PageTitle`, and put the rest in a `Card`. `RowLink` is a row that opens a page.
-3. Load with `useLoad`, and call `reload` after a change. It keeps the old data meanwhile, so a page about
+3. Load with `useLoad`, and call `reload` after a change, or `refresh` when nobody asked for it. It keeps the old data meanwhile, so a page about
    another item needs a `key`.
 4. Show that it is loading, that it failed, and that there is nothing yet.
 5. An address has no dot in it. The web server would take it for a file.
@@ -200,6 +200,8 @@ Hiding a button protects nothing. The backend checks every request.
   is a type error, and a test compares the two languages.
 - The Italian is informal, with "tu".
 - **A count has two keys**, ending in `_one` and `_other`. Pass it as `count`.
+- **In Italian, write `{{percent, al}}%` and not `al {{percent}}%`**, and the same with `il`. It becomes "all'80%" in front of a
+  number that starts with a vowel. A day such as "8 gen" needs it too. Another word goes in `i18n/elision.ts`.
 - **The backend only speaks English.** For each refusal that you expect, pass a translated text:
   `errorMessage(err, { 404: t('households.notFound') })`.
 - A new language also goes in `i18n/languages.ts`, `i18n/i18n.ts` and `Language` in

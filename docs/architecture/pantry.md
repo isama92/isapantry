@@ -14,6 +14,7 @@ the one of what is archived.
 - What has expired has an icon and a word besides the colour. "Today" comes along with the page, in the
   [timezone of the household](households.md#timezone).
 - **Every place is named, and not how much is where.** That is on the page of the product.
+- The line above the rows says what has expired or is about to. See [expiring.md](expiring.md).
 - **There is no button to use a pack**, because somebody who scrolls with a thumb would hit it.
 
 ## The filter
@@ -47,13 +48,12 @@ A tap on the tab while the overview is open starts over, without the search and 
 ## Speed
 
 The number of queries is the same for any number of products. With 3000 products and 6750 batches in one household, a page
-took about 35 ms on a development machine, so there is no index for it. The names are
+took about 35 ms on a development machine, so there is no index for it. The line about what expires is less than one of
+those. The names are
 [sorted without their accents](products.md#search), in an order that does not depend on the database or the language.
 
 ## What later items can use
 
-- **2.6 Expiring soon:** it is about batches and not about products, so do not build it on this list. `today_in` and the warning
-  in `PantryRow` are the same.
 - **2.7 Shopping list:** `quantity` is the exact total to compare with the minimum, and null is nothing. Compare in the database,
   because this list comes in pages. Leave out what is archived.
 - **2.8 Quick add:** the form for a new product takes a name from the state of the link, as the offer after a search does. "Add"

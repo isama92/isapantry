@@ -23,6 +23,11 @@ export const routes = {
     pattern: `${PANTRY}/:householdId/products/archived`,
     to: (householdId: Id) => `${PANTRY}/${householdId}/products/archived`,
   },
+  /** What has expired or is about to. */
+  expiring: {
+    pattern: `${PANTRY}/:householdId/expiring`,
+    to: (householdId: Id) => `${PANTRY}/${householdId}/expiring`,
+  },
   /** What is in the house of one product. Its settings are behind the pencil. */
   product: {
     pattern: `${PANTRY}/:householdId/products/:id`,

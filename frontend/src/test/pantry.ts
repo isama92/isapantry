@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import type {
-  Batch,
+  BatchInStock,
   LocationInList,
   MyHousehold,
   PantryItem,
@@ -33,7 +33,7 @@ export const milk: Product = {
 }
 export const fridge: LocationInList = { id: 1, name: 'Fridge', batch_count: 1 }
 export const cellar: LocationInList = { id: 2, name: 'Cellar', batch_count: 0 }
-export const packs: Batch = {
+export const packs: BatchInStock = {
   id: 5,
   product_id: 1,
   quantity: '3',
@@ -42,7 +42,7 @@ export const packs: Batch = {
   opened_on: null,
   expires_on_if_opened: '2027-01-05',
 }
-export const opened: Batch = { ...packs, quantity: '0.5', opened_on: '2027-01-01' }
+export const opened: BatchInStock = { ...packs, quantity: '0.5', opened_on: '2027-01-01' }
 export const refused = (status: number) => ({ status, body: { detail: 'English' } })
 
 export const inPantry: PantryItem = {
@@ -66,13 +66,15 @@ export const overview = (items: PantryItem[], more: object = {}) => ({
     in_total: items.length,
     out_total: 0,
     archived_total: 0,
+    expired_total: 0,
+    soon_total: 0,
     ...more,
   },
 })
 
 /** A backend with these packs, where every change works. */
 export function pantry(
-  batches: Batch[] = [packs],
+  batches: BatchInStock[] = [packs],
   product: Product = milk,
   last_change: StockChange | null = null,
 ) {

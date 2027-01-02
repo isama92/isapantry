@@ -8,6 +8,7 @@ import Users from '@/pages/admin/Users'
 import AddPacks from '@/pages/AddPacks'
 import ArchivedProducts from '@/pages/ArchivedProducts'
 import ChangePacks from '@/pages/ChangePacks'
+import Expiring from '@/pages/Expiring'
 import Home from '@/pages/Home'
 import Household from '@/pages/Household'
 import HouseholdCreate from '@/pages/HouseholdCreate'
@@ -28,6 +29,7 @@ export default function App() {
       <Route path={routes.login} element={<Login />} />
       <Route element={<RequireAuth />}>
         <Route path={routes.home} element={<Home />} />
+        <Route path={routes.expiring.pattern} element={<Expiring />} />
         <Route path={routes.newProduct.pattern} element={<ProductCreate />} />
         <Route path={routes.archivedProducts.pattern} element={<ArchivedProducts />} />
         <Route path={routes.product.pattern} element={<Product />} />

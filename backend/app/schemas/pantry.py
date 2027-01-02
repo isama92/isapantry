@@ -35,3 +35,7 @@ class PantryPage(Page[PantryItem]):
     out_total: int
     # And how many are archived, also with something left. It is the length of that list.
     archived_total: int
+    # How many batches have expired, and how many are about to. That is of the whole house, whatever
+    # was searched for or chosen, and together it is the length of that list.
+    expired_total: int
+    soon_total: int

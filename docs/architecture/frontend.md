@@ -19,7 +19,8 @@ Only what the code does not show at a glance. How to write a page, a form or a t
 - **A list with a search goes back to where somebody was** in it, with `usePagedSearch`. Every other page starts at its
   top, which `useStartAtTop` does. See [pantry.md](pantry.md#coming-back).
 - **What depends on today loads again with `useOnReturn`**, because an app on a phone stays open for days. It never
-  replaces what somebody typed.
+  replaces what somebody typed. A list about dates uses `useKeepFresh`, which also does it while the page
+  [stays open](expiring.md#while-it-is-open).
 - **A field for a date belongs in a form with a submit button.** A date that is half typed has an empty value, and only
   the browser knows the difference with no date. Without the submit, it would be saved as none.
 - **The login page sends people back to where they were, with the part after the `#`.** An invitation

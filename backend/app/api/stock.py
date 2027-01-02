@@ -8,8 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from app.core.stock import LockedStock, hold_for_change, last_change_id, lock_stock
-from app.models import BatchState, Household, Product, StockChange, User
-from app.schemas import PersonRead, StockChangeRead
+from app.models import Batch, BatchState, Household, Location, Product, StockChange, User
+from app.schemas import BatchRead, LocationRead, PersonRead, StockChangeRead
 
 
 def _no_product() -> HTTPException:
@@ -35,6 +35,17 @@ async def find_product(session: AsyncSession, household_id: int, product_id: int
     if product is None:
         raise _no_product()
     return product
+
+
+def read_batch(batch: Batch, location: Location | None) -> BatchRead:
+    return BatchRead(
+        id=batch.id,
+        product_id=batch.product_id,
+        quantity=batch.quantity,
+        expires_on=batch.expires_on,
+        location=LocationRead.model_validate(location) if location else None,
+        opened_on=batch.opened_on,
+    )
 
 
 def _person(user: User | None) -> PersonRead | None:

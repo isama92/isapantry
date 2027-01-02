@@ -120,6 +120,9 @@ export type PantryPage = Page<PantryItem> & {
   /** And how many that are not in the house, without the archived ones. */
   out_total: number
   archived_total: number
+  /** How many batches have expired or are about to, whatever was searched for or chosen. */
+  expired_total: number
+  soon_total: number
 }
 
 /**
@@ -134,6 +137,9 @@ export type Batch = {
   location: Location | null
   /** The day on which it was opened, or null when it is closed. */
   opened_on: string | null
+}
+
+export type BatchInStock = Batch & {
   /** What to suggest as the date when a pack is opened today. */
   expires_on_if_opened: string | null
 }
@@ -164,9 +170,28 @@ export type Stock = {
   today: string
   /** What to suggest for a pack that is bought today. */
   suggested_expires_on: string | null
-  batches: Batch[]
+  batches: BatchInStock[]
   /** The newest one, also when it was undone. */
   last_change: StockChange | null
+}
+
+/** A batch that has expired or is about to. */
+export type ExpiringBatch = Batch & {
+  product_name: string
+  is_archived: boolean
+  /** From today in the household. Zero is today, and below zero it has expired. */
+  days_left: number
+  /** Whether the product has other batches, with any date. */
+  has_others: boolean
+}
+
+export type ExpiringPage = Page<ExpiringBatch> & {
+  /** In the household, which can be another day than here. */
+  today: string
+  /** The last day that counts is this many days after today. */
+  soon_days: number
+  /** The newest change of something that was in this list, also when it was undone. */
+  last_change: { product_name: string; change: StockChange } | null
 }
 
 /** What to use or throw away. Without a batch it goes on in the next one. */

@@ -1,5 +1,6 @@
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
+import { ELISIONS } from './elision'
 import { DEFAULT_LANGUAGE, isLanguage, LANGUAGES, type Language } from './languages'
 import en from './locales/en.json'
 import it from './locales/it.json'
@@ -25,6 +26,8 @@ void i18n.use(initReactI18next).init({
   // The texts are in the bundle, so there is nothing to wait for.
   react: { useSuspense: false },
 })
+
+for (const [word, format] of ELISIONS) i18n.services.formatter?.add(word, format)
 
 /** Changes the language and remembers it in this browser, also for the login page. */
 export function changeLanguage(language: Language): Promise<unknown> {
