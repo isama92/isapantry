@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import type { Batch, MyHousehold, Product } from '@/lib/types'
+import type { BatchInStock, MyHousehold, Product } from '@/lib/types'
 import { heading, member as me, renderApp, signedInAs, stubApi } from '@/test/utils'
 
 const LIST = 'GET /api/v1/households'
@@ -64,10 +64,10 @@ const overview = (...names: string[]) => ({
 const MILK = 'Milk 1 pack No location '
 const FIREWOOD = 'Firewood 1 pack No location '
 const STOCK = 'GET /api/v1/households/7/batches'
-const stock = (batches: Batch[] = []) => ({
+const stock = (batches: BatchInStock[] = []) => ({
   body: { today: '2027-01-02', suggested_expires_on: null, batches },
 })
-const pack: Batch = {
+const pack: BatchInStock = {
   id: 5,
   product_id: 1,
   quantity: '1',

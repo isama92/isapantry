@@ -15,12 +15,12 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { api, errorMessage } from '@/lib/api'
-import type { Batch, Product } from '@/lib/types'
+import type { BatchInStock, Product } from '@/lib/types'
 
 type Props = {
   path: string
   product: Product
-  batch: Batch
+  batch: BatchInStock
   /** What was typed on the page would get lost, so that has to be saved first. */
   blocked: boolean
   onOpened: () => void

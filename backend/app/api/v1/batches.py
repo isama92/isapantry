@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import CurrentUser, MyHousehold, RowId, SessionDep
 from app.api.responses import refusal
-from app.api.stock import find_product, hold, lock_product, read_changes
+from app.api.stock import find_product, hold, lock_product, read_batch, read_changes
 from app.core.households import today_in
 from app.core.stock import LockedStock, in_order_of_use, record
 from app.models import PACK, Batch, ChangeKind, Location, Product
@@ -21,7 +21,6 @@ from app.schemas import (
     BatchOpen,
     BatchRead,
     BatchUpdate,
-    LocationRead,
     Stock,
 )
 from app.schemas.common import MAX_ID
@@ -31,17 +30,6 @@ router = APIRouter()
 NOT_FOUND = refusal(
     404, "No household with this id that the user is in, or something else is not in it"
 )
-
-
-def _read(batch: Batch, location: Location | None) -> BatchRead:
-    return BatchRead(
-        id=batch.id,
-        product_id=batch.product_id,
-        quantity=batch.quantity,
-        expires_on=batch.expires_on,
-        location=LocationRead.model_validate(location) if location else None,
-        opened_on=batch.opened_on,
-    )
 
 
 def _after(today: date, days: int | None) -> date | None:
@@ -103,7 +91,7 @@ async def list_batches(
         suggested_expires_on=_after(today, product.shelf_life_days),
         batches=[
             BatchInStock(
-                **_read(batch, locations[batch]).model_dump(),
+                **read_batch(batch, locations[batch]).model_dump(),
                 expires_on_if_opened=_if_opened(batch, product, today),
             )
             for batch in in_order_of_use(locations)
@@ -132,7 +120,7 @@ async def create_batch(
     session.add(batch)
     await record(session, stock, ChangeKind.added, user.id)
     await session.commit()
-    return _read(batch, location)
+    return read_batch(batch, location)
 
 
 @router.patch(
@@ -169,7 +157,7 @@ async def update_batch(
     kind = ChangeKind.corrected if recounted else ChangeKind.edited
     await record(session, stock, kind, user.id)
     await session.commit()
-    return _read(batch, location)
+    return read_batch(batch, location)
 
 
 @router.post(
@@ -210,7 +198,7 @@ async def open_pack(
     opened.expires_on = payload.expires_on
     await record(session, stock, ChangeKind.opened, user.id)
     await session.commit()
-    return _read(opened, location)
+    return read_batch(opened, location)
 
 
 @router.delete("/{batch_id}", status_code=status.HTTP_204_NO_CONTENT, responses=NOT_FOUND)

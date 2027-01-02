@@ -88,6 +88,27 @@
     "outCount_other": "{{count}} not in the house",
     "addSearched": "Add \"{{name}}\""
   },
+  "expiring": {
+    "title": "Expiring soon",
+    "expired": "Expired",
+    "expiredCount_one": "{{count}} expired",
+    "expiredCount_other": "{{count}} expired",
+    "soonCount_one": "{{count}} expiring soon",
+    "soonCount_other": "{{count}} expiring soon",
+    "soon_one": "In the next {{count}} day",
+    "soon_other": "In the next {{count}} days",
+    "expiredOn": "Expired {{day}}",
+    "yesterday": "Expired yesterday",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "inDays_one": "In {{count}} day, {{day}}",
+    "inDays_other": "In {{count}} days, {{day}}",
+    "opened": "opened {{day}}",
+    "use": "Use, {{name}}, {{packs}}, {{when}}",
+    "none": "Nothing expires soon",
+    "noneText_one": "Here you find what has expired, or expires within {{count}} day.",
+    "noneText_other": "Here you find what has expired, or expires within {{count}} days."
+  },
   "profile": {
     "title": "Your profile",
     "personal": "Personal details",

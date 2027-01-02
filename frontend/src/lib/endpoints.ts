@@ -26,6 +26,7 @@ export const endpoints = {
   },
   /** What is in the house, with a total per product. */
   pantry: (householdId: number | string) => `/api/v1/households/${householdId}/pantry`,
+  expiring: (householdId: number | string) => `/api/v1/households/${householdId}/expiring`,
   batches: {
     root: (householdId: number | string) => `/api/v1/households/${householdId}/batches`,
     ofProduct: (householdId: number | string, productId: number | string) =>

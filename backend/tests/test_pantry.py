@@ -77,6 +77,8 @@ async def test_an_empty_household(client: AsyncClient, root: str) -> None:
         "in_total": 0,
         "out_total": 0,
         "archived_total": 0,
+        "expired_total": 0,
+        "soon_total": 0,
     }
 
 

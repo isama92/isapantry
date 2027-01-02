@@ -30,6 +30,8 @@ Optional, and only useful for what keeps shorter once opened. It marks the pack 
 - **The suggested date** is today plus the days that the product keeps once opened, and never later than the date
   that the pack has already. Without that setting it is that date. A person may still choose any date or
   none, also a later one.
+- **`expires_on` is that new date from then on.** Never work it out again from `opened_on`. A list that shows the date also
+  shows that the pack is opened, because that explains it.
 - **`opened_on` is the day in the household**, and not a moment, for the same reason as an expiry date.
 - **Taking it back** is done by [undoing](stock.md#undo) it, as long as nothing else changed. Then the pack also goes back to
   the others, with its old date. After that there is a tick on the page of the packs. It only takes the mark away.
@@ -40,8 +42,3 @@ Optional, and only useful for what keeps shorter once opened. It marks the pack 
 
 A change of a batch is a change of the stock of its product. [stock.md](stock.md#locks) has the locks, and how it
 is recorded.
-
-## What later items have to do with it
-
-- **2.6 Expiring soon:** nothing special. `expires_on` of an opened pack is already its shorter date, so
-  never work it out again from `opened_on`. Show that it is opened, because that explains the date.

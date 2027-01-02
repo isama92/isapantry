@@ -7,6 +7,7 @@ from app.api.v1 import (
     admin_users,
     auth,
     batches,
+    expiring,
     health,
     households,
     invitations,
@@ -32,6 +33,12 @@ api_router.include_router(
     pantry.router,
     prefix="/households/{household_id}/pantry",
     tags=["pantry"],
+    responses=UNAUTHENTICATED,
+)
+api_router.include_router(
+    expiring.router,
+    prefix="/households/{household_id}/expiring",
+    tags=["expiring"],
     responses=UNAUTHENTICATED,
 )
 api_router.include_router(

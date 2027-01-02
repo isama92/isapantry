@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, expect, test } from 'vitest'
-import type { Batch, Product, StockChange } from '@/lib/types'
+import type { BatchInStock, Product, StockChange } from '@/lib/types'
 import {
   API,
   PAGE,
@@ -33,9 +33,9 @@ const used: StockChange = {
   can_undo: true,
 }
 const undone: StockChange = { ...used, is_undone: true, undone_by: used.by, can_undo: false }
-const closed: Batch = { ...packs, id: 6, quantity: '2', opened_on: null }
+const closed: BatchInStock = { ...packs, id: 6, quantity: '2', opened_on: null }
 
-type Shown = { batches: Batch[]; change?: StockChange | null }
+type Shown = { batches: BatchInStock[]; change?: StockChange | null }
 /** Shows the next of these after every change that worked, and the last one from then on. */
 function changing(states: Shown[], product: Product = milk) {
   const answers = [...states]

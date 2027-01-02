@@ -11,8 +11,8 @@ from a farmers market.
 **Status: a household can keep track of what is in the house, where it is, and when it expires.** People can
 log in, also through single sign-on, create a household and invite others to it, and an admin can manage
 the users. The first page shows everything in the house, with a search and a filter by location. What
-somebody uses or throws away is recorded, and the last change can be undone. A view of what expires soon and a
-shopping list are not there yet.
+somebody uses or throws away is recorded, and the last change can be undone. A line on that page leads to what
+has expired or is about to. A shopping list is not there yet.
 
 ## Stack
 
@@ -407,7 +407,7 @@ somebody needs them.
   - Depends on: 2.3.
   - Done when: a person can find out whether something is in the house, and where, from the
     first screen.
-- [ ] **2.6 Expiring soon.** A view of what has expired or is about to, by the household's own
+- [x] **2.6 Expiring soon.** A view of what has expired or is about to, by the household's own
   calendar day.
   - Depends on: 2.3.
   - Done when: a batch moves through the view on the right day in the household's timezone.

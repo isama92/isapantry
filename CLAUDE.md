@@ -5,7 +5,8 @@ it expires. Phone-first, with optional links to Albert Heijn (AH).
 
 **Only accounts, households, products, locations, batches and their history exist**: login, also through single sign-on, a profile, user
 administration, households with members and invitations, and products, locations and
-what is in the house per household, which people can find, use, throw away, correct and undo. This file describes what is already true.
+what is in the house per household, which people can find, use, throw away, correct and undo, with a list of what
+expires soon. This file describes what is already true.
 
 ## Read this first
 
@@ -178,7 +179,8 @@ an error.
 | Which household a page shows | [guidelines.md](guidelines.md#which-household-a-page-is-about) |
 | Products: names, search, amounts, archiving | [docs/architecture/products.md](docs/architecture/products.md) |
 | The first page: totals, the first date, the filter, what is hidden | [docs/architecture/pantry.md](docs/architecture/pantry.md) |
-| Batches, opening a pack, what 2.6 has to do | [docs/architecture/batches.md](docs/architecture/batches.md) |
+| What expires soon: which days count, the line, the undo, what 3.4 can use | [docs/architecture/expiring.md](docs/architecture/expiring.md) |
+| Batches, opening a pack | [docs/architecture/batches.md](docs/architecture/batches.md) |
 | Changing stock: the order of use, its history, undo, locks | [docs/architecture/stock.md](docs/architecture/stock.md) |
 | Locations: the first three, the order, removing | [docs/architecture/locations.md](docs/architecture/locations.md) |
 | Expiry dates, and what "today" is | [docs/architecture/households.md](docs/architecture/households.md#timezone) |

@@ -12,27 +12,26 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
-import {
-  addAmounts,
-  isMore,
-  packsInWords,
-  parseAmount,
-  showAmount,
-  showPacks,
-  takeAmount,
-} from '@/lib/amount'
+import { isMore, packsInWords, parseAmount, showAmount, showPacks, takeAmount } from '@/lib/amount'
 import { ApiError, errorMessage } from '@/lib/api'
-import type { Batch, Product, Stock, StockUse } from '@/lib/types'
+import type { Batch, StockUse } from '@/lib/types'
 import { firstPack } from '@/lib/firstPack'
 import { isUnsure, useStockUse } from '@/lib/useStockUse'
 
 type Props = {
   householdId: string
-  product: Product
-  /** As it was when somebody asked for this. It stays, so that the same button is the same request. */
-  stock: Stock
-  /** The packs to take from. Without it, an amount goes on in the next ones. */
-  picked: Batch | null
+  product: { id: number; name: string }
+  today: string
+  /**
+   * The packs to take from, or to start with. They are as they were when somebody asked for this, so
+   * that the same button is the same request.
+   */
+  batch: Batch
+  /** How much there is of the product, for an amount that goes on in the next packs. Without it only
+   * the `batch` counts. */
+  total?: string
+  /** Whether there are other packs of the product. */
+  hasOthers: boolean
   onDone: () => void
   /** Somebody changed the picked packs, so nothing here is right any more. */
   onChanged: () => void
@@ -50,8 +49,10 @@ const PARTS = [
 export default function UsePacks({
   householdId,
   product,
-  stock,
-  picked,
+  today,
+  batch,
+  total,
+  hasOthers,
   onDone,
   onChanged,
   onClose,
@@ -70,10 +71,9 @@ export default function UsePacks({
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
-  const batch = picked ?? stock.batches[0]
   const first = firstPack(batch)
   const several = isMore(batch.quantity, '1')
-  const available = picked ? picked.quantity : addAmounts(stock.batches.map((one) => one.quantity))
+  const available = total ?? batch.quantity
   const choices = [
     ...PARTS.filter(([part]) => isMore(first, part)).map(
       ([part, label]) => [part, t(label)] as const,
@@ -84,7 +84,7 @@ export default function UsePacks({
   /** What stays in the row, and a percentage by itself only when that is about its one pack. */
   function leaves(part: string) {
     const left = takeAmount(batch.quantity, part)
-    if (!left) return stock.batches.length > 1 ? t('use.leavesOthers') : t('use.finishes')
+    if (!left) return hasOthers ? t('use.leavesOthers') : t('use.finishes')
     const [whole, decimals = ''] = left.split('.')
     return several
       ? t('use.leaves', { count: Number(whole) + (decimals ? 1 : 0), packs: showPacks(left, t) })
@@ -137,7 +137,7 @@ export default function UsePacks({
       event.currentTarget.querySelector<HTMLInputElement>('[name="quantity"]')!.focus()
       return
     }
-    void take(amount, picked)
+    void take(amount, total === undefined ? batch : null)
   }
 
   return (
@@ -159,9 +159,9 @@ export default function UsePacks({
         <AlertDialogHeader className="place-items-start text-left">
           <AlertDialogTitle>{t('use.title', { name: product.name })}</AlertDialogTitle>
           <p className="text-sm text-muted-foreground">
-            {picked ? t('use.from') : t('use.firstFrom')}
+            {total === undefined ? t('use.from') : t('use.firstFrom')}
           </p>
-          <PackDetails batch={batch} today={stock.today} />
+          <PackDetails batch={batch} today={today} />
         </AlertDialogHeader>
         <fieldset className="grid grid-cols-2 gap-1 rounded-[0.875rem] border-[1.5px] border-input p-1">
           <legend className="sr-only">{t('use.kind')}</legend>

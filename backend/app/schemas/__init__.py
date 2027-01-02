@@ -7,6 +7,7 @@ from app.schemas.batch import (
     Stock,
 )
 from app.schemas.common import ErrorDetail, Page
+from app.schemas.expiring import ExpiringBatch, ExpiringChange, ExpiringPage
 from app.schemas.health import HealthRead
 from app.schemas.household import (
     HouseholdCreate,
@@ -57,6 +58,9 @@ __all__ = [
     "BatchRead",
     "BatchUpdate",
     "ErrorDetail",
+    "ExpiringBatch",
+    "ExpiringChange",
+    "ExpiringPage",
     "HealthRead",
     "HouseholdCreate",
     "HouseholdDelete",

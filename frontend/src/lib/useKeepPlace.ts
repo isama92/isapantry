@@ -2,7 +2,13 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useLocation, useNavigationType } from 'react-router'
 
 /** How far down somebody was on a page in the history, and which link they opened from there. */
-const places = new Map<string, { top: number; opened: string | null }>()
+const places = new Map<string, { top: number; opened: string | null; nth: number }>()
+
+/** A list can have several links to the same page. */
+const linksTo = (href: string | null) =>
+  [...document.querySelectorAll<HTMLElement>('main a')].filter(
+    (link) => link.getAttribute('href') === href,
+  )
 
 /**
  * For a list: back where somebody was when they come back to it, and with the focus on the row that
@@ -20,16 +26,19 @@ export function useKeepPlace(ready: boolean) {
     const place = isBack && places.get(key)
     if (!place) return
     window.scrollTo(0, place.top)
-    const links = [...document.querySelectorAll<HTMLElement>('main a')]
-    links.find((link) => link.getAttribute('href') === place.opened)?.focus({ preventScroll: true })
+    const links = linksTo(place.opened)
+    const link = links[place.nth] ?? links[0]
+    link?.focus({ preventScroll: true })
   }, [ready, isBack, key])
 
   useLayoutEffect(
     () => () => {
       // Without rows there is no place, and the one from before still counts.
       if (!settled.current) return
-      const opened = document.activeElement?.closest('main a')?.getAttribute('href') ?? null
-      places.set(key, { top: window.scrollY, opened })
+      const link = document.activeElement?.closest<HTMLElement>('main a')
+      const opened = link?.getAttribute('href') ?? null
+      const nth = link ? linksTo(opened).indexOf(link) : 0
+      places.set(key, { top: window.scrollY, opened, nth })
     },
     [key],
   )

@@ -1,4 +1,11 @@
-import { ArchiveIcon, CircleSlashIcon, HouseIcon, PlusIcon } from 'lucide-react'
+import {
+  ArchiveIcon,
+  CalendarClockIcon,
+  ChevronRightIcon,
+  CircleSlashIcon,
+  HouseIcon,
+  PlusIcon,
+} from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -15,7 +22,7 @@ import { routes } from '@/lib/routes'
 import type { LocationInList, PantryPage } from '@/lib/types'
 import { CAME_FROM_HERE } from '@/lib/useGoBack'
 import { useLoad } from '@/lib/useLoad'
-import { useOnReturn } from '@/lib/useOnReturn'
+import { useKeepFresh } from '@/lib/useKeepFresh'
 import { usePagedSearch, type SearchState } from '@/lib/usePagedSearch'
 
 /** The filter is one of these, or the id of a location. Empty is everything in the house. */
@@ -44,9 +51,9 @@ export default function PantryList({ householdId }: { householdId: number }) {
     Boolean(value) && value !== NOT_IN_HOUSE && value !== NOWHERE
 
   // Another day, or something that somebody else did.
-  useOnReturn(() => {
-    list.reload()
-    locations.reload()
+  useKeepFresh(() => {
+    list.refresh()
+    locations.refresh()
   })
 
   // Somebody removed the chosen location. What was in it has none now.
@@ -81,6 +88,15 @@ export default function PantryList({ householdId }: { householdId: number }) {
   const empty = searched
     ? t(place || isOut ? 'pantry.notFoundHere' : 'products.noneFound')
     : t(place ? 'pantry.emptyPlace' : isOut ? 'pantry.nothingOut' : 'pantry.nothingIn')
+
+  const warning =
+    pantry &&
+    [
+      pantry.expired_total > 0 && t('expiring.expiredCount', { count: pantry.expired_total }),
+      pantry.soon_total > 0 && t('expiring.soonCount', { count: pantry.soon_total }),
+    ]
+      .filter(Boolean)
+      .join(', ')
 
   /** For a button that is gone once the other rows are there, and the focus with it. */
   function leadTo(next: string) {
@@ -135,6 +151,17 @@ export default function PantryList({ householdId }: { householdId: number }) {
           tabIndex={-1}
           className="flex flex-col items-start gap-4 max-md:pb-17 [&_a]:scroll-mt-24 max-md:[&_a]:scroll-mb-20 [&_button]:scroll-mt-24 max-md:[&_button]:scroll-mb-20"
         >
+          {/* About the whole house, so not next to a search or a filter. */}
+          {warning && !searched && !place && !isOut && (
+            <Link
+              to={routes.expiring.to(householdId)}
+              className="flex min-h-11 w-full items-center gap-2.5 rounded-[0.875rem] bg-primary-tint px-4 py-2 font-semibold"
+            >
+              <CalendarClockIcon aria-hidden className="size-5 shrink-0 text-primary-strong" />
+              <span className="min-w-0 flex-1">{warning}</span>
+              <ChevronRightIcon aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+            </Link>
+          )}
           {nothingYet && (
             <Card className="w-full">
               <CardHeader>

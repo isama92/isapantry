@@ -8,6 +8,7 @@ from sqlalchemy import ColumnElement, and_, exists, func, or_, select
 
 from app.api.deps import MyHousehold, SessionDep
 from app.api.responses import refusal
+from app.core.expiring import count_urgent
 from app.core.households import today_in
 from app.db.names import name_contains, without_accents
 from app.models import Batch, Location, Product
@@ -121,13 +122,17 @@ async def list_pantry(
             has_no_location=any(place is None for place, *_ in there),
         )
 
+    today = today_in(access.household)
+    expired_total, soon_total = await count_urgent(session, household_id, today)
     return PantryPage(
         items=[read(product) for product in products],
         total=total,
         page=page,
         page_size=page_size,
-        today=today_in(access.household),
+        today=today,
         in_total=in_total,
         out_total=out_total,
         archived_total=archived_total,
+        expired_total=expired_total,
+        soon_total=soon_total,
     )

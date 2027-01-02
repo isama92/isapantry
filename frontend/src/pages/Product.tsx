@@ -1,22 +1,23 @@
 import { HistoryIcon, PencilIcon, PlusIcon } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
 import FormError from '@/components/FormError'
 import PageTitle from '@/components/PageTitle'
-import ChangeText from '@/components/packs/ChangeText'
+import LastChange from '@/components/packs/LastChange'
 import PackList from '@/components/packs/PackList'
-import UndoButton from '@/components/packs/UndoButton'
 import UsePacks from '@/components/packs/UsePacks'
 import { usePackSize } from '@/components/products/usePackSize'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { addAmounts } from '@/lib/amount'
 import { ApiError, api, errorMessage } from '@/lib/api'
 import { endpoints } from '@/lib/endpoints'
 import { firstPack } from '@/lib/firstPack'
 import { routes } from '@/lib/routes'
 import type { Batch, Stock } from '@/lib/types'
+import { useAfterChange } from '@/lib/useAfterChange'
 import { CAME_FROM_HERE } from '@/lib/useGoBack'
 import { useHouseholdName } from '@/lib/useHouseholdName'
 import { useOnReturn } from '@/lib/useOnReturn'
@@ -40,25 +41,17 @@ function ProductPage({ householdId, id }: { householdId: string; id: string }) {
   const { send, forget } = useStockUse(householdId, Number(id))
   // What the question is about, for as long as it is open.
   const [asking, setAsking] = useState<{ stock: Stock; picked: Batch | null } | null>(null)
-  // What was on the screen before the last change. Until it is replaced, the next one has to wait.
-  const [old, setOld] = useState<Stock | null>(null)
   const [stockError, setStockError] = useState<string | null>(null)
   // The packs for which there was no answer, so nobody knows if it worked. The same button sends the
   // very same again, until the page knows what is there.
   const [unsure, setUnsure] = useState<Stock | null>(null)
-  const lastChange = useRef<HTMLDivElement>(null)
 
   useOnReturn(reload)
 
   const shown = data?.stock
+  const { isOld, markOld, lastChange } = useAfterChange(shown)
   // Also after an undo, when the same packs are there again and using one is something new.
   useEffect(() => forget.current(), [forget, shown])
-  useEffect(() => {
-    // What was pressed can be gone after a change, and the focus with it.
-    if (old && shown !== old && document.activeElement === document.body)
-      lastChange.current?.focus({ preventScroll: true })
-  }, [old, shown])
-
   if (!data && loadError) return <FormError>{loadError}</FormError>
   if (!data) return <p className="text-muted-foreground">{t('common.loading')}</p>
   const { product, stock } = data
@@ -80,7 +73,7 @@ function ProductPage({ householdId, id }: { householdId: string; id: string }) {
   /** After anything that happened to the stock, whether it worked or not. */
   function onChanged(problem: string | null) {
     setStockError(problem)
-    setOld(stock)
+    markOld()
     setUnsure(null)
     setAsking(null)
     reload()
@@ -88,12 +81,12 @@ function ProductPage({ householdId, id }: { householdId: string; id: string }) {
 
   const next = stock.batches.at(0)
   const started = next && (next.opened_on !== null || firstPack(next) !== '1')
-  const waiting = busy || stock === old
+  const waiting = busy || isOld
 
   /** Whether the packs on the screen are the ones to change. */
   function isReady() {
     // On a bad connection, pressing again is how to get them.
-    if (!busy && stock === old && loadError) reload()
+    if (!busy && isOld && loadError) reload()
     return !waiting
   }
 
@@ -128,8 +121,6 @@ function ProductPage({ householdId, id }: { householdId: string; id: string }) {
   }
 
   const message = unsure === stock ? t('use.unsure') : stockError
-  // Only of today, because nobody looks for an undo of last week here. That is in the history.
-  const change = stock.last_change?.at.startsWith(stock.today) ? stock.last_change : null
   const size = product.pack_size && t('products.perPack', { size: packSize(product.pack_size) })
   return (
     <div
@@ -182,23 +173,15 @@ function ProductPage({ householdId, id }: { householdId: string; id: string }) {
       {/* Near the thumb on a phone, where the pantry has its filter. */}
       <div className="flex flex-col gap-2 max-md:fixed max-md:inset-x-0 max-md:bottom-(--tabs-height) max-md:z-10 max-md:border-t max-md:bg-background max-md:px-3 max-md:py-2 max-md:not-has-[a,button,p,s]:hidden">
         <FormError>{message}</FormError>
-        <div
+        <LastChange
           ref={lastChange}
-          tabIndex={-1}
-          className={change ? 'flex items-center justify-between gap-3 px-2' : undefined}
-        >
-          <div role="status" className="flex min-w-0 flex-1">
-            {change && <ChangeText change={change} />}
-          </div>
-          {change?.can_undo && (
-            <UndoButton
-              key={change.id}
-              householdId={householdId}
-              changeId={change.id}
-              onAnswer={onChanged}
-            />
-          )}
-        </div>
+          householdId={householdId}
+          change={stock.last_change}
+          today={stock.today}
+          onUndone={onChanged}
+          isOld={isOld}
+          onRetry={isReady}
+        />
         {next ? (
           <div className="flex flex-wrap gap-2">
             <Button
@@ -228,8 +211,12 @@ function ProductPage({ householdId, id }: { householdId: string; id: string }) {
         <UsePacks
           householdId={householdId}
           product={product}
-          stock={asking.stock}
-          picked={asking.picked}
+          today={asking.stock.today}
+          batch={asking.picked ?? asking.stock.batches[0]}
+          total={
+            asking.picked ? undefined : addAmounts(asking.stock.batches.map((one) => one.quantity))
+          }
+          hasOthers={asking.stock.batches.length > 1}
           onDone={() => onChanged(null)}
           onChanged={() => onChanged(t('use.changed'))}
           onClose={(mayHaveWorked) => {
