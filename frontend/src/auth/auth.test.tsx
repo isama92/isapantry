@@ -31,7 +31,7 @@ test('submits with Enter, also from the checkbox', async () => {
   screen.getByLabelText('Keep me signed in').focus()
   await user.keyboard('{Enter}')
 
-  expect(await heading('Hello Test')).toBeVisible()
+  expect(await screen.findByText('Hello Test')).toBeVisible()
   expect(api.sent('POST', '/api/v1/auth/login')).toMatchObject([{ remember: false }])
 })
 
@@ -72,32 +72,48 @@ test('skips the login page with a session', async () => {
   stubApi(signedInAs(member))
   renderApp('/login')
 
-  expect(await heading('Hello Test')).toBeVisible()
+  expect(await screen.findByText('Hello Test')).toBeVisible()
 })
 
-test('uses the language of the user, and keeps it for the login page', async () => {
+test('uses the language and theme of the user, and keeps them for the login page', async () => {
   stubApi({
-    ...signedInAs({ ...member, language: 'it' }),
+    ...signedInAs({ ...member, language: 'it', theme: 'frappe', accent_color: 'peach' }),
     'POST /api/v1/auth/logout': { status: 204 },
   })
-  const user = renderApp('/')
+  const root = document.documentElement
+  const user = renderApp('/more')
 
-  expect(await heading('Ciao Test')).toBeVisible()
-  expect(document.documentElement.lang).toBe('it')
+  expect(await heading('Altro')).toBeVisible()
+  expect(root.lang).toBe('it')
+  expect(root.dataset).toMatchObject({ theme: 'frappe', accent: 'peach' })
   await user.click(screen.getByRole('button', { name: 'Esci' }))
 
   expect(await heading('Accedi')).toBeVisible()
   expect(localStorage.getItem('isapantry-language')).toBe('it')
+  expect(localStorage.getItem('isapantry-theme')).toBe('frappe')
+  expect(root.dataset).toMatchObject({ theme: 'frappe', accent: 'peach' })
+})
+
+test('does not keep the theme of somebody else', async () => {
+  localStorage.setItem('isapantry-theme', 'mocha')
+  localStorage.setItem('isapantry-accent', 'red')
+  stubApi(signedInAs(member))
+  renderApp('/')
+
+  expect(await screen.findByText('Hello Test')).toBeVisible()
+  // This user follows the device, which is a light one here.
+  expect(document.documentElement.dataset).toMatchObject({ theme: 'latte', accent: 'blue' })
+  expect(localStorage.getItem('isapantry-theme')).toBeNull()
 })
 
 test('stays signed in when signing out fails', async () => {
   stubApi({ ...signedInAs(member), 'POST /api/v1/auth/logout': { status: 502 } })
-  const user = renderApp('/')
+  const user = renderApp('/more')
 
   await user.click(await screen.findByRole('button', { name: 'Sign out' }))
 
   expect(await screen.findByText('Could not sign you out. Please try again.')).toBeVisible()
-  expect(await heading('Hello Test')).toBeVisible()
+  expect(await heading('More')).toBeVisible()
 })
 
 test('goes back to the login page when the session has ended', async () => {
@@ -119,7 +135,7 @@ test.each(['/admin/users', '/admin/users/new', '/admin/users/1'])(
     const api = stubApi(signedInAs(member))
     renderApp(path)
 
-    expect(await heading('Hello Test')).toBeVisible()
+    expect(await screen.findByText('Hello Test')).toBeVisible()
     expect(screen.queryByRole('link', { name: 'Users' })).not.toBeInTheDocument()
     expect(api.calls.filter((call) => call.url.includes('/admin/'))).toEqual([])
   },
@@ -132,6 +148,7 @@ test('shows an admin the way to the users', async () => {
   })
   const user = renderApp('/')
 
+  await user.click(await screen.findByRole('link', { name: 'More' }))
   await user.click(await screen.findByRole('link', { name: 'Users' }))
 
   expect(await heading('Users')).toBeVisible()
@@ -141,7 +158,7 @@ test('sends an unknown address to the start page', async () => {
   stubApi(signedInAs(member))
   renderApp('/nothing/here')
 
-  await waitFor(async () => expect(await heading('Hello Test')).toBeVisible())
+  await waitFor(async () => expect(await screen.findByText('Hello Test')).toBeVisible())
 })
 
 test('useAuth explains a missing provider', () => {

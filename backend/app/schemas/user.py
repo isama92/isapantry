@@ -21,6 +21,24 @@ Name = Annotated[
 NewPassword = Annotated[str, Field(min_length=8)]
 # The same set as in frontend/src/i18n/languages.ts.
 Language = Literal["en", "it"]
+# The same sets as in frontend/src/lib/themes.ts.
+Theme = Literal["latte", "frappe", "macchiato", "mocha"]
+Accent = Literal[
+    "rosewater",
+    "flamingo",
+    "pink",
+    "mauve",
+    "red",
+    "maroon",
+    "peach",
+    "yellow",
+    "green",
+    "teal",
+    "sky",
+    "sapphire",
+    "blue",
+    "lavender",
+]
 
 
 class LoginRequest(BaseModel):
@@ -46,6 +64,8 @@ class UserRead(BaseModel):
     is_admin: bool
     status: str
     language: str | None
+    theme: str | None
+    accent_color: str | None
 
 
 class UserCreate(BaseModel):
@@ -68,10 +88,15 @@ class UserUpdate(BaseModel):
 
 
 class ProfileUpdate(BaseModel):
-    """What users may change about themselves. A new password needs the current one."""
+    """What users may change about themselves. A new password needs the current one.
+
+    An absent field stays as it is, and so does null, except that a null theme or accent colour
+    takes the choice away."""
 
     first_name: Name | None = None
     last_name: Name | None = None
     language: Language | None = None
+    theme: Theme | None = None
+    accent_color: Accent | None = None
     current_password: str | None = None
     new_password: NewPassword | None = None

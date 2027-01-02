@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import FormError from '@/components/FormError'
+import PageTitle from '@/components/PageTitle'
 import HouseholdForm, { type HouseholdPayload } from '@/components/households/HouseholdForm'
 import Invitations from '@/components/households/Invitations'
 import LeaveOrDelete from '@/components/households/LeaveOrDelete'
@@ -40,15 +41,13 @@ function HouseholdPage({ path }: { path: string }) {
 
   const isOwner = household.role === 'owner'
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold break-words">{household.name}</h1>
-        {!isOwner && (
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t('households.timezone')}: {timezoneLabel(household.timezone)}
-          </p>
-        )}
-      </div>
+    <div className="flex flex-col gap-4">
+      <PageTitle
+        title={household.name}
+        subtitle={
+          isOwner ? undefined : `${t('households.timezone')}: ${timezoneLabel(household.timezone)}`
+        }
+      />
       <Members path={path} isOwner={isOwner} onTransferred={reload} />
       {isOwner && (
         <>

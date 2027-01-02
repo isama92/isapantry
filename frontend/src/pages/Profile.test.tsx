@@ -26,7 +26,7 @@ test('saves the name', async () => {
   expect(await screen.findByText('Name saved')).toBeVisible()
   expect(api.sent('PATCH', '/api/v1/profile')).toEqual([{ first_name: 'Ada', last_name: 'Member' }])
   // The rest of the application knows it too.
-  await user.click(screen.getByRole('link', { name: 'isapantry' }))
+  await user.click(screen.getByRole('link', { name: 'Pantry' }))
   expect(await screen.findByText('Hello Ada')).toBeVisible()
 })
 

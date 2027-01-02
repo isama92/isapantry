@@ -1,6 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { useAuth } from '@/auth/useAuth'
-import Header from '@/components/Header'
+import Tabs from '@/components/Tabs'
 import { routes } from '@/lib/routes'
 
 export default function RequireAuth() {
@@ -17,11 +17,13 @@ export default function RequireAuth() {
 
   return (
     <>
-      <Header user={user} />
-      <main className="mx-auto w-full max-w-2xl px-4 py-6">
-        {/* The key throws a page away when somebody else signs in, with what it had loaded. */}
-        <Outlet key={user.id} />
-      </main>
+      <Tabs />
+      <div className="md:pl-(--tabs-width)">
+        <main className="mx-auto w-full max-w-2xl px-3 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(var(--tabs-height)+1.5rem)] md:pt-8 md:pr-[max(0.75rem,env(safe-area-inset-right))] md:pb-10">
+          {/* The key throws a page away when somebody else signs in, with what it had loaded. */}
+          <Outlet key={user.id} />
+        </main>
+      </div>
     </>
   )
 }

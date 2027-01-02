@@ -55,7 +55,7 @@ test('the password still works when the methods cannot be loaded', async () => {
   await user.type(screen.getByLabelText('Password'), 'a password')
   await user.click(screen.getByRole('button', { name: 'Sign in' }))
 
-  expect(await heading('Hello Test')).toBeVisible()
+  expect(await screen.findByText('Hello Test')).toBeVisible()
 })
 
 test('an invitation survives the way through the provider, without showing its token', async () => {
@@ -112,7 +112,7 @@ test('somebody who is signed in already does not go to an address that was left 
   stubApi(signedInAs(member))
   renderApp('/login')
 
-  expect(await heading('Hello Test')).toBeVisible()
+  expect(await screen.findByText('Hello Test')).toBeVisible()
   expect(sessionStorage).toHaveLength(0)
 })
 
@@ -129,7 +129,7 @@ test.each([
 
   renderApp('/login?sso=ok')
 
-  expect(await heading('Hello Test')).toBeVisible()
+  expect(await screen.findByText('Hello Test')).toBeVisible()
 })
 
 test.each([

@@ -1,7 +1,9 @@
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
+import PageTitle from '@/components/PageTitle'
 import HouseholdForm, { type HouseholdPayload } from '@/components/households/HouseholdForm'
+import { Card, CardContent } from '@/components/ui/card'
 import { api } from '@/lib/api'
 import { endpoints } from '@/lib/endpoints'
 import { routes } from '@/lib/routes'
@@ -19,9 +21,13 @@ export default function HouseholdCreate() {
   }
 
   return (
-    <>
-      <h1 className="mb-6 text-2xl font-semibold">{t('households.newTitle')}</h1>
-      <HouseholdForm submitLabel={t('households.create')} onSave={create} />
-    </>
+    <div className="flex flex-col gap-4">
+      <PageTitle title={t('households.newTitle')} />
+      <Card>
+        <CardContent>
+          <HouseholdForm submitLabel={t('households.create')} onSave={create} />
+        </CardContent>
+      </Card>
+    </div>
   )
 }

@@ -184,6 +184,7 @@ docker compose exec frontend npm ci && docker compose restart frontend   # packa
 | Setting up a single sign-on provider | [README.md](README.md#single-sign-on) |
 | Who sees a household, its owner, invitations, timezone | [docs/architecture/households.md](docs/architecture/households.md) |
 | API calls, translations, changed components, test helpers | [docs/architecture/frontend.md](docs/architecture/frontend.md) |
+| Tabs, themes and contrast, installing, what 1.5 must serve | [docs/architecture/frontend.md](docs/architecture/frontend.md#the-shell) |
 | Dates in a timezone, deployment | isachore, `docs/architecture/` |
 | Setup for a fresh clone | [README.md](README.md#development-setup) |
 | API routes, settings, database session | `backend/app/`: `api/v1/`, `core/config.py`, `db/session.py` |
@@ -224,6 +225,14 @@ docker compose exec frontend npm ci && docker compose restart frontend   # packa
   query without one of them, and answer a non-member with the same 404 as for an unknown id.
 - **Change the status of a user only together with `settle_ownership`.** Otherwise a household can
   end up with members and without an owner.
+
+**Look and feel**
+
+- **Use `primary-strong` for an accent as text, icon or line**, never `primary`, which is only for
+  areas with `primary-foreground` on top. Several accents are too light in Latte otherwise.
+- **Never signal with colour alone.** The accent can be red or peach, so a warning also needs an icon
+  or words.
+- **No service worker.** Installing does not need one, and it could keep household data on the device.
 
 **CI and the pre-commit hook**
 

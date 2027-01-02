@@ -10,11 +10,11 @@ normal state with its own page, and so is being in several. Only the development
 
 Everything in the pantry will belong to a household, so every feature asks one of these questions:
 
-| Question | Answer |
-|---|---|
+| Question                            | Answer                                                |
+| ----------------------------------- | ----------------------------------------------------- |
 | Which households may this user see? | `visible_household_ids(user_id)`, for use in `.in_()` |
-| May this user see this household? | `MyHousehold` as a parameter of the route |
-| Is this user its owner? | `OwnedHousehold`, or `access.is_owner` |
+| May this user see this household?   | `MyHousehold` as a parameter of the route             |
+| Is this user its owner?             | `OwnedHousehold`, or `access.is_owner`                |
 
 - The routes take the household from `household_id` in the path.
 - **Somebody who is not in a household gets the same 404 as for one that does not exist.** A member

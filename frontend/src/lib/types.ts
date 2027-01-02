@@ -8,6 +8,9 @@ export type User = {
   is_admin: boolean
   status: 'active' | 'disabled'
   language: Language | null
+  /** Plain strings, because a newer server may know more of them. */
+  theme: string | null
+  accent_color: string | null
 }
 
 export type AuthMethods = {
@@ -49,3 +52,8 @@ export type Page<T> = {
   page: number
   page_size: number
 }
+
+/** What somebody can change on their own account, besides the password. */
+export type ProfileChange = Partial<
+  Pick<User, 'first_name' | 'last_name' | 'language' | 'theme' | 'accent_color'>
+>

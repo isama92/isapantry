@@ -1,6 +1,8 @@
 export const routes = {
   login: '/login',
   home: '/',
+  /** What is used rarely: the profile, households, users and signing out. */
+  more: '/more',
   profile: '/profile',
   // The token comes after a #, so that the browser never sends it along with a page.
   invite: '/invite',

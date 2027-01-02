@@ -37,6 +37,8 @@ async def test_login_opens_a_session(
         "is_admin": False,
         "status": "active",
         "language": None,
+        "theme": None,
+        "accent_color": None,
     }
     assert (await client.get(ME)).json()["id"] == user.id
     # The database only has the hash of what the browser got.
@@ -256,6 +258,15 @@ PUBLIC = {
 def test_the_route_lists_are_not_empty() -> None:
     assert len(UNSAFE) >= 6
     assert set(routes()) > PUBLIC
+
+
+async def test_no_answer_stays_in_the_cache_of_a_browser(client: AsyncClient) -> None:
+    unauthorised = await client.get("/api/v1/auth/me")
+    assert unauthorised.status_code == 401
+    del client.headers["X-CSRF-Token"]
+    refused = await client.post("/api/v1/auth/logout")
+    assert refused.status_code == 403
+    assert [r.headers["Cache-Control"] for r in (unauthorised, refused)] == ["no-store"] * 2
 
 
 @pytest.mark.parametrize(("method", "path"), UNSAFE)

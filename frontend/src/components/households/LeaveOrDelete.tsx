@@ -35,7 +35,7 @@ export default function LeaveOrDelete({ path, household, onGone }: Props) {
   }
 
   return (
-    <section className="flex flex-col items-start gap-3 border-t pt-6">
+    <section className="flex flex-col items-start gap-3 px-2 pt-2">
       {household.role === 'owner' ? (
         <>
           {household.member_count > 1 && (

@@ -133,8 +133,8 @@ test('admins cannot lock themselves out', async () => {
 
   // Their new name shows everywhere.
   await user.click(screen.getByRole('button', { name: 'Save' }))
-  await user.click(await screen.findByRole('link', { name: 'isapantry' }))
-  expect(await heading('Hello Root')).toBeVisible()
+  await user.click(await screen.findByRole('link', { name: 'Pantry' }))
+  expect(await screen.findByText('Hello Root')).toBeVisible()
 })
 
 test('disables a user after asking', async () => {
@@ -232,9 +232,9 @@ test.each([
   const user = renderApp('/admin/users/2')
 
   expect(await screen.findByText('Loading…')).toBeVisible()
-  await user.click(screen.getByRole('link', { name: 'Users' }))
+  await user.click(screen.getByRole('link', { name: 'More' }))
   await act(async () => answerLate())
 
-  expect(await heading('Users')).toBeVisible()
+  expect(await heading('More')).toBeVisible()
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })

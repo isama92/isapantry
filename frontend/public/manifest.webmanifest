@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "isapantry",
+  "short_name": "isapantry",
+  "description": "What is in the house, how much of it, and when it expires.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#e6e9ef",
+  "background_color": "#2544b0",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

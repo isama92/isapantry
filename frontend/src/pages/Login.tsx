@@ -55,11 +55,14 @@ export default function Login() {
   }
 
   return (
-    <main className="mx-auto flex min-h-svh max-w-sm flex-col justify-center gap-4 p-4">
-      <p className="text-center font-heading text-2xl font-semibold">isapantry</p>
+    <main className="mx-auto flex min-h-svh max-w-md flex-col justify-center gap-6 px-3 py-[max(1.5rem,env(safe-area-inset-top),env(safe-area-inset-bottom))]">
+      <div className="flex flex-col items-center gap-3">
+        <img src="/favicon.svg" alt="" className="size-22" />
+        <p className="text-4xl font-bold tracking-tight">isapantry</p>
+      </div>
       <Card>
         <CardHeader>
-          <CardTitle>
+          <CardTitle className="text-2xl">
             <h1>{t('login.title')}</h1>
           </CardTitle>
         </CardHeader>
@@ -82,10 +85,10 @@ export default function Login() {
               onValue={setPassword}
             />
             {/* The browser's own checkbox, because Enter in it submits the form. */}
-            <label className="flex min-h-10 items-center gap-3 text-sm font-medium">
+            <label className="flex min-h-12 items-center gap-3 font-semibold">
               <input
                 type="checkbox"
-                className="size-5 accent-primary"
+                className="size-6 accent-primary-strong"
                 checked={remember}
                 onChange={(event) => setRemember(event.target.checked)}
               />
@@ -100,7 +103,7 @@ export default function Login() {
             <>
               <p className="my-4 text-center text-sm text-muted-foreground">{t('login.or')}</p>
               {/* A link and not a request, because the whole page goes to the provider. */}
-              <Button asChild variant="outline" size="lg" className="h-auto min-h-11 w-full">
+              <Button asChild variant="outline" size="lg" className="h-auto min-h-13 w-full">
                 <a href={endpoints.auth.ssoStart} onClick={() => rememberReturnPath(from)}>
                   <span className="min-w-0 py-2 wrap-anywhere whitespace-normal">
                     {t('login.sso', { provider: methods.sso_provider })}
@@ -111,7 +114,7 @@ export default function Login() {
           )}
         </CardContent>
       </Card>
-      <p className="text-center text-sm text-muted-foreground">{t('login.hint')}</p>
+      <p className="px-6 text-center text-balance text-muted-foreground">{t('login.hint')}</p>
     </main>
   )
 }

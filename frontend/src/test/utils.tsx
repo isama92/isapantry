@@ -15,6 +15,8 @@ export const member: User = {
   is_admin: false,
   status: 'active',
   language: null,
+  theme: null,
+  accent_color: null,
 }
 export const admin: User = {
   ...member,

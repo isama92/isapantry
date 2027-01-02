@@ -11,6 +11,9 @@ from app.schemas import ProfileUpdate, UserRead
 
 router = APIRouter()
 
+# Here null is a choice: back to following the device, or to the default.
+CLEARABLE = ("theme", "accent_color")
+
 
 @router.patch(
     "",
@@ -47,9 +50,10 @@ async def update_profile(
         await end_sessions(session, user.id, except_token=token)
 
     changed = []
-    for field in ("first_name", "last_name", "language"):
+    for field in ("first_name", "last_name", "language", *CLEARABLE):
         value = getattr(payload, field)
-        if value is not None and value != getattr(user, field):
+        given = value is not None or (field in CLEARABLE and field in payload.model_fields_set)
+        if given and value != getattr(user, field):
             setattr(user, field, value)
             changed.append(field)
 

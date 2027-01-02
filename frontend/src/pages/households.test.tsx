@@ -68,7 +68,9 @@ test('lists your households', async () => {
   stubApi({ ...asOwner, [LIST]: { body: [owned, other] } })
   const user = renderApp('/')
 
+  await user.click(await screen.findByRole('link', { name: 'More' }))
   await user.click(await screen.findByRole('link', { name: 'Households' }))
+  expect(await heading('Households')).toBeVisible()
 
   const [first, second] = await screen.findAllByRole('listitem')
   expect(first).toHaveTextContent('The flat2 membersOwner')
@@ -295,11 +297,11 @@ test.each([{ body: [owned] }, { status: 502 }])(
       [LIST]: () => new Promise((resolve) => (arrive = resolve)),
     })
     const user = renderApp('/households')
-    await user.click(await screen.findByRole('link', { name: 'Profile' }))
+    await user.click(await screen.findByRole('link', { name: 'More' }))
 
     await act(async () => arrive(answer))
 
-    expect(await heading('Your profile')).toBeVisible()
+    expect(await heading('More')).toBeVisible()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   },
 )
