@@ -61,7 +61,8 @@ export default function UsePacks({
   const { send } = useStockUse(householdId, product.id)
   // Without a trigger the dialog does not know where the focus was.
   const [opener] = useState(() => document.activeElement as HTMLElement | null)
-  const [lost, setLost] = useState(false)
+  // What got no answer. Only that can be sent again from here.
+  const [lost, setLost] = useState<string | null>(null)
   const [kind, setKind] = useState<StockUse['kind']>('used')
   const [typing, setTyping] = useState(false)
   const [quantity, setQuantity] = useState('1')
@@ -92,19 +93,22 @@ export default function UsePacks({
 
   async function take(amount: string, from: Batch | null) {
     if (saving) return
+    const use: StockUse = {
+      kind,
+      quantity: amount,
+      ...(from && { batch: { id: from.id, quantity_was: from.quantity } }),
+    }
+    // The one before may have worked, and then this one would come on top of it.
+    if (lost && JSON.stringify(use) !== lost) return onClose(true)
     setSaving(true)
     setError(null)
     try {
-      await send({
-        kind,
-        quantity: amount,
-        ...(from && { batch: { id: from.id, quantity_was: from.quantity } }),
-      })
+      await send(use)
       onDone()
     } catch (err) {
       if (from && err instanceof ApiError && [404, 409].includes(err.status)) return onChanged()
       const left = err instanceof ApiError && (err.body as { available?: string | null } | null)
-      setLost(lost || isUnsure(err))
+      if (isUnsure(err)) setLost(JSON.stringify(use))
       setError(
         isUnsure(err)
           ? t('use.unsure')
@@ -137,7 +141,7 @@ export default function UsePacks({
   }
 
   return (
-    <AlertDialog open onOpenChange={(open) => !open && !saving && onClose(lost)}>
+    <AlertDialog open onOpenChange={(open) => !open && !saving && onClose(lost !== null)}>
       <AlertDialogContent
         aria-describedby={undefined}
         onCloseAutoFocus={(event) => {

@@ -491,6 +491,61 @@ test('after a lost answer, nothing can be used until the page has loaded again',
   expect(await question()).toBeDefined()
 })
 
+test.each([
+  ['another amount', '2{Enter}', null],
+  ['throwing away', '', 'Throw away'],
+  ['a quick choice', '', /^Half/],
+])('after a lost answer, %s first looks at what is there', async (_, typed, button) => {
+  const api = stubApi({
+    ...changing([{ batches: [packs] }]),
+    [`POST ${CHANGES}`]: refused(502),
+  })
+  const user = renderApp(PAGE)
+  await press(user, 'Other amount')
+  const ask = await question()
+  await user.click(ask.getByRole('button', { name: 'Another amount' }))
+  await user.type(ask.getByLabelText('How many packs'), '{Enter}')
+  await ask.findByText(/never counts twice/)
+
+  if (button === 'Throw away') await user.click(ask.getByRole('radio', { name: button }))
+  if (button) await user.click(ask.getByRole('button', { name: button }))
+  else {
+    await user.clear(ask.getByLabelText('How many packs'))
+    await user.type(ask.getByLabelText('How many packs'), typed)
+  }
+
+  expect(await screen.findByText(/Look at what is there now/)).toBeVisible()
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  expect(api.sent('POST', CHANGES)).toHaveLength(1)
+})
+
+test.each(['Other amount', 'Use, 3 packs'])(
+  'after a lost answer of the big button, "%s" first looks at what is there',
+  async (name) => {
+    let worked = false
+    stubApi({
+      ...pantry(),
+      [`GET ${API}/batches`]: () =>
+        pantry([worked ? { ...packs, quantity: '2' } : packs])[`GET ${API}/batches`],
+      [`POST ${CHANGES}`]: () => {
+        worked = true
+        return refused(502)
+      },
+    })
+    const user = renderApp(PAGE)
+    await press(user, 'Use one pack')
+    await screen.findByText(/never counts twice/)
+
+    await press(user, name)
+
+    expect(await screen.findByText(/Look at what is there now/)).toBeVisible()
+    await waitFor(async () => expect((await rows())[0]).toMatch(/^2 packs/))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    await press(user, 'Other amount')
+    expect((await question()).getByText('2 packs')).toBeVisible()
+  },
+)
+
 test('cancelling goes back to the button that was pressed', async () => {
   stubApi(changing([{ batches: [opened, closed] }]))
   const user = renderApp(PAGE)

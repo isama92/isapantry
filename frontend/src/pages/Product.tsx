@@ -97,6 +97,13 @@ function ProductPage({ householdId, id }: { householdId: string; id: string }) {
     return !waiting
   }
 
+  function ask(picked: Batch | null) {
+    if (!isReady()) return
+    // Something may be gone already, and another amount would come on top of it.
+    if (unsure === stock) onChanged(t('use.look'))
+    else setAsking({ stock, picked })
+  }
+
   async function takeNext(batch: Batch) {
     if (!isReady()) return
     setBusy(true)
@@ -160,7 +167,7 @@ function ProductPage({ householdId, id }: { householdId: string; id: string }) {
         <PackList
           stock={stock}
           to={(batch) => routes.changePacks.to(householdId, id, batch.id)}
-          onUse={(picked) => isReady() && setAsking({ stock, picked })}
+          onUse={ask}
           addTo={product.is_archived ? undefined : routes.addPacks.to(householdId, id)}
         />
       ) : (
@@ -202,11 +209,7 @@ function ProductPage({ householdId, id }: { householdId: string; id: string }) {
             >
               {started ? t('use.finish') : t('use.one')}
             </Button>
-            <Button
-              variant="outline"
-              className="px-3 max-md:flex-1"
-              onClick={() => isReady() && setAsking({ stock, picked: null })}
-            >
+            <Button variant="outline" className="px-3 max-md:flex-1" onClick={() => ask(null)}>
               {t('use.other')}
             </Button>
           </div>

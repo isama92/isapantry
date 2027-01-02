@@ -60,8 +60,9 @@ Only what the code does not show at a glance. What a [batch](batches.md) is has 
   and for somebody else in the household.
 - **After a lost answer the same button sends the very same request again**, with the same id. That ends once the
   page has loaded what is there, because then it shows whether it worked.
-- **Cancelling after a lost answer blocks the buttons until the page has loaded.** A typed amount has no batch and no
-  quantity that the server could compare, so typing it again would take it twice.
+- **Anything else after a lost answer first loads what is there**: another amount, another button, or cancelling. Until
+  then nothing can be used. A typed amount has no batch and no quantity that the server could compare, so
+  it would come on top of the one before.
 - **A percentage stands by itself only when it is about one pack.** For a row with more, every choice says what is left
   of the whole row.
 
