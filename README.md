@@ -64,6 +64,15 @@ cd frontend && npm ci    # once per checkout, because the hook runs ESLint and P
 
 `docker compose down` stops the stack. Adding `-v` also deletes its database.
 
+## On your phone
+
+Open the application in the browser of the phone and choose "Add to Home screen" or "Install app" in
+its menu, or in the share menu on an iPhone. It then opens like any other app. This needs HTTPS.
+There is no offline mode, and nothing of your household is kept on the phone.
+
+Under More, Profile, everybody chooses a theme and an accent colour. It starts as
+Latte, which is light, with the accent flamingo. It can also be light or dark like the device.
+
 ## Single sign-on
 
 Optional. People can log in through one OpenID Connect provider, such as Authentik, Authelia or
@@ -121,7 +130,9 @@ When it does not work, the log of the backend says why, in the lines with `singl
 
 ## Licence
 
-GPLv3, see [LICENSE](LICENSE).
+GPLv3, see [LICENSE](LICENSE). The application also contains the colours of Catppuccin and the font
+Bricolage Grotesque, under their own licences. Those are in
+[third-party-licences.txt](frontend/public/third-party-licences.txt), which is served along with it.
 
 ## How it will work
 
@@ -198,13 +209,14 @@ Items that can run in parallel may still both add a database migration, and
   - Depends on: 1.3a. It follows 1.3b, because the items in this part are done in order.
   - Done when: a user can log in through a provider, without a provider configured nothing of it is
     visible, and the isachore tests for this area pass here.
-- [ ] **1.4 Phone-first app shell.** Navigation, theme and installation to the home screen, designed
+- [x] **1.4 Phone-first app shell.** Navigation, theme and installation to the home screen, designed
   for one hand on a small screen and then widened for a desktop.
   - Depends on: 1.3a, 1.3b, 1.3c.
   - Done when: every existing page works at phone width without sideways scrolling, and the app can
     be installed on a phone.
 - [ ] **1.5 Images and production files.** Published images on GHCR and the production Compose
-  files.
+  files. What the web server must do for the installed app is in
+  [docs/architecture/frontend.md](docs/architecture/frontend.md#for-the-production-server-15).
   - Depends on: 1.2.
   - Done when: a merge to `main` publishes images, and a server can run them without a clone of
     this repository.

@@ -96,11 +96,11 @@ test.each([{ body: info }, refused(404)])(
       [PREVIEW]: () => new Promise((resolve) => (arrive = resolve)),
     })
     const user = renderApp('/invite#secret')
-    await user.click(await screen.findByRole('link', { name: 'isapantry' }))
+    await user.click(await screen.findByRole('link', { name: 'Pantry' }))
 
     await act(async () => arrive(answer))
 
-    expect(await heading('Hello Test')).toBeVisible()
+    expect(await screen.findByText('Hello Test')).toBeVisible()
     expect(screen.queryByText(/invites you/)).not.toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   },

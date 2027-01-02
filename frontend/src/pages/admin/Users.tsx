@@ -3,8 +3,11 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { useAuth } from '@/auth/useAuth'
 import FormError from '@/components/FormError'
+import PageTitle from '@/components/PageTitle'
+import RowLink from '@/components/RowLink'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { api, errorMessage } from '@/lib/api'
 import { endpoints } from '@/lib/endpoints'
@@ -54,12 +57,11 @@ export default function Users() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">{t('users.title')}</h1>
+      <PageTitle title={t('users.title')}>
         <Button asChild>
           <Link to={routes.admin.newUser}>{t('users.add')}</Link>
         </Button>
-      </div>
+      </PageTitle>
       <Input
         type="search"
         aria-label={t('users.search')}
@@ -74,34 +76,33 @@ export default function Users() {
           {users.items.length === 0 ? (
             <p className="text-muted-foreground">{t('users.none')}</p>
           ) : (
-            <ul className="divide-y rounded-xl border">
-              {users.items.map((user) => (
-                <li key={user.id}>
-                  <Link
-                    to={routes.admin.editUser.to(user.id)}
-                    className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-muted"
-                  >
-                    <span className="min-w-0">
-                      <span className="block truncate font-medium">
-                        {user.first_name} {user.last_name}
+            <Card className="py-0">
+              <ul className="divide-y">
+                {users.items.map((user) => (
+                  <li key={user.id}>
+                    <RowLink to={routes.admin.editUser.to(user.id)}>
+                      <span className="min-w-36 flex-1">
+                        <span className="block truncate font-medium">
+                          {user.first_name} {user.last_name}
+                        </span>
+                        <span className="block truncate text-sm text-muted-foreground">
+                          {user.email}
+                        </span>
                       </span>
-                      <span className="block truncate text-sm text-muted-foreground">
-                        {user.email}
+                      <span className="flex flex-wrap gap-1">
+                        {user.id === me?.id && <Badge variant="outline">{t('users.you')}</Badge>}
+                        {user.is_admin && <Badge variant="secondary">{t('users.admin')}</Badge>}
+                        {user.status === 'disabled' && (
+                          <Badge variant="destructive">{t('users.disabled')}</Badge>
+                        )}
                       </span>
-                    </span>
-                    <span className="flex shrink-0 flex-wrap justify-end gap-1">
-                      {user.id === me?.id && <Badge variant="outline">{t('users.you')}</Badge>}
-                      {user.is_admin && <Badge variant="secondary">{t('users.admin')}</Badge>}
-                      {user.status === 'disabled' && (
-                        <Badge variant="destructive">{t('users.disabled')}</Badge>
-                      )}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+                    </RowLink>
+                  </li>
+                ))}
+              </ul>
+            </Card>
           )}
-          <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-2 text-sm text-muted-foreground">
             <span>{t('users.total', { count: users.total })}</span>
             {pages > 1 && (
               <div className="flex items-center gap-2">

@@ -29,6 +29,9 @@ class User(Base):
     status: Mapped[str] = mapped_column(String(32), default=UserStatus.active)
     # NULL means that the user never chose one.
     language: Mapped[str | None] = mapped_column(String(32), default=None)
+    # NULL is the default of the frontend, for both.
+    theme: Mapped[str | None] = mapped_column(String(32), default=None)
+    accent_color: Mapped[str | None] = mapped_column(String(32), default=None)
     # Who this is at the single sign-on provider, from the first time they signed in with it. A
     # subject is only unique within its issuer, so they belong together.
     oidc_issuer: Mapped[str | None] = mapped_column(String(255), default=None)

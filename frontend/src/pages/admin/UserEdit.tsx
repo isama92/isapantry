@@ -3,20 +3,12 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { useAuth } from '@/auth/useAuth'
+import ConfirmButton from '@/components/ConfirmButton'
 import FormError from '@/components/FormError'
+import PageTitle from '@/components/PageTitle'
 import UserForm, { type UserPayload } from '@/components/UserForm'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
 import { api, errorMessage } from '@/lib/api'
 import { endpoints } from '@/lib/endpoints'
 import { routes } from '@/lib/routes'
@@ -67,12 +59,18 @@ export default function UserEdit() {
   }
 
   return (
-    <>
-      <h1 className="mb-6 text-2xl font-semibold">{t('users.editTitle')}</h1>
-      {user && <UserForm user={user} onSave={save} />}
+    <div className="flex flex-col gap-4">
+      <PageTitle title={t('users.editTitle')} />
+      {user && (
+        <Card>
+          <CardContent>
+            <UserForm user={user} onSave={save} />
+          </CardContent>
+        </Card>
+      )}
       {!user && !error && <p className="text-muted-foreground">{t('common.loading')}</p>}
       {user && user.id !== me?.id && (
-        <section className="mt-8 flex flex-col items-start gap-3 border-t pt-6">
+        <section className="flex flex-col items-start gap-3 px-2 pt-2">
           {user.status === 'disabled' ? (
             <>
               <p className="text-sm text-muted-foreground">{t('users.enableText')}</p>
@@ -89,34 +87,17 @@ export default function UserEdit() {
               </Button>
             </>
           ) : (
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button variant="destructive">{t('users.disable')}</Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle className="max-w-full break-words">
-                    {t('users.disableTitle', { name: `${user.first_name} ${user.last_name}` })}
-                  </AlertDialogTitle>
-                  <AlertDialogDescription>{t('users.disableText')}</AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
-                  <AlertDialogAction
-                    variant="destructive"
-                    onClick={() => void change(() => api.delete(endpoint), t('users.disableDone'))}
-                  >
-                    {t('users.disable')}
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+            <ConfirmButton
+              variant="destructive"
+              label={t('users.disable')}
+              title={t('users.disableTitle', { name: `${user.first_name} ${user.last_name}` })}
+              text={t('users.disableText')}
+              onConfirm={() => void change(() => api.delete(endpoint), t('users.disableDone'))}
+            />
           )}
         </section>
       )}
-      <div className="mt-4">
-        <FormError>{error}</FormError>
-      </div>
-    </>
+      <FormError>{error}</FormError>
+    </div>
   )
 }

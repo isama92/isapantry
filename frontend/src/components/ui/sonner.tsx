@@ -6,12 +6,16 @@ import {
   OctagonXIcon,
   Loader2Icon,
 } from 'lucide-react'
+import { useTheme } from '@/lib/theme'
 
 const Toaster = ({ ...props }: ToasterProps) => {
+  const { dark } = useTheme()
   return (
     <Sonner
-      theme="light"
+      theme={dark ? 'dark' : 'light'}
       className="toaster group"
+      // Below the clock and the notch when the app is installed.
+      mobileOffset={{ top: 'max(1rem, env(safe-area-inset-top))' }}
       icons={{
         success: <CircleCheckIcon className="size-4" />,
         info: <InfoIcon className="size-4" />,
@@ -25,6 +29,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
           '--normal-text': 'var(--popover-foreground)',
           '--normal-border': 'var(--border)',
           '--border-radius': 'var(--radius)',
+          fontFamily: 'inherit',
         } as React.CSSProperties
       }
       toastOptions={{

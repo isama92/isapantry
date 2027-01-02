@@ -16,6 +16,8 @@ SEED_USERS = (
         "first_name": "Test",
         "last_name": "Italian",
         "language": "it",
+        "theme": "frappe",
+        "accent_color": "peach",
     },
     {
         "email": "disabled@example.com",

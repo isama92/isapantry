@@ -1,3 +1,4 @@
+import { TriangleAlertIcon } from 'lucide-react'
 import type { ComponentProps, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -52,6 +53,8 @@ export default function ConfirmButton({
         <AlertDialogFooter>
           <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
           <AlertDialogAction variant={button.variant} disabled={blocked} onClick={onConfirm}>
+            {/* Red alone says nothing, because it can be the accent as well. */}
+            {button.variant === 'destructive' && <TriangleAlertIcon />}
             {label}
           </AlertDialogAction>
         </AlertDialogFooter>

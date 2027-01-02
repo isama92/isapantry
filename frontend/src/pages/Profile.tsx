@@ -2,14 +2,12 @@ import { useState, type SubmitEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { useAuth } from '@/auth/useAuth'
+import Appearance from '@/components/Appearance'
 import Field from '@/components/Field'
 import FormError from '@/components/FormError'
+import PageTitle from '@/components/PageTitle'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Label } from '@/components/ui/label'
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
-import i18n from '@/i18n/i18n'
-import { LANGUAGES } from '@/i18n/languages'
 import { api, errorMessage } from '@/lib/api'
 import { endpoints } from '@/lib/endpoints'
 import type { User } from '@/lib/types'
@@ -19,17 +17,17 @@ export default function Profile() {
   const { t } = useTranslation()
   if (!user) return null
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">{t('profile.title')}</h1>
+    <div className="flex flex-col gap-4">
+      <PageTitle title={t('profile.title')} />
       <NameCard user={user} />
-      <LanguageCard />
+      <Appearance />
       <PasswordCard />
     </div>
   )
 }
 
 function NameCard({ user }: { user: User }) {
-  const { adopt } = useAuth()
+  const { saveProfile } = useAuth()
   const { t } = useTranslation()
   const [firstName, setFirstName] = useState(user.first_name)
   const [lastName, setLastName] = useState(user.last_name)
@@ -41,9 +39,8 @@ function NameCard({ user }: { user: User }) {
     setSaving(true)
     setError(null)
     try {
-      const body = { first_name: firstName, last_name: lastName }
-      adopt(await api.patch<User>(endpoints.profile, body))
-      toast.success(t('profile.nameSaved'))
+      const saved = await saveProfile({ first_name: firstName, last_name: lastName })
+      if (saved) toast.success(t('profile.nameSaved'))
     } catch (err) {
       setError(errorMessage(err))
     } finally {
@@ -87,50 +84,6 @@ function NameCard({ user }: { user: User }) {
             {saving ? t('common.saving') : t('common.save')}
           </Button>
         </form>
-      </CardContent>
-    </Card>
-  )
-}
-
-function LanguageCard() {
-  const { adopt } = useAuth()
-  const { t, i18n: current } = useTranslation()
-  const [error, setError] = useState<string | null>(null)
-  const [saving, setSaving] = useState(false)
-
-  async function onPick(language: string) {
-    setSaving(true)
-    setError(null)
-    try {
-      // Changes the language on the screen too.
-      adopt(await api.patch<User>(endpoints.profile, { language }))
-      // Not `t`, which still has the previous language here.
-      toast.success(i18n.t('profile.languageSaved'))
-    } catch (err) {
-      setError(errorMessage(err))
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  return (
-    <Card>
-      <CardContent className="flex flex-col gap-2">
-        <Label htmlFor="language">{t('profile.language')}</Label>
-        <NativeSelect
-          id="language"
-          className="w-full"
-          value={current.language}
-          disabled={saving}
-          onChange={(event) => void onPick(event.target.value)}
-        >
-          {LANGUAGES.map(({ id, label }) => (
-            <NativeSelectOption key={id} value={id}>
-              {label}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-        <FormError>{error}</FormError>
       </CardContent>
     </Card>
   )

@@ -1,26 +1,19 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
-@import '@fontsource-variable/geist';
+@import '@fontsource-variable/bricolage-grotesque/opsz.css';
 
 @custom-variant dark (&:is(.dark *));
 
+@theme {
+  /* A step larger than Tailwind, to be readable at arm's length. */
+  --text-sm: 0.9375rem;
+  --text-base: 1.0625rem;
+}
+
 @theme inline {
+  --font-sans: 'Bricolage Grotesque Variable', sans-serif;
   --font-heading: var(--font-sans);
-  --font-sans: 'Geist Variable', sans-serif;
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -31,6 +24,8 @@
   --color-muted: var(--muted);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-secondary: var(--secondary);
+  --color-primary-tint: var(--primary-tint);
+  --color-primary-strong: var(--primary-strong);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
   --color-popover-foreground: var(--popover-foreground);
@@ -48,83 +43,263 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* The themes are the four of Catppuccin, and the accent is chosen apart from them. theme-init.js and
+   src/lib/theme.ts put both on <html>.
+
+   --primary           the accent itself, for areas, with --primary-foreground on top
+   --primary-strong    the accent for icons, lines and focus. In Latte a darker shade of it
+   --primary-tint      a light wash of the accent, with --foreground on top
+
+   src/lib/contrast.test.ts calculates every combination from this file. It understands var() and
+   color-mix() in srgb, and nothing else. */
+
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --radius: 0.8125rem;
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --muted: var(--background);
+  --secondary: var(--primary-tint);
+  --secondary-foreground: var(--foreground);
+  --accent: var(--background);
+  --accent-foreground: var(--foreground);
+  --ring: var(--primary-strong);
+  --primary-tint: color-mix(in srgb, var(--primary) 14%, var(--card));
+  /* The default, also for an accent that this version does not know. */
+  --primary: var(--ctp-flamingo);
+  --primary-strong: var(--ctp-flamingo-strong, var(--ctp-flamingo));
+  --primary-foreground: var(--ctp-flamingo-on, var(--on-accent));
+  /* What the bar with the tabs covers at the bottom. On a wide screen it stands at the side. */
+  --tabs-height: calc(4.5rem + env(safe-area-inset-bottom));
+  --tabs-width: calc(14.5rem + env(safe-area-inset-left));
 }
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+[data-theme='latte'] {
+  color-scheme: light;
+  --ctp-rosewater: #dc8a78;
+  --ctp-flamingo: #dd7878;
+  --ctp-pink: #ea76cb;
+  --ctp-mauve: #8839ef;
+  --ctp-red: #d20f39;
+  --ctp-maroon: #e64553;
+  --ctp-peach: #fe640b;
+  --ctp-yellow: #df8e1d;
+  --ctp-green: #40a02b;
+  --ctp-teal: #179299;
+  --ctp-sky: #04a5e5;
+  --ctp-sapphire: #209fb5;
+  --ctp-blue: #1e66f5;
+  --ctp-lavender: #7287fd;
+
+  /* As text and lines on a light surface. */
+  --ctp-rosewater-strong: #9b4f3f;
+  --ctp-flamingo-strong: #a44548;
+  --ctp-pink-strong: #a7388d;
+  --ctp-mauve-strong: #7e29e2;
+  --ctp-red-strong: #ba0c32;
+  --ctp-maroon-strong: #bf1634;
+  --ctp-peach-strong: #aa4004;
+  --ctp-yellow-strong: #8e590e;
+  --ctp-green-strong: #2b711b;
+  --ctp-teal-strong: #0e6d72;
+  --ctp-sky-strong: #026a95;
+  --ctp-sapphire-strong: #136d7c;
+  --ctp-blue-strong: #0853e1;
+  --ctp-lavender-strong: #4a58ca;
+
+  /* The accents that are too dark for the text below. */
+  --ctp-mauve-on: #ffffff;
+  --ctp-red-on: #ffffff;
+  --ctp-blue-on: #ffffff;
+  --on-accent: #11111b;
+
+  --background: #e6e9ef;
+  --card: #eff1f5;
+  --foreground: #4c4f69;
+  --muted-foreground: #5c5f77;
+  --border: #ccd0da;
+  --input: #7c7f93;
+  --destructive: var(--ctp-red-strong);
+}
+
+[data-theme='frappe'] {
+  color-scheme: dark;
+  --ctp-rosewater: #f2d5cf;
+  --ctp-flamingo: #eebebe;
+  --ctp-pink: #f4b8e4;
+  --ctp-mauve: #ca9ee6;
+  --ctp-red: #e78284;
+  --ctp-maroon: #ea999c;
+  --ctp-peach: #ef9f76;
+  --ctp-yellow: #e5c890;
+  --ctp-green: #a6d189;
+  --ctp-teal: #81c8be;
+  --ctp-sky: #99d1db;
+  --ctp-sapphire: #85c1dc;
+  --ctp-blue: #8caaee;
+  --ctp-lavender: #babbf1;
+  --on-accent: #232634;
+
+  --background: #292c3c;
+  --card: #303446;
+  --foreground: #c6d0f5;
+  --muted-foreground: #a5adce;
+  --border: #51576d;
+  --input: #838ba7;
+  --destructive: var(--ctp-red);
+}
+
+[data-theme='macchiato'] {
+  color-scheme: dark;
+  --ctp-rosewater: #f4dbd6;
+  --ctp-flamingo: #f0c6c6;
+  --ctp-pink: #f5bde6;
+  --ctp-mauve: #c6a0f6;
+  --ctp-red: #ed8796;
+  --ctp-maroon: #ee99a0;
+  --ctp-peach: #f5a97f;
+  --ctp-yellow: #eed49f;
+  --ctp-green: #a6da95;
+  --ctp-teal: #8bd5ca;
+  --ctp-sky: #91d7e3;
+  --ctp-sapphire: #7dc4e4;
+  --ctp-blue: #8aadf4;
+  --ctp-lavender: #b7bdf8;
+  --on-accent: #181926;
+
+  --background: #1e2030;
+  --card: #24273a;
+  --foreground: #cad3f5;
+  --muted-foreground: #a5adcb;
+  --border: #494d64;
+  --input: #8087a2;
+  --destructive: var(--ctp-red);
+}
+
+[data-theme='mocha'] {
+  color-scheme: dark;
+  --ctp-rosewater: #f5e0dc;
+  --ctp-flamingo: #f2cdcd;
+  --ctp-pink: #f5c2e7;
+  --ctp-mauve: #cba6f7;
+  --ctp-red: #f38ba8;
+  --ctp-maroon: #eba0ac;
+  --ctp-peach: #fab387;
+  --ctp-yellow: #f9e2af;
+  --ctp-green: #a6e3a1;
+  --ctp-teal: #94e2d5;
+  --ctp-sky: #89dceb;
+  --ctp-sapphire: #74c7ec;
+  --ctp-blue: #89b4fa;
+  --ctp-lavender: #b4befe;
+  --on-accent: #11111b;
+
+  --background: #181825;
+  --card: #1e1e2e;
+  --foreground: #cdd6f4;
+  --muted-foreground: #a6adc8;
+  --border: #45475a;
+  --input: #7f849c;
+  --destructive: var(--ctp-red);
+}
+
+[data-accent='rosewater'] {
+  --primary: var(--ctp-rosewater);
+  --primary-strong: var(--ctp-rosewater-strong, var(--ctp-rosewater));
+  --primary-foreground: var(--ctp-rosewater-on, var(--on-accent));
+}
+[data-accent='flamingo'] {
+  --primary: var(--ctp-flamingo);
+  --primary-strong: var(--ctp-flamingo-strong, var(--ctp-flamingo));
+  --primary-foreground: var(--ctp-flamingo-on, var(--on-accent));
+}
+[data-accent='pink'] {
+  --primary: var(--ctp-pink);
+  --primary-strong: var(--ctp-pink-strong, var(--ctp-pink));
+  --primary-foreground: var(--ctp-pink-on, var(--on-accent));
+}
+[data-accent='mauve'] {
+  --primary: var(--ctp-mauve);
+  --primary-strong: var(--ctp-mauve-strong, var(--ctp-mauve));
+  --primary-foreground: var(--ctp-mauve-on, var(--on-accent));
+}
+[data-accent='red'] {
+  --primary: var(--ctp-red);
+  --primary-strong: var(--ctp-red-strong, var(--ctp-red));
+  --primary-foreground: var(--ctp-red-on, var(--on-accent));
+}
+[data-accent='maroon'] {
+  --primary: var(--ctp-maroon);
+  --primary-strong: var(--ctp-maroon-strong, var(--ctp-maroon));
+  --primary-foreground: var(--ctp-maroon-on, var(--on-accent));
+}
+[data-accent='peach'] {
+  --primary: var(--ctp-peach);
+  --primary-strong: var(--ctp-peach-strong, var(--ctp-peach));
+  --primary-foreground: var(--ctp-peach-on, var(--on-accent));
+}
+[data-accent='yellow'] {
+  --primary: var(--ctp-yellow);
+  --primary-strong: var(--ctp-yellow-strong, var(--ctp-yellow));
+  --primary-foreground: var(--ctp-yellow-on, var(--on-accent));
+}
+[data-accent='green'] {
+  --primary: var(--ctp-green);
+  --primary-strong: var(--ctp-green-strong, var(--ctp-green));
+  --primary-foreground: var(--ctp-green-on, var(--on-accent));
+}
+[data-accent='teal'] {
+  --primary: var(--ctp-teal);
+  --primary-strong: var(--ctp-teal-strong, var(--ctp-teal));
+  --primary-foreground: var(--ctp-teal-on, var(--on-accent));
+}
+[data-accent='sky'] {
+  --primary: var(--ctp-sky);
+  --primary-strong: var(--ctp-sky-strong, var(--ctp-sky));
+  --primary-foreground: var(--ctp-sky-on, var(--on-accent));
+}
+[data-accent='sapphire'] {
+  --primary: var(--ctp-sapphire);
+  --primary-strong: var(--ctp-sapphire-strong, var(--ctp-sapphire));
+  --primary-foreground: var(--ctp-sapphire-on, var(--on-accent));
+}
+[data-accent='blue'] {
+  --primary: var(--ctp-blue);
+  --primary-strong: var(--ctp-blue-strong, var(--ctp-blue));
+  --primary-foreground: var(--ctp-blue-on, var(--on-accent));
+}
+[data-accent='lavender'] {
+  --primary: var(--ctp-lavender);
+  --primary-strong: var(--ctp-lavender-strong, var(--ctp-lavender));
+  --primary-foreground: var(--ctp-lavender-on, var(--on-accent));
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background text-foreground;
+    @apply border-border outline-ring;
   }
   html {
     @apply font-sans;
+    /* So that the tabs do not cover what gets the focus. */
+    scroll-padding-bottom: var(--tabs-height);
+    @variant md {
+      scroll-padding-bottom: 0;
+    }
+  }
+  body {
+    @apply bg-background text-base text-foreground;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }

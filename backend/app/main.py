@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from app.api.v1.router import api_router
 from app.core.audit import configure_logging
 from app.core.csrf import CsrfProtectMiddleware
+from app.core.no_store import NoStoreMiddleware
 from app.core.startup import enforce_startup_config
 from app.db.redis import redis_client
 
@@ -42,4 +43,6 @@ async def hide_rejected_values(_: Request, exc: RequestValidationError) -> JSONR
 
 
 app.add_middleware(CsrfProtectMiddleware)
+# Added last, so that it is the outermost and covers the refusals of the one above.
+app.add_middleware(NoStoreMiddleware)
 app.include_router(api_router, prefix="/api/v1")

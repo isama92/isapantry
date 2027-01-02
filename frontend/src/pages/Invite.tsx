@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import FormError from '@/components/FormError'
+import PageTitle from '@/components/PageTitle'
 import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
 import { api, errorMessage } from '@/lib/api'
 import { endpoints } from '@/lib/endpoints'
 import { routes } from '@/lib/routes'
@@ -53,15 +55,17 @@ function Invitation({ token }: { token: string }) {
 
   const household = info?.household_name
   return (
-    <div className="flex flex-col items-start gap-4">
-      <h1 className="text-2xl font-semibold">{t('invitations.pageTitle')}</h1>
+    <div className="flex flex-col gap-4">
+      <PageTitle title={t('invitations.pageTitle')} />
       {!info && !error && <p className="text-muted-foreground">{t('common.loading')}</p>}
       {info && (
-        <p className="max-w-full break-words">
-          {info.already_member
-            ? t('invitations.already', { household })
-            : t('invitations.question', { owner: info.owner_first_name, household })}
-        </p>
+        <Card>
+          <CardContent className="wrap-anywhere">
+            {info.already_member
+              ? t('invitations.already', { household })
+              : t('invitations.question', { owner: info.owner_first_name, household })}
+          </CardContent>
+        </Card>
       )}
       <FormError>
         {error

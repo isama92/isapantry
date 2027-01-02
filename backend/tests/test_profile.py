@@ -26,12 +26,49 @@ async def test_users_change_their_name_and_language(make_user: MakeUser, sign_in
     assert (me["first_name"], me["last_name"], me["language"]) == ("Ada", "Member", "it")
 
 
+async def test_users_choose_a_theme_and_an_accent(make_user: MakeUser, sign_in: SignIn) -> None:
+    client = await sign_in(await make_user())
+
+    resp = await client.patch(PROFILE, json={"theme": "mocha", "accent_color": "mauve"})
+
+    assert resp.status_code == 200
+    me = (await client.get("/api/v1/auth/me")).json()
+    assert (me["theme"], me["accent_color"]) == ("mocha", "mauve")
+
+
+async def test_following_the_device_is_a_choice_of_its_own(
+    make_user: MakeUser, sign_in: SignIn
+) -> None:
+    client = await sign_in(await make_user())
+
+    await client.patch(PROFILE, json={"theme": "device"})
+
+    assert (await client.get("/api/v1/auth/me")).json()["theme"] == "device"
+
+
+async def test_null_takes_only_the_choice_of_a_theme_or_accent_away(
+    make_user: MakeUser, sign_in: SignIn
+) -> None:
+    client = await sign_in(await make_user())
+    chosen = {"theme": "frappe", "accent_color": "peach", "language": "it"}
+    await client.patch(PROFILE, json=chosen)
+
+    me = (await client.patch(PROFILE, json={"theme": None, "language": None})).json()
+    # The accent was left out of the request, and a language cannot be cleared.
+    assert (me["theme"], me["accent_color"], me["language"]) == (None, "peach", "it")
+
+    me = (await client.patch(PROFILE, json={"accent_color": None})).json()
+    assert (me["theme"], me["accent_color"]) == (None, None)
+
+
 @pytest.mark.parametrize(
     "body",
     [
         {"first_name": "  "},
         {"first_name": "A\x00"},
         {"language": "xx"},
+        {"theme": "solarized"},
+        {"accent_color": "chartreuse"},
         {"new_password": "7chars!"},
     ],
 )
