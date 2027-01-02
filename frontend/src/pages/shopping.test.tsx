@@ -690,8 +690,12 @@ test('the line follows what the pencil and the other phone do', async () => {
 
 test('a second press that fails leaves what the first one saved', async () => {
   const patch = slow()
-  const api = stubList([thing(2, 'Candles', { quantity: 3 })], {
-    [`POST ${LIST}`]: { status: 201, body: thing(2, 'Candles', { quantity: 3 }) },
+  const lists = slow()
+  let isSlow = false
+  const candles = thing(2, 'Candles', { quantity: 3 })
+  const api = stubList([], {
+    [`GET ${LIST}`]: () => (isSlow ? lists.reply() : answer([candles])),
+    [`POST ${LIST}`]: { status: 201, body: candles },
     [`PATCH ${LIST}/things/2`]: patch.reply,
   })
   const user = renderApp('/list')
@@ -700,7 +704,8 @@ test('a second press that fails leaves what the first one saved', async () => {
   await press(user, 'One more')
   act(() => patch.waiting[0]({ status: 204 }))
   await waitFor(() => expect(patch.waiting).toHaveLength(2))
-  api.server.items = [thing(2, 'Candles', { quantity: 4 })]
+  // No new list yet, so the line has to know this by itself.
+  isSlow = true
   act(() => patch.waiting[1]('lost'))
 
   expect(await screen.findByRole('alert')).toBeVisible()
