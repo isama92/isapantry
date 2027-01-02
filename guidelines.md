@@ -40,6 +40,7 @@ Everything that waits is async. Annotate every signature.
 - **A refusal is an `HTTPException` with one English sentence.** The codes: 400 for a request that
   makes no sense now, 403 for somebody who may see it but not do it, 404 for what does not exist or
   is not yours, 409 for a conflict with what is there.
+- A new row answers 201 with the row, and a delete answers 204.
 - **Commit once, at the end**, and call `log_event` after that. Only events about accounts and
   households are logged, with ids and never with what somebody typed.
 - **A list that can grow is a `Page`**, as in `api/v1/admin_users.py`. Its order ends with the id, or
@@ -52,6 +53,8 @@ Everything in the pantry belongs to a household, so this is the normal case.
 
 - **Put `household_id` in the path and take `MyHousehold`.** It answers somebody from outside with the
   same 404 as for an unknown id. `OwnedHousehold` is for the owner only, and also locks.
+- **Give each subject a module of its own**, registered with the prefix
+  `/households/{household_id}/<subject>`.
 - **Put the household in the query for anything inside it**, as `revoke_invitation` does:
 
   ```python
@@ -126,8 +129,9 @@ there, decide how the second one finds out.
   `MyHouseholdLocked` and `OwnedHousehold` do that. `MyHousehold` locks nothing, so a route that uses
   stock locks the rows with that stock itself.
 - **Let a unique constraint decide**, and not a query beforehand. Call `flush`, catch the
-  `IntegrityError`, roll back and answer 409, as `_flush_email` in `api/v1/admin_users.py` does. Adding
-  a row to a household that is deleted at that moment gives one too, and there the answer is 404.
+  `IntegrityError`, roll back and answer 409, as `_flush_email` in `api/v1/admin_users.py` does.
+- **Adding a row to a household that is deleted at that moment gives an `IntegrityError` too**, and the answer
+  is 404. `exc.orig.sqlstate` tells them apart: `23505` is a value that is taken, `23503` a parent that is gone.
 - Never wait for another server while a transaction is open.
 
 ### A setting
@@ -149,7 +153,7 @@ still start with the `.env` that a server already has.
 
 ### A page
 
-`pages/Household.tsx` is the example.
+`pages/Households.tsx` is the example of a list, and `pages/Household.tsx` of one item.
 
 1. Its address goes in `lib/routes.ts` and `App.tsx`, the one of the API in `lib/endpoints.ts`, and the
    type of the answer in `lib/types.ts`. That type is written by hand, so keep it equal to the schema.
@@ -165,10 +169,14 @@ file exports only components, so a hook or a context gets a file of its own, as 
 
 Hiding a button protects nothing. The backend checks every request.
 
+**Not decided yet:** how a page of the pantry knows which household it shows, for somebody who is in several.
+The first item that needs it asks the maintainer.
+
 ### Texts
 
 - **Every text has a key in both `en.json` and `it.json`**, in `i18n/locales/`. A missing key in English
   is a type error, and a test compares the two languages.
+- The Italian is informal, with "tu".
 - **A count has two keys**, ending in `_one` and `_other`. Pass it as `count`.
 - **The backend only speaks English.** For each refusal that you expect, pass a translated text:
   `errorMessage(err, { 404: t('households.notFound') })`.
@@ -207,6 +215,8 @@ Hiding a button protects nothing. The backend checks every request.
 
 - **Every change ships with its tests**, refusals included: signed out, not allowed, from another
   household, unknown, and a value that is not valid.
+- **They go next to the code in the frontend, and in `backend/tests/`.** Look first for the file that already
+  tests the page or route. More is in `Tabs.test.tsx`, for example.
 - **Break the code and watch the test fail.** A test for one condition has to meet all the others, or it
   passes for another reason. That is why `stranger` in `test_households.py` has a household too.
 - **Coverage of both suites is at least 95%**, and CI fails below it. It counts files that no test
@@ -217,10 +227,12 @@ Hiding a button protects nothing. The backend checks every request.
 
 **Requests at the same moment** need real connections, which is what `committed` gives.
 `tests/test_household_races.py` is the example. Its `race` holds each request at its second query until
-all of them are there. Otherwise they could run one after the other and prove nothing. Three things to
-know:
+all of them are there. Otherwise they could run one after the other and prove nothing. Move it to `conftest.py`
+when a second file needs it. What to know:
 
-- It only counts `scalar`, `scalars` and `execute`. A route that locks with `refresh` or `get` passes it.
+- The first query is the session and the second is often the check of the membership, so the requests start
+  together but nothing holds them after that. Take the lock out of the route, and check that the test fails.
+- It only counts `scalar`, `scalars` and `execute`, and not `refresh`, `get` or `flush`.
 - Run each pair in both orders, and check what must be true afterwards instead of who wins.
 - `committed` cleans up by deleting the households and users. A table that does not follow from those has
   to be added.

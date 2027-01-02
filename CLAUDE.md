@@ -55,7 +55,7 @@ git fetch origin
 git worktree add --no-track -b <branch> ../isapantry-worktrees/<branch> origin/main
 
 # remove, only after the PR is merged
-(cd ../isapantry-worktrees/<branch> && docker compose down -v)
+(cd ../isapantry-worktrees/<branch> && docker compose down -v --rmi local)
 git worktree remove ../isapantry-worktrees/<branch>
 git branch -D <branch>
 ```
@@ -63,7 +63,8 @@ git branch -D <branch>
 - Check that the PR is really merged before removing anything, for the same reason as above.
 - Every worktree needs its own `.env` and its own `npm ci` in `frontend/`, because the hook runs ESLint and
   Prettier from there. The hook itself is installed once per clone.
-- Take the stack down first. Otherwise its containers and volumes stay behind with no checkout.
+- Take the stack down first. Otherwise its containers, volumes and images stay behind with no
+  checkout.
 - If `git worktree remove` refuses, find out why. Never add `--force` to get past uncommitted work.
 
 ### Ports, Compose names and volumes: one slot per checkout
@@ -118,16 +119,15 @@ docker compose up -d --build --wait
 docker compose exec backend pytest
 docker compose exec backend pytest --cov     # with coverage, fails below 95%
 docker compose exec backend ruff check .
-docker compose exec backend ruff format .
+docker compose exec backend ruff format .    # writes, with --check it only checks
 
 # frontend, on the host with the Node version from docker/frontend.Dockerfile
-cd frontend
-npm ci
-npm run test
-npm run test:coverage   # with coverage, fails below 95%
-npm run lint
-npm run format
-npm run build        # also type checks, tests included
+(cd frontend && npm ci)
+(cd frontend && npm run test)
+(cd frontend && npm run test:coverage)   # with coverage, fails below 95%
+(cd frontend && npm run lint)
+(cd frontend && npm run format)          # writes, `format:check` only checks
+(cd frontend && npm run build)           # also type checks, tests included
 
 # the production images, run like a server does (how to build them: docs/architecture/deployment.md)
 docker/smoke-test.sh <tag>
@@ -141,6 +141,11 @@ docker compose exec backend python -m app.cli init --email admin@example.com \
 docker compose exec backend python -m app.cli seed           # fake users and households, development only
 docker compose exec backend python -m app.cli clear-login-throttle
 docker compose exec backend python -m app.cli unlink-sso --email member@example.com
+
+# the API by hand. All routes are on http://localhost:8200/docs
+curl -c /tmp/jar -H 'X-CSRF-Token: 1' --json '{"email": "member@example.com", "password": "password"}' \
+  http://localhost:8200/api/v1/auth/login
+curl -b /tmp/jar http://localhost:8200/api/v1/households
 
 # new migration, as your own user so that root does not own the file
 docker compose exec -u "$(id -u):$(id -g)" backend alembic revision --autogenerate -m "Describe it"

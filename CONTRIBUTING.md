@@ -6,7 +6,8 @@ issue before you build it.
 ## Set it up
 
 You need Git, Docker with the Compose plugin, [uv](https://docs.astral.sh/uv/), and the major version of
-Node in `docker/frontend.Dockerfile`. Without write access, fork the repository and clone your fork.
+Node in `docker/frontend.Dockerfile`. Without write access, fork the repository on GitHub and clone your fork
+instead.
 
 ```bash
 git clone https://github.com/isama92/isapantry.git
@@ -32,8 +33,9 @@ pre-commit install
 The application reloads when you save a file. `docker compose down` stops it, and with `-v` it also
 deletes the database.
 
-To run a second checkout at the same time, give it
-[another slot](CLAUDE.md#ports-compose-names-and-volumes-one-slot-per-checkout) before its first start.
+The ports end in `SLOT` from `.env`, which is 0. For a second clone on the same machine, choose another digit
+before its first start. With slot 3 the page is on port 5183.
+[CLAUDE.md](CLAUDE.md#ports-compose-names-and-volumes-one-slot-per-checkout) has the details.
 
 ## Make a change
 
@@ -42,16 +44,18 @@ git fetch origin
 git switch --no-track -c <branch> origin/main
 ```
 
-Choose a short name without slashes. Then read [guidelines.md](guidelines.md), and run the tests and
+In a fork, first bring its `main` up to date with "Sync fork" on GitHub. Choose a short name without slashes.
+Then read [guidelines.md](guidelines.md), and run the tests and
 linters with the [commands in CLAUDE.md](CLAUDE.md#commands).
 
-All branches in one checkout share its database. After a switch, run `docker compose up -d --build`. When
+All branches in one checkout share its database. After a switch, run
+`docker compose up -d --build --wait`. When
 the other branch had a migration that this one does not have, the backend cannot start. Then run
 `docker compose down -v` first, which deletes the development database.
 
 ## What a pull request needs
 
-- **One subject**, with its tests and its documentation.
+- **One subject**, with its tests. Also correct each document that it makes wrong.
 - **Both suites pass, with at least 95% coverage each.**
 - **The Git hook passes.** It fixes what it can, so add those changes and commit again. Never skip it.
 - **Green CI on the last commit, and a branch that is up to date with `main`.** CI runs the same checks. It
