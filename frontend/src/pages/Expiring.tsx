@@ -33,8 +33,10 @@ function ExpiringPage({ householdId }: { householdId: string }) {
   const focused = useRef<string | null>(null)
   useEffect(() => {
     // At midnight a row moves to the other list, and loses the focus. React hides that blur.
-    if (focused.current && document.activeElement === document.body)
-      document.getElementById(focused.current)?.focus({ preventScroll: true })
+    const element = focused.current && document.getElementById(focused.current)
+    // A row that is gone can come back later, and by then the focus is somewhere else.
+    if (!element) focused.current = null
+    else if (document.activeElement === document.body) element.focus({ preventScroll: true })
   }, [shown])
   const { isOld, markOld, lastChange } = useAfterChange(shown ?? undefined)
   // What the question is about, for as long as it is open.

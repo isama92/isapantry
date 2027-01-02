@@ -10,14 +10,17 @@ export function useAfterChange<T>(shown: T | undefined) {
   const lastChange = useRef<HTMLDivElement>(null)
   // Only for the first answer after a change. A refresh later on never moves the focus.
   const waiting = useRef(false)
+  // A refresh can put something else on the screen between pressing a button and the answer.
+  const latest = useRef(shown)
   useEffect(() => {
+    latest.current = shown
     if (!waiting.current || shown === old) return
     waiting.current = false
     if (document.activeElement === document.body) lastChange.current?.focus({ preventScroll: true })
   }, [old, shown])
   function markOld() {
     waiting.current = true
-    setOld(shown ?? null)
+    setOld(latest.current ?? null)
   }
   return { isOld: shown === old, markOld, lastChange }
 }

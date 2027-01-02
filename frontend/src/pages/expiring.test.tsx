@@ -79,6 +79,11 @@ const loads = (api: ReturnType<typeof stubApi>) =>
   api.calls.filter(({ url }) => url.startsWith(`${API}/expiring`)).length
 const status = async () => within(await screen.findByRole('main')).findByRole('status')
 const comeBack = () => fireEvent(document, new Event('visibilitychange'))
+const finger = (target: HTMLElement) => ({ identifier: 1, target, clientX: 0, clientY: 0 })
+const touch = (target: HTMLElement) =>
+  fireEvent.touchStart(target, { touches: [finger(target)], changedTouches: [finger(target)] })
+const letGo = (target: HTMLElement) =>
+  fireEvent.touchEnd(target, { touches: [], changedTouches: [finger(target)] })
 const without = (body: unknown) => {
   const { request_id, ...rest } = body as { request_id: string }
   expect(request_id).toMatch(/^[0-9a-f]{32}$/)
@@ -447,14 +452,13 @@ test('nothing moves while a finger is on the screen', async () => {
   renderApp(PAGE)
   const milk = await screen.findByRole('button', { name: /^Use, Milk/ })
   milk.focus()
-  const touch = { identifier: 1, target: milk, clientX: 0, clientY: 0 } as unknown as Touch
 
-  fireEvent.touchStart(milk, { touches: [touch] })
+  touch(milk)
   comeBack()
   await waitFor(() => expect(loads(api)).toBe(2))
   await new Promise((resolve) => setTimeout(resolve, 1500))
   expect(await rows()).toHaveLength(1)
-  fireEvent.touchEnd(milk, { touches: [] })
+  letGo(milk)
   // Nor right after that, when somebody may tap again.
   await new Promise((resolve) => setTimeout(resolve, 500))
   expect(await rows()).toHaveLength(1)
@@ -641,12 +645,12 @@ test('a finger on a row that is gone holds nothing up', async () => {
   const user = renderApp(PAGE)
   await press(user, 'Use, Milk, 1 pack, Today')
   const row = screen.getByText('Milk', { selector: 'span' })
-  fireEvent.touchStart(row, { touches: [{ identifier: 1, target: row, clientX: 0, clientY: 0 }] })
+  touch(row)
   await user.click((await question()).getByRole('button', { name: /^One pack/ }))
   await waitFor(() => expect(row).not.toBeInTheDocument())
 
   // Its end goes to the row, and never reaches the page.
-  fireEvent.touchEnd(row, { touches: [] })
+  letGo(row)
   comeBack()
 
   expect(await screen.findByText('Ham', {}, { timeout: 3000 })).toBeVisible()
@@ -671,11 +675,65 @@ test('coming back does not hold up what somebody waits for', async () => {
   comeBack()
   await waitFor(() => expect(lists).toHaveLength(2))
 
-  fireEvent.touchStart(document.body, {
-    touches: [{ identifier: 1, target: document.body, clientX: 0, clientY: 0 }],
-  })
+  touch(document.body)
   lists[1](answer([], last('Milk')))
 
   expect(await screen.findByText('Nothing expires soon', {}, { timeout: 500 })).toBeVisible()
-  fireEvent.touchEnd(document.body, { touches: [] })
+  letGo(document.body)
+})
+
+test('a row that comes back later does not take the focus', async () => {
+  stubExpiring([
+    answer([batch('Milk', 0)]),
+    answer([], last('Milk')),
+    answer([batch('Milk', 0)], last('Milk', undone)),
+  ])
+  const user = renderApp(PAGE)
+  await press(user, 'Use, Milk, 1 pack, Today')
+  await user.click((await question()).getByRole('button', { name: /^One pack/ }))
+  await waitFor(async () => expect((await status()).parentElement).toHaveFocus())
+  act(() => (document.activeElement as HTMLElement).blur())
+
+  // Somebody else took it back.
+  comeBack()
+
+  const milk = { name: /^Use, Milk/ }
+  expect(await screen.findByRole('button', milk, { timeout: 2000 })).toBeVisible()
+  expect(document.body).toHaveFocus()
+})
+
+test('a refresh during an undo does not make the old packs look new', async () => {
+  let undo!: () => void
+  const lists: ((value: Answer) => void)[] = []
+  let first = true
+  const api = stubExpiring([], {
+    [LIST]: () => {
+      if (first) {
+        first = false
+        return answer([batch('Eggs', 0)], last('Milk'))
+      }
+      return new Promise<Answer>((resolve) => lists.push(resolve))
+    },
+    [`POST ${CHANGES}/20/undo`]: async () => {
+      await new Promise<void>((resolve) => (undo = resolve))
+      return { body: undone }
+    },
+  })
+  const user = renderApp(PAGE)
+  await press(user, 'Undo')
+  comeBack()
+  await waitFor(() => expect(lists).toHaveLength(1))
+  lists[0](answer([batch('Ham', 0)], last('Milk')))
+  await screen.findByText('Ham')
+  undo()
+  await waitFor(() => expect(lists).toHaveLength(2))
+
+  await press(user, 'Use, Ham, 1 pack, Today')
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  lists[1](answer([batch('Ham', 0), batch('Milk', 0, { id: 8 })], last('Milk', undone)))
+
+  await waitFor(async () => expect(await rows()).toHaveLength(2))
+  await press(user, 'Use, Ham, 1 pack, Today')
+  expect(await question()).toBeDefined()
+  expect(api.sent('POST', `${CHANGES}/20/undo`)).toHaveLength(1)
 })
