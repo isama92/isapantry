@@ -60,7 +60,7 @@ found=$(files frontend /usr/share/nginx/html \( -name '*.map' -o -name '*.ts*' -
 expect "no tests or source maps in the frontend" "" "$found"
 
 echo "--- A proxy that the web server refuses to trust"
-for value in "" " , " traefik cafe '*' 0.0.0.0/0 ::/0 '172.20.0.0/16;' 999.1.1.1 1.2.3.4/99; do
+for value in "" " , " traefik cafe '*' 0.0.0.0/0 ::/0 172.20.0.0/1 '172.20.0.0/16;' 999.1.1.1 1.2.3.4/99; do
     if output=$(docker run --rm --read-only --tmpfs /tmp -e "TRUSTED_PROXY=$value" \
         "$images-frontend:$version" nginx -e stderr -t 2>&1); then
         echo "FAILED: it accepts '$value'" >&2
@@ -222,7 +222,9 @@ networks:
     external: true
 CONF
 up
-expect "no published port" "" "$(docker compose port frontend 8080 2> /dev/null | grep -v '^:0$' || true)"
+# Not from `docker compose port`, which writes something else in every version when there is none.
+expect "no published port" "{}" \
+    "$(docker inspect -f '{{json .HostConfig.PortBindings}}' "$(docker compose ps -q frontend)")"
 proxy pantry:8080 --network "$shared" -p 127.0.0.1:18443:18443
 expect "the session survived the restart" 200 "$(code /api/v1/auth/me -b jar)"
 # The client gets in through the gateway of a network that is trusted as a whole. Its address is

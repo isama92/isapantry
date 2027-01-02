@@ -82,9 +82,10 @@ The [README](../../README.md#single-sign-on) tells an operator how to set it up.
 - **The log never has a code, a state, a token, a subject or an address.** An `OidcError` contains
   only our own words and the known error codes. A filter takes the query of the callback out of the
   access log of Uvicorn.
-- The log of our web server leaves out everything after the `?`. A proxy in front of it has a log of
-  its own, with the code and the state in it. They are worthless there: the code works once, and only with the client secret and the verifier, which
-  never leave the server. The state also works once.
+- The access log of our web server leaves out everything after the `?`. Its errors do not, and a proxy
+  in front of it has a log of its own, so the code and the state can be there. They are worthless:
+  the code works once, and only with the client secret and the verifier, which never leave the
+  server. The state also works once.
 
 **Trying it out**
 

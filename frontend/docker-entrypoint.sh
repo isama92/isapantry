@@ -22,7 +22,8 @@ for address in $(echo "${TRUSTED_PROXY:-}" | tr ',' ' '); do
     # No names, because nginx would look one up once and keep that address.
     echo "$address" | grep -Eq '^([0-9]+(\.[0-9]+){3}|[0-9a-fA-F.]*:[0-9a-fA-F:.]+)(/[0-9]+)?$' ||
         refuse "'$address' is not an IP address or a network"
-    ! echo "$address" | grep -Eq '/0+$' || refuse "'$address' is everybody"
+    # A digit that got lost, as in 172.20.0.0/1, would trust half of the internet.
+    ! echo "$address" | grep -Eq '/0*[0-7]$' || refuse "'$address' is far too large for a proxy"
     echo "set_real_ip_from $address;" >> "$conf"
     echo "entrypoint: $address may say who the client is, in X-Forwarded-For"
 done

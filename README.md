@@ -72,7 +72,7 @@ that does HTTPS. It builds nothing. The images are for amd64.
 ### First start
 
 ```bash
-mkdir isapantry && cd isapantry
+mkdir -m 700 isapantry && cd isapantry
 files=https://raw.githubusercontent.com/isama92/isapantry/main/deploy
 curl -fsSL -o compose.yml "$files/compose.yml"
 curl -fsSL -o .env "$files/.env.example"
@@ -174,6 +174,8 @@ The database is the only thing to keep, together with `.env`.
 ```bash
 docker compose exec -T db pg_dump -U isapantry -Fc isapantry > isapantry.dump
 ```
+
+The file contains the names, email addresses and password hashes of everybody, so keep it private.
 
 Restoring replaces everything that is there now. On a new server, do the first start up to `.env`,
 and then this:
