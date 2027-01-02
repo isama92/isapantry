@@ -21,8 +21,10 @@ traps that bite before you would think to look anything up.
 ## Workflow
 
 - **Never commit to `main`.** Everything goes through a pull request, the initial setup included.
-- **One feature, one branch, one worktree, one PR.** Always start from an updated `main`. Take one
-  roadmap item at a time, and check that everything it depends on is merged.
+- **One feature, one branch, one PR**, in the main checkout. Always start from an updated `main`,
+  and go back to it after the merge. Take one roadmap item at a time, and check that everything it
+  depends on is merged.
+- **Use a [worktree](#worktrees) only to work on several features at the same time.**
 - **The maintainer reviews and merges. Agents never merge**, and never enable auto-merge.
 - When a requirement is ambiguous, or a decision shapes UX or architecture, ask before building.
 - **Every feature ships with its tests in the same PR**, covering the negative paths too. Both
@@ -39,10 +41,33 @@ traps that bite before you would think to look anything up.
 - Commit messages: imperative mood, sentence case, no type prefix, no trailing full stop.
 - Prose: UK English, plain and concise, no em dashes or en dashes.
 
+The normal way, in the main checkout:
+
+```bash
+# start
+git fetch origin
+git switch --no-track -c <branch> origin/main
+
+# finish, only after the PR is merged
+git switch main
+git pull --ff-only
+git branch -D <branch>
+```
+
+Branch names are short and have no slashes. Check that the PR is really merged before deleting the
+branch. `-D` is needed because git does not recognise a squash merge, which also means git will not
+warn you.
+
+**All branches in one checkout share its development database.** After a switch, run
+`docker compose up -d --build`. When the branch that you left had a migration that the new one does
+not have, the backend cannot start. Then delete the development database first, with
+`docker compose down -v`.
+
 ## Worktrees
 
-Worktrees live next to the main checkout, never inside it, in a folder named after the branch.
-Branch names are short and have no slashes. Run these from the main checkout:
+Only for several features at the same time. One feature stays in the main checkout, and each of the
+others gets a worktree. Worktrees live next to the main checkout, never inside it, in a folder named
+after the branch. Run these from the main checkout:
 
 ```bash
 # create
@@ -55,16 +80,15 @@ git worktree remove ../isapantry-worktrees/<branch>
 git branch -D <branch>
 ```
 
-- Check that the PR is really merged before removing anything. `-D` is needed because git does not
-  recognise a squash merge, which also means git will not warn you.
+- Check that the PR is really merged before removing anything, for the same reason as above.
 - Take the stack down first. Otherwise its containers and volumes stay behind with no checkout.
 - If `git worktree remove` refuses, find out why. Never add `--force` to get past uncommitted work.
-- The main checkout stays on `main`.
 
 ### Ports, Compose names and volumes: one slot per checkout
 
 Every checkout has a `.env`, copied from `.env.example`, with its own `SLOT`, a single digit.
-The main checkout is slot 0 and worktrees use 1 to 9. Everything else follows from it:
+The main checkout is slot 0 and worktrees use 1 to 9. Without worktrees there is only slot 0, and
+`.env.example` has it already. Everything else follows from it:
 
 | What | Value | Slot 0 | Slot 3 |
 |---|---|---|---|
@@ -74,8 +98,8 @@ The main checkout is slot 0 and worktrees use 1 to 9. Everything else follows fr
 | Postgres | `550${SLOT}` | 5500 | 5503 |
 | Mail catcher, arrives with the first item that sends email | `830${SLOT}` | 8300 | 8303 |
 
-- Before taking a slot, look at the `.env` of every checkout in `git worktree list`. A stopped stack
-  still owns its slot.
+- Before taking a slot for a worktree, look at the `.env` of every checkout in `git worktree list`.
+  A stopped stack still owns its slot.
 - `COMPOSE_PROJECT_NAME` is set in `.env`, and Compose prefixes volumes and networks with it. So
   `compose.yml` must never set `container_name`, or a fixed `name` on a volume or network.
 - Only host ports change. Inside the Compose network every service keeps its standard port.
@@ -107,7 +131,7 @@ Generated files, such as an API spec or a lockfile, follow the same idea. Take t
 Run these from the root of the checkout. The backend commands need its stack to be running.
 
 ```bash
-# start the stack (first time: copy .env.example to .env and choose a free SLOT)
+# start the stack (first time: copy .env.example to .env, and in a worktree choose a free SLOT)
 mkdir -p frontend/node_modules
 docker compose up -d --build --wait
 
