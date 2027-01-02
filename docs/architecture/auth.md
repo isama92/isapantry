@@ -36,6 +36,65 @@ are listed at the end.
   the proxy, and everybody shares one limit of 20 failures. Only set it when the proxy replaces
   `X-Real-IP` itself and the backend cannot be reached around it.
 
+## Single sign-on
+
+`core/oidc.py` talks to the provider and checks what it says. `api/v1/sso.py` decides who may come in.
+The [README](../../README.md#single-sign-on) tells an operator how to set it up.
+
+**Who may come in**
+
+- It never creates an account. An admin does that.
+- Issuer and subject together find the user. Only when nobody has them does the email address count,
+  and only with `email_verified` as exactly `true` **in the same source**, the ID token or userinfo.
+  An address from one and the claim from the other prove nothing together.
+- **A link is never replaced**, also not when only the issuer differs. An address can get another
+  owner at the provider. `cli unlink-sso` undoes a link and ends the sessions, and `cli init` also
+  undoes it for the admin that it restores.
+- The refusal for an address that is not verified comes before looking for the account, so that it
+  does not tell which addresses exist.
+- The query that finds the user also locks the row, for the same reason as in the password login.
+- A session is an ordinary one of 30 days, `SSO_REMEMBER` in `core/security.py`. Losing the account
+  at the provider does not end it.
+
+**The way there and back**
+
+- Both routes are a GET that answers with a redirect. The cookie with the state is `SameSite=Lax`,
+  so a browser would not send it with a POST from the provider. There is no CORS and no wider CSP.
+- The state has to be in the address and in the cookie. Otherwise somebody could send you the
+  address of their own login, and you would end up in their account.
+- One `DELETE ... RETURNING` claims the state, so it works once. It is committed before the provider
+  is asked anything, or a slow provider would keep the database connections busy.
+- **The return path stays in the browser**, in `sessionStorage`. It can contain the token of an
+  invitation, which must not reach a log. So the callback always goes to `/login`, and there is no
+  `return_to` that could point to another site. The path is removed when it is used, and when
+  somebody opens the login page in the normal way. After a refusal it stays, for the password login.
+- Starting has a limit of its own per IP. The callback has none, because it needs a state from a
+  start.
+
+**What the provider says**
+
+- The algorithms are a fixed list of signatures with a private key. What the provider says it
+  supports is not read, because that could include `none`.
+- Redirects are never followed, because they would take the client secret along. Every endpoint must
+  be HTTPS when the issuer is.
+- Metadata and keys are not cached, so a new key at the provider works right away.
+- **The log never has a code, a state, a token, a subject or an address.** An `OidcError` contains
+  only our own words and the known error codes. A filter takes the query of the callback out of the
+  access log of Uvicorn.
+- A proxy in front has an access log of its own, with the code and the state in it. They are
+  worthless there: the code works once, and only with the client secret and the verifier, which
+  never leave the server. The state also works once.
+
+**Trying it out**
+
+The development stack has no provider. `OIDC_ISSUER` must be the same address for the browser and
+for the backend container, and there `localhost` is the container itself. On Linux, a provider in a
+container on the network of the stack can be reached by its IP address from both. Plain HTTP works
+in development only.
+
+In the tests, `tests/oidc_provider.py` is a provider with a real key that answers in place of the
+network. `test_oidc.py` uses it for the protocol, and `test_sso.py` tests who may come in.
+
 ## CSRF
 
 Every POST, PUT, PATCH and DELETE needs an `X-CSRF-Token` header, the login included. The value does
@@ -67,10 +126,10 @@ the container.
 
 ## Refusing to start
 
-Outside development the server does not start with `COOKIES_SECURE=false` or with a database
-password that is missing or publicly known. The check runs when the server starts and not when the
-settings load, so that Alembic and the CLI keep working. `DATABASE_URL` and `REDIS_URL` have no
-default, so without them nothing starts.
+Outside development the server does not start with `COOKIES_SECURE=false`, with a database password
+that is missing or publicly known, or with single sign-on that is partly configured or not on HTTPS.
+The check runs when the server starts and not when the settings load, so that Alembic and the CLI
+keep working. `DATABASE_URL` and `REDIS_URL` have no default, so without them nothing starts.
 
 ## Different from isachore
 
@@ -81,3 +140,6 @@ default, so without them nothing starts.
 - Guessing the current password on the profile is limited.
 - Audit events are log lines instead of a table.
 - Admins who disable each other at the same moment are handled.
+- Single sign-on needs `email_verified`, never replaces a link, and never turns the password login
+  off. It does not get the return path, and does not cache the keys. It uses `httpx` and `joserfc`,
+  without `authlib`.

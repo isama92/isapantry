@@ -36,7 +36,19 @@
     "submitting": "Signing in…",
     "remember": "Keep me signed in",
     "hint": "No account yet? Ask an admin to create one.",
-    "invalid": "The email or password is not correct."
+    "invalid": "The email or password is not correct.",
+    "or": "or",
+    "sso": "Sign in with {{provider}}",
+    "ssoErrors": {
+      "account_disabled": "Your account is disabled. Ask an admin to enable it.",
+      "already_linked": "Your account here is linked to another account at the sign-in provider. Ask an admin to undo the link.",
+      "email_unverified": "The sign-in provider does not say that your email address is verified. Ask an admin to check the settings of the provider.",
+      "no_account": "There is no account here with your email address. Ask an admin to create one.",
+      "provider": "Signing in through the provider did not work. Please try again.",
+      "state": "Signing in took too long, or was started in another browser. Please try again.",
+      "throttled": "Too many attempts. Please try again later.",
+      "other": "Could not sign you in. Please try again."
+    }
   },
   "home": {
     "greeting": "Hello {{name}}",

@@ -44,12 +44,28 @@ async def init_admin(session: AsyncSession, admin: UserCreate) -> str:
         user.is_admin = True
         user.status = UserStatus.active
         user.password_hash = hash_password(admin.password)
+        # Somebody else may be behind the old link.
+        user.oidc_issuer = user.oidc_subject = None
         # An old session must not come back as the session of an admin.
         await end_sessions(session, user.id)
         await settle_ownership(session, user.id)
         result = f"{admin.email} is an active admin again, with a new password and no sessions"
     await session.commit()
     return result
+
+
+async def unlink_sso(session: AsyncSession, email: str) -> str | None:
+    """Forgets who a user is at the single sign-on provider. None when there is no such user."""
+    user = await session.scalar(select(User).where(User.email == email).with_for_update())
+    if user is None:
+        return None
+    if user.oidc_subject is None:
+        return f"{email} was not linked to single sign-on, nothing changed"
+    user.oidc_issuer = user.oidc_subject = None
+    # The wrong person may have come in through the link.
+    await end_sessions(session, user.id)
+    await session.commit()
+    return f"{email} was linked to single sign-on and is not any more, and is signed out everywhere"
 
 
 def _ask_password() -> str:
@@ -74,6 +90,12 @@ async def _init(args: argparse.Namespace) -> str:
         sys.exit("\n".join(f"error: {e['loc'][0]}: {e['msg']}" for e in exc.errors()))
     async with async_session_factory() as session:
         return await init_admin(session, admin)
+
+
+async def _unlink_sso(args: argparse.Namespace) -> str:
+    async with async_session_factory() as session:
+        result = await unlink_sso(session, args.email.strip().lower())
+    return result or sys.exit("error: no user has this email address")
 
 
 async def _clear_login_throttle(_: argparse.Namespace) -> str:
@@ -104,6 +126,13 @@ def main() -> None:
     init.add_argument("--last-name", required=True)
     init.add_argument("--password", help="asked for when left out, which is safer")
     init.set_defaults(run=_init)
+
+    unlink = commands.add_parser(
+        "unlink-sso",
+        help="undo the link of a user with the single sign-on provider, and sign them out",
+    )
+    unlink.add_argument("--email", required=True)
+    unlink.set_defaults(run=_unlink_sso)
 
     clear = commands.add_parser("clear-login-throttle", help="lift every login limit right away")
     clear.set_defaults(run=_clear_login_throttle)

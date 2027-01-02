@@ -1,3 +1,4 @@
+import asyncio
 import getpass
 import sys
 from unittest.mock import AsyncMock
@@ -63,13 +64,16 @@ async def test_init_does_nothing_while_there_is_an_active_admin(
 async def test_init_restores_an_account(
     db_session: AsyncSession, make_user: MakeUser, lost: dict[str, object]
 ) -> None:
-    user = await make_user("admin@example.com", first_name="Ada", **lost)
+    user = await make_user(
+        "admin@example.com", first_name="Ada", oidc_issuer="i", oidc_subject="s", **lost
+    )
     await add_session(db_session, user)
 
     assert "active admin again" in await cli.init_admin(db_session, ADMIN)
 
     assert (user.is_admin, user.status, user.first_name) == (True, "active", "Ada")
     assert verify_password("first password", user.password_hash)
+    assert (user.oidc_issuer, user.oidc_subject) == (None, None)
     assert (await db_session.scalars(select(AuthToken))).all() == []
 
 
@@ -137,3 +141,34 @@ def test_clear_login_throttle(run, monkeypatch: pytest.MonkeyPatch) -> None:
 
     assert run("clear-login-throttle") == "removed 3 login counters\n"
     redis.aclose.assert_awaited_once()
+
+
+async def _linked_user(factory: async_sessionmaker[AsyncSession]) -> None:
+    async with factory() as session:
+        user = User(
+            email="member@example.com",
+            first_name="Test",
+            last_name="Member",
+            password_hash="x",
+            oidc_issuer="https://auth.example.com",
+            oidc_subject="subject-1",
+        )
+        session.add(user)
+        await session.commit()
+        await add_session(session, user)
+
+
+def test_unlink_sso(run, committed: async_sessionmaker[AsyncSession]) -> None:
+    asyncio.run(_linked_user(committed))
+
+    async def state() -> tuple[str | None, str | None, int]:
+        async with committed() as session:
+            user = (await session.scalars(select(User))).one()
+            sessions = (await session.scalars(select(AuthToken))).all()
+            return user.oidc_issuer, user.oidc_subject, len(sessions)
+
+    assert "was linked" in run("unlink-sso", "--email", " Member@Example.com ")
+    assert asyncio.run(state()) == (None, None, 0)
+    assert "was not linked" in run("unlink-sso", "--email", "member@example.com")
+    with pytest.raises(SystemExit, match="no user has this email"):
+        run("unlink-sso", "--email", "nobody@example.com")

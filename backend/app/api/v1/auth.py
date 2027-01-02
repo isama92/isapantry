@@ -5,10 +5,12 @@ from app.api.deps import ClientIp, CurrentUser, RedisDep, SessionDep, SessionTok
 from app.api.responses import THROTTLED, UNAUTHENTICATED, refusal
 from app.core import security
 from app.core.audit import AuditEvent, log_event
+from app.core.config import settings
+from app.core.oidc import oidc_configured
 from app.core.rate_limit import count_login_attempt, give_back_login_attempt
 from app.core.sessions import open_session
 from app.models import AuthToken, User, UserStatus
-from app.schemas import LoginRequest, UserRead
+from app.schemas import AuthMethods, LoginRequest, UserRead
 
 router = APIRouter()
 
@@ -76,3 +78,10 @@ async def logout(
 @router.get("/me", response_model=UserRead, responses=UNAUTHENTICATED)
 async def me(user: CurrentUser) -> User:
     return user
+
+
+@router.get("/methods", response_model=AuthMethods)
+async def methods() -> AuthMethods:
+    """For the login page, so it needs no session."""
+    name = settings.oidc_provider_name.strip() or "SSO"
+    return AuthMethods(sso_provider=name if oidc_configured() else None)

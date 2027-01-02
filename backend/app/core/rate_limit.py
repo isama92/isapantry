@@ -1,5 +1,5 @@
 """Limits the login attempts per email address and per client IP, and the guesses of the current
-password per user, with counters in Redis.
+password per user, with counters in Redis. Starting a single sign-on has a limit of its own.
 
 An attempt is counted before its password is checked, and a successful login gives it back.
 Counting failures afterwards would let any number of simultaneous attempts through, because
@@ -24,6 +24,10 @@ logger = logging.getLogger(__name__)
 
 KEY_PREFIX = "login:"
 
+# Single sign-ons that one client IP may start within the window. Each adds a row and a request to
+# the provider. Far more than people need, because this counts the successful ones too.
+SSO_START_MAX_ATTEMPTS = 60
+
 
 def client_ip(request: Request) -> str | None:
     """The address of the client, from the proxy's headers only when those are trusted.
@@ -44,17 +48,17 @@ def _email_key(email: str) -> str:
     return f"{KEY_PREFIX}email:{hash_token(email)}"
 
 
-def _ip_key(ip: str) -> str:
+def _ip_key(ip: str, kind: str = "ip") -> str:
     """One connection with IPv6 has a whole /64 network to pick addresses from, so that network
     counts as one client."""
     try:
         address = ip_address(ip)
     except ValueError:
-        return f"{KEY_PREFIX}ip:{ip}"
+        return f"{KEY_PREFIX}{kind}:{ip}"
     if isinstance(address, IPv6Address):
         # IPv4 written as IPv6, of which every address is in the same /64.
         address = address.ipv4_mapped or ip_network((address, 64), strict=False)
-    return f"{KEY_PREFIX}ip:{address}"
+    return f"{KEY_PREFIX}{kind}:{address}"
 
 
 def _login_limits(email: str, ip: str | None) -> dict[str, int]:
@@ -127,6 +131,12 @@ async def give_back_login_attempt(redis: Redis, *, email: str, ip: str | None) -
             await _take_back(redis, [_ip_key(ip)])
     except RedisError:
         logger.warning("Attempt not given back: Redis is unavailable", exc_info=True)
+
+
+async def count_sso_start(redis: Redis, *, ip: str | None) -> None:
+    """Apart from the login attempts, so that neither uses up the limit of the other."""
+    if ip is not None:
+        await _count_attempt(redis, {_ip_key(ip, "sso"): SSO_START_MAX_ATTEMPTS})
 
 
 async def count_password_change(redis: Redis, user_id: int) -> None:

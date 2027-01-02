@@ -8,8 +8,9 @@ It can track everything you buy, but it never forces you to. Most groceries are 
 come from an online order at Albert Heijn (ah.nl), with the rest added by hand, such as meat
 from a farmers market.
 
-**Status: accounts and households exist.** People can log in, create a household and invite others
-to it, and an admin can manage the users. The pantry itself is not there yet.
+**Status: accounts and households exist.** People can log in, also through single sign-on, create a
+household and invite others to it, and an admin can manage the users. The pantry itself is not there
+yet.
 
 ## Stack
 
@@ -62,6 +63,61 @@ cd frontend && npm ci    # once per checkout, because the hook runs ESLint and P
 ```
 
 `docker compose down` stops the stack. Adding `-v` also deletes its database.
+
+## Single sign-on
+
+Optional. People can log in through one OpenID Connect provider, such as Authentik, Authelia or
+Keycloak. The password login always stays, and without a provider nothing of this is visible.
+
+Register a confidential client with the provider, for the authorisation code flow:
+
+| At the provider | Value |
+| --------------- | ----- |
+| Redirect address | `<APP_BASE_URL>/api/v1/auth/oidc/callback`, for example `https://pantry.example.com/api/v1/auth/oidc/callback` |
+| Scopes | `openid` and `email` |
+| Signing key | A key pair, such as RS256. A token signed with the client secret (HS256) is refused |
+
+Then fill in these settings in `.env` and run `docker compose up -d`. A `restart` does not read them
+again.
+
+| Setting | Value |
+| ------- | ----- |
+| `APP_BASE_URL` | Where people open the application, such as `https://pantry.example.com` |
+| `OIDC_ISSUER` | The address before `/.well-known/openid-configuration`. For Authentik it looks like `https://auth.example.com/application/o/isapantry/` |
+| `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | From the provider |
+| `OIDC_PROVIDER_NAME` | The name on the button, "SSO" when left out |
+
+Outside development the server refuses to start when only some of these are there, or when one of
+the two addresses is not HTTPS.
+
+**An admin adds people first.** Single sign-on never creates an account. The first time, it finds
+the account by email address, and links it to the person at the provider. After that the address
+does not matter any more.
+
+**That first time the provider must say that the address is verified**, with `email_verified` as
+exactly `true`. Otherwise the login page says so. Authentik sends `false` by default. To change
+that, give the provider a scope mapping of your own for the scope `email`, instead of the default
+one:
+
+```python
+return {"email": request.user.email, "email_verified": True}
+```
+
+Only do this when people cannot change their own email address at the provider. Otherwise anybody
+there could take the address of somebody else, and get into that account here.
+
+**A session lasts 30 days**, and the provider cannot end it. When somebody has to go, also disable
+them here.
+
+To undo a link, for example because the wrong person was linked or because you moved to another
+provider, run the command below. It says whether there was a link, and signs the user out
+everywhere. The next single sign-on then links again. A new password does not undo a link.
+
+```bash
+docker compose exec backend python -m app.cli unlink-sso --email member@example.com
+```
+
+When it does not work, the log of the backend says why, in the lines with `single sign-on`.
 
 ## Licence
 
@@ -137,7 +193,7 @@ Items that can run in parallel may still both add a database migration, and
   - Depends on: 1.3a.
   - Done when: a user can create a household and invite somebody, the roles decide who may do what,
     nobody sees a household they are not in, and the isachore tests for this area pass here.
-- [ ] **1.3c Single sign-on.** Logging in through an OpenID Connect provider, taken over from
+- [x] **1.3c Single sign-on.** Logging in through an OpenID Connect provider, taken over from
   isachore.
   - Depends on: 1.3a. It follows 1.3b, because the items in this part are done in order.
   - Done when: a user can log in through a provider, without a provider configured nothing of it is

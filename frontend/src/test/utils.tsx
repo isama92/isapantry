@@ -54,6 +54,11 @@ export function stubApi(answers: Answers) {
 
 export const signedOut: Answers = {
   'GET /api/v1/auth/me': { status: 401, body: { detail: 'Not authenticated' } },
+  'GET /api/v1/auth/methods': { body: { sso_provider: null } },
+}
+export const withProvider: Answers = {
+  ...signedOut,
+  'GET /api/v1/auth/methods': { body: { sso_provider: 'Authentik' } },
 }
 /** In no household, which the start page asks for. */
 export const signedInAs = (user: User): Answers => ({

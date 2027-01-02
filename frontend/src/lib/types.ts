@@ -10,6 +10,11 @@ export type User = {
   language: Language | null
 }
 
+export type AuthMethods = {
+  /** The name for the button, or null without a provider. */
+  sso_provider: string | null
+}
+
 export type Household = {
   id: number
   name: string
