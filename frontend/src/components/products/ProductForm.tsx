@@ -225,7 +225,7 @@ export default function ProductForm({ product, submitLabel, onSave, onRestore, o
         <Button type="submit" className="flex-1" disabled={saving}>
           {saving ? t('common.saving') : submitLabel}
         </Button>
-        <Button type="button" variant="ghost" onClick={onCancel}>
+        <Button type="button" variant="ghost" disabled={saving} onClick={onCancel}>
           {t('common.cancel')}
         </Button>
       </div>

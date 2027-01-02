@@ -228,7 +228,8 @@ export default function PackForm({
               <Button type="submit" className="flex-1" disabled={saving || blocked}>
                 {saving ? t('common.saving') : submitLabel}
               </Button>
-              <Button type="button" variant="ghost" onClick={onCancel}>
+              {/* Not while it saves, or the page before this one shows what was there. */}
+              <Button type="button" variant="ghost" disabled={saving || blocked} onClick={onCancel}>
                 {t('common.cancel')}
               </Button>
             </div>

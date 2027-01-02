@@ -544,12 +544,14 @@ test('an answer that comes after leaving does not go back once more', async () =
   await user.click(await screen.findByRole('link', { name: /^3 packs/ }))
   await press(user, 'One pack more')
   await press(user, 'Save')
-  await press(user, 'Cancel')
-  expect(await heading('Milk')).toBeVisible()
+  // The page before this one would show what was there.
+  expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
+  await user.click(screen.getByRole('link', { name: 'Pantry' }))
+  expect(await heading('Pantry')).toBeVisible()
   await act(async () => send())
 
   expect(await screen.findByText('Packs saved')).toBeVisible()
-  expect(await heading('Milk')).toBeVisible()
+  expect(await heading('Pantry')).toBeVisible()
 })
 
 test('packs are not removed while they are being saved', async () => {
@@ -614,5 +616,31 @@ test('looking again keeps what was typed, and still says what it was based on', 
 
   await waitFor(() =>
     expect(api.sent('PATCH', `${API}/batches/5`)).toEqual([{ quantity: '4', quantity_was: '3' }]),
+  )
+})
+
+test('the question about opening a pack follows a new day too', async () => {
+  const first = pantry()
+  const stock = first[`GET ${API}/batches`].body
+  const days = ['2027-01-05', '2027-01-06']
+  const api = stubApi({
+    ...first,
+    [`GET ${API}/batches`]: () => ({
+      body: { ...stock, batches: [{ ...packs, expires_on_if_opened: days.shift() ?? null }] },
+    }),
+  })
+  const user = renderApp(`${PAGE}/packs/5`)
+  await press(user, 'Open a pack')
+  const ask = await question()
+  expect(ask.getByLabelText(/Then expires on/)).toHaveValue('2027-01-05')
+
+  fireEvent(document, new Event('visibilitychange'))
+
+  await waitFor(() => expect(ask.getByLabelText(/Then expires on/)).toHaveValue('2027-01-06'))
+  await user.click(ask.getByRole('button', { name: 'Open a pack' }))
+  await waitFor(() =>
+    expect(api.sent('POST', `${API}/batches/5/open`)).toEqual([
+      { quantity_was: '3', expires_on: '2027-01-06' },
+    ]),
   )
 })

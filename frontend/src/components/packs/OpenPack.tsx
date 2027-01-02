@@ -31,7 +31,9 @@ export default function OpenPack({ path, product, batch, blocked, onOpened }: Pr
   const { t } = useTranslation()
   const suggested = batch.expires_on_if_opened ?? ''
   const [asking, setAsking] = useState(false)
-  const [day, setDay] = useState(suggested)
+  const [typedDay, setDay] = useState<string | null>(null)
+  // As in PackForm, for a question that is still there on another day.
+  const day = typedDay ?? suggested
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
@@ -74,7 +76,7 @@ export default function OpenPack({ path, product, batch, blocked, onOpened }: Pr
         open={asking}
         onOpenChange={(open) => {
           if (saving) return
-          setDay(suggested)
+          setDay(null)
           setError(null)
           setAsking(open)
         }}
