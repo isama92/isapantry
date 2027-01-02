@@ -125,16 +125,26 @@ const field = () => screen.findByRole('textbox', { name: 'Add something' })
 const comeBack = () => fireEvent(document, new Event('visibilitychange'))
 const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
 /** Only the clock, because the rest of the page has to go on by itself. */
-const fakeTime = () =>
+const fakeTime = () => {
   vi.useFakeTimers({
     toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'],
     shouldAdvanceTime: true,
   })
+  // This one has a clock of its own.
+  vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+    const controller = new AbortController()
+    setTimeout(() => controller.abort(new DOMException('Too late', 'TimeoutError')), ms)
+    return controller.signal
+  })
+}
 
 beforeEach(() => {
   Object.defineProperty(window, 'scrollY', { value: 0, configurable: true })
 })
-afterEach(() => vi.useRealTimers())
+afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+})
 
 test('says what to buy, how much of it, and what there is', async () => {
   stubList([
@@ -268,9 +278,11 @@ test('a list from before the answer never takes a tick back', async () => {
   await box('Foil')
   isSlow = true
 
+  // Just before a refresh, so that the next one also comes before the tick gives up.
+  await pass(EVERY_MS - 3000)
   // While it is being saved.
   fireEvent.click(await box('Foil'))
-  await pass(EVERY_MS)
+  await pass(3000)
   await lists.answer(answer(items))
   expect(await box('Foil')).toBeChecked()
 
@@ -312,6 +324,25 @@ test('says that a tick is not saved yet, and when it failed', async () => {
   await pass(0)
   expect(await box('Foil')).toBeChecked()
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})
+
+test('a tick that never gets an answer fails, and the next tap is sent', async () => {
+  fakeTime()
+  const patch = slow()
+  const api = stubList([thing(2, 'Foil')], { [`PATCH ${LIST}/things/2`]: patch.reply })
+  renderApp('/list')
+
+  fireEvent.click(await box('Foil'))
+  await pass(19_500)
+  expect(screen.getByText('Not saved yet')).toBeVisible()
+  await pass(1000)
+  expect(screen.getByRole('alert')).toHaveTextContent('Not saved. Tap to try again.')
+  expect(await box('Foil')).not.toBeChecked()
+
+  fireEvent.click(await box('Foil'))
+  expect(api.sent('PATCH', `${LIST}/things/2`)).toHaveLength(2)
+  await patch.answer({ status: 204 }, 1)
+  expect(await box('Foil')).toBeChecked()
 })
 
 test('a tick on something that is gone says so', async () => {

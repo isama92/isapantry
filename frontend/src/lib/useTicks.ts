@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { api } from '@/lib/api'
+import { api, giveUpLater } from '@/lib/api'
 import { latestWins } from '@/lib/latestWins'
 import { nextMoment } from '@/lib/moment'
 import { keyOf, pathOf } from '@/lib/shopping'
@@ -47,7 +47,7 @@ export function useTicks(
       [key]: { wanted, state: all[key]?.state === 'slow' ? 'slow' : 'saving', at: Infinity },
     }))
     const sending = send(key, wanted, (is_ticked) =>
-      api.patch(pathOf(householdId, item), { is_ticked }),
+      api.patch(pathOf(householdId, item), { is_ticked }, giveUpLater()),
     )
     const timer = setTimeout(() => set({ state: 'slow' }), SLOW_MS)
     const outcome = await sending

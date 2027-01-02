@@ -22,12 +22,15 @@ Only what the code does not show at a glance. The rules are in `app/core/shoppin
 - **Ticked means "in the basket", and never changes the stock.** A product leaves the list when its packs are added.
 - **Nothing is taken away when that happens.** `asked_after` and `ticked_after` hold the id of the last change of the stock at that
   moment, and zero is before any change. Packs that were added with a higher id count, unless that was undone. So undoing
-  "Add packs" brings the row back with its tick and its amount, without any code for it. This works because the ids of a product are
+  "Add packs" brings the row back with its tick and its amount, without any code for it. Correcting or removing those same
+  packs counts too, because then fewer were bought. What was in the house before says nothing about that. This works because the ids of a product are
   [in the order of its changes](stock.md#locks).
 - **Fewer packs than were needed** leave the rest on the list, without the tick. Added by hand without an amount, the first
   packs are enough.
 - **An old tick never hides something.** When a product drops below its minimum its tick goes, in `record`, `undo` and
-  `update_product`. A tick from before the change that is undone stays, because it was about the stock that is back.
+  `update_product`. An undo that
+  takes packs away does that too, also when the product was below its minimum already. A tick from before the change that
+  is undone stays, because it was about the stock that is back.
   Anything new that changes the stock without `record`, or the minimum without that route, has to call `drop_tick` too.
 - **A thing stays until somebody clears it.** The request has the ids that the question named, and only takes what still
   has its tick.
@@ -49,6 +52,8 @@ Only what the code does not show at a glance. The rules are in `app/core/shoppin
   answer. A list from before that, or one that is late, never takes it back. `nextMoment` says which came first.
 - **Requests about one row go one at a time, and only the last wish counts.** `latestWins` does that, or a tick could arrive
   after the untick that came later.
+- **A request that gets no answer fails after 20 seconds.** Without that, one that got lost would hold up every later tap on that
+  row.
 - **After four seconds the row says "Not saved yet". When it failed, the tick goes away and the row says so.**
 - **A row only moves to the basket when the list loads again**, which waits for a
   [quiet moment](expiring.md#while-it-is-open). With a keyboard, the focus then goes on with the next row.

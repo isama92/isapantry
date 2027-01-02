@@ -322,6 +322,51 @@ async def test_undoing_a_change_drops_only_a_tick_from_after_it(
     assert await rows(client, url) == [("Milk", 1, True)]
 
 
+@pytest.mark.parametrize("minimum", ["4", None])
+async def test_undoing_packs_drops_a_tick_for_the_rest(
+    client: AsyncClient, root: str, url: str, minimum: str | None
+) -> None:
+    """It was below its minimum before and after, and more has to be bought than was ticked."""
+    milk = await product(client, root, "Milk", minimum)
+    if minimum is None:
+        await post(client, url, product_id=milk, quantity=4)
+    await add_packs(client, root, milk, "2")
+    await patch(client, url, milk, is_ticked=True)
+    assert await rows(client, url) == [("Milk", 2, True)]
+
+    await undo_last(client, root, milk)
+
+    assert await rows(client, url) == [("Milk", 4, False)]
+
+
+async def test_correcting_or_removing_what_was_just_added(
+    client: AsyncClient, root: str, url: str
+) -> None:
+    """Six were asked for and filled in, and only four were bought."""
+    cola = await product(client, root, "Cola", None, "3")
+    await post(client, url, product_id=cola, quantity=6)
+    await patch(client, url, cola, is_ticked=True)
+    old = (await client.get(f"{root}/batches?product_id={cola}")).json()["batches"][0]["id"]
+    resp = await client.post(f"{root}/batches", json={"product_id": cola, "quantity": "6"})
+    new = resp.json()["id"]
+    assert await rows(client, url) == []
+
+    async def recount(batch: int, was: str, quantity: str) -> None:
+        body = {"quantity": quantity, "quantity_was": was}
+        resp = await client.patch(f"{root}/batches/{batch}", json=body)
+        assert resp.status_code == 200, resp.text
+
+    # What was there already says nothing about what was bought.
+    await recount(old, "3", "1")
+    assert await rows(client, url) == []
+    await recount(new, "6", "4")
+    assert await rows(client, url) == [("Cola", 2, False)]
+    await undo_last(client, root, cola)
+    assert await rows(client, url) == []
+    assert (await client.delete(f"{root}/batches/{new}")).status_code == 204
+    assert await rows(client, url) == [("Cola", 6, False)]
+
+
 async def test_by_hand_while_there_is_enough(client: AsyncClient, root: str, url: str) -> None:
     milk = await product(client, root, "Milk", None, "8")
 

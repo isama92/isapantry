@@ -5,7 +5,7 @@ import JustAdded from '@/components/shopping/JustAdded'
 import Suggestions, { type ToAdd } from '@/components/shopping/Suggestions'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { ApiError, api } from '@/lib/api'
+import { ApiError, api, giveUpLater } from '@/lib/api'
 import { endpoints } from '@/lib/endpoints'
 import { nextMoment } from '@/lib/moment'
 import type { ShoppingItem } from '@/lib/types'
@@ -54,6 +54,7 @@ export default function AddToList({
       const item = await api.post<ShoppingItem>(
         endpoints.shoppingList.root(householdId),
         product_id ? { product_id } : { name },
+        giveUpLater(),
       )
       // Only about the newest, also when an older answer comes later.
       setLast((now) => (now?.nth === nth ? { nth, name, item, at: nextMoment() } : now))

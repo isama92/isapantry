@@ -197,8 +197,9 @@ async def undo(
         for name in FIELDS:
             setattr(batch, name, getattr(state, name))
     await session.flush()
-    if _drops_below(stock, _states(await _load(session, stock.product))):
-        # A tick from before the change was about what is there again now, so that one stays.
+    if _total(_states(await _load(session, stock.product))) < _total(stock.before):
+        # Also when it was below its minimum already, because there is more to buy now. A tick from
+        # before the change was about what is there again now, so that one stays.
         await drop_tick(session, stock.product, since=change.id)
     change.undone_at = datetime.now(UTC)
     change.undone_by_id = user_id

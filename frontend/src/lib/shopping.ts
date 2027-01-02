@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next'
 import { showTotal } from '@/lib/amount'
-import { api } from '@/lib/api'
+import { api, giveUpLater } from '@/lib/api'
 import { endpoints } from '@/lib/endpoints'
 import type { ShoppingItem } from '@/lib/types'
 
@@ -36,8 +36,8 @@ export const saveToBuy = (
   quantity: number | null | 'off',
 ): Promise<unknown> =>
   quantity === 'off' || (item.needed !== null && quantity === item.needed)
-    ? api.delete(pathOf(householdId, item))
-    : api.patch(pathOf(householdId, item), { quantity })
+    ? api.delete(pathOf(householdId, item), giveUpLater())
+    : api.patch(pathOf(householdId, item), { quantity }, giveUpLater())
 
 /** To compare names as the backend does, without case and accents. */
 export const fold = (text: string) =>

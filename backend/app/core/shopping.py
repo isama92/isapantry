@@ -33,9 +33,8 @@ def is_short(product: Product, quantity: Decimal) -> bool:
 
 
 async def drop_tick(session: AsyncSession, product: Product, since: int = 0) -> None:
-    """For a product that drops below its minimum. A tick from before that would hide that there is
-    something to buy. With `since` only one that was made after that change. Lock the product
-    first."""
+    """For a product that there is more to buy of. A tick from before that would hide it. With
+    `since` only one that was made after that change. Lock the product first."""
     ticked = (
         ShoppingItem.household_id == product.household_id,
         ShoppingItem.product_id == product.id,
@@ -57,14 +56,24 @@ async def take_off(session: AsyncSession, product: Product) -> None:
 
 def _added_since(household_id: int) -> Subquery:
     """How many packs were added after somebody asked for a product, and after somebody ticked it.
-    What was undone does not count. Worked out once for each, and not in every place that needs it,
+    What was undone does not count. Correcting or removing those packs does, because then it was
+    not what somebody bought. Worked out once for each, and not in every place that needs it,
     because Postgres would then plan it again and again."""
-    quantity = case((BatchState.is_after, BatchState.quantity), else_=-BatchState.quantity)
-    return (
+    added_in = (
+        func.min(StockChange.id)
+        .filter(StockChange.kind == ChangeKind.added)
+        .over(partition_by=(ShoppingItem.id, BatchState.batch_id))
+    )
+    packs = (
         select(
             ShoppingItem.id,
-            func.sum(quantity).filter(StockChange.id > ShoppingItem.asked_after).label("asked"),
-            func.sum(quantity).filter(StockChange.id > ShoppingItem.ticked_after).label("ticked"),
+            ShoppingItem.asked_after,
+            ShoppingItem.ticked_after,
+            case((BatchState.is_after, BatchState.quantity), else_=-BatchState.quantity).label(
+                "quantity"
+            ),
+            # Null for a batch that was there before, which says nothing about what was bought.
+            added_in.label("added_in"),
         )
         .join(
             StockChange,
@@ -73,13 +82,22 @@ def _added_since(household_id: int) -> Subquery:
                 StockChange.product_id == ShoppingItem.product_id,
                 # Postgres ignores a null here.
                 StockChange.id > func.least(ShoppingItem.asked_after, ShoppingItem.ticked_after),
-                StockChange.kind == ChangeKind.added,
+                StockChange.kind.in_((ChangeKind.added, ChangeKind.corrected, ChangeKind.removed)),
                 StockChange.undone_at.is_(None),
             ),
         )
         .join(BatchState, BatchState.change_id == StockChange.id)
         .where(ShoppingItem.household_id == household_id)
-        .group_by(ShoppingItem.id)
+        .subquery()
+    )
+    total = func.sum(packs.c.quantity)
+    return (
+        select(
+            packs.c.id,
+            total.filter(packs.c.added_in > packs.c.asked_after).label("asked"),
+            total.filter(packs.c.added_in > packs.c.ticked_after).label("ticked"),
+        )
+        .group_by(packs.c.id)
         .subquery()
     )
 
