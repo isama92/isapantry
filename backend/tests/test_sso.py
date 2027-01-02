@@ -514,6 +514,37 @@ async def test_two_first_logins_at_the_same_moment(
     assert sum("event=sso_linked" in line for line in lines(caplog)) == 1
 
 
+async def test_one_identity_is_never_linked_to_two_accounts(
+    client: AsyncClient,
+    separate_sessions: async_sessionmaker[AsyncSession],
+    answer: Answer,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The address changed at the provider, and another login links the old one at this moment."""
+    async with separate_sessions() as session:
+        for email in ("member@example.com", "old@example.com"):
+            session.add(User(email=email, first_name="T", last_name="M", password_hash="x"))
+        await session.commit()
+    state = await start(client)
+
+    async with separate_sessions() as other:
+        old = await other.scalar(select(User).where(User.email == "old@example.com"))
+        assert old is not None
+        old.oidc_issuer, old.oidc_subject = ISSUER, "subject-1"
+        await other.flush()
+        request = asyncio.create_task(come_back(client, state))
+        done, _ = await asyncio.wait({request}, timeout=0.5)
+        assert not done, "the callback did not wait for the other login"
+        await other.commit()
+
+    check_refused(await request, "provider")
+    assert "subject-1" not in caplog.text
+    async with separate_sessions() as session:
+        assert await count(session, AuthToken) == 0
+        linked = await session.scalars(select(User.email).where(User.oidc_subject.is_not(None)))
+        assert linked.all() == ["old@example.com"]
+
+
 # --- The whole way ---
 
 

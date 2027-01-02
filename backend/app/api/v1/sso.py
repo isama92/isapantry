@@ -16,6 +16,7 @@ from typing import Annotated
 from fastapi import APIRouter, Cookie, HTTPException, status
 from fastapi.responses import RedirectResponse
 from sqlalchemy import delete, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import ClientIp, RedisDep, SessionDep
@@ -181,6 +182,13 @@ async def callback(
     is_new = linked == (None, None)
     if is_new:
         user.oidc_issuer, user.oidc_subject = identity.issuer, identity.subject
+        try:
+            await session.flush()
+        except IntegrityError:
+            # Another login has just linked the same identity to another account, because the
+            # address changed at the provider in between. The next attempt finds that link.
+            await session.rollback()
+            return _refuse("provider", "identity linked elsewhere at the same moment", ip=ip)
     elif linked != (identity.issuer, identity.subject):
         # An address can get another owner at the provider, so it never replaces a link.
         return _refuse("already_linked", "linked to another identity", ip=ip, user_id=user.id)

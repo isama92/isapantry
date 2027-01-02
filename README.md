@@ -111,7 +111,7 @@ them here.
 
 To undo a link, for example because the wrong person was linked or because you moved to another
 provider, run the command below. It says whether there was a link, and signs the user out
-everywhere. The next single sign-on then links again.
+everywhere. The next single sign-on then links again. A new password does not undo a link.
 
 ```bash
 docker compose exec backend python -m app.cli unlink-sso --email member@example.com

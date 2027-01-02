@@ -8,7 +8,7 @@ from urllib.parse import parse_qs, quote_plus
 import httpx
 import pytest
 from joserfc import jws
-from joserfc.jwk import ECKey, OctKey
+from joserfc.jwk import ECKey, OctKey, OKPKey
 
 from app.core import oidc
 from app.core.config import settings
@@ -165,6 +165,45 @@ async def test_an_elliptic_curve_key_works(provider: Provider) -> None:
     provider.published = {"keys": [key.as_dict(private=False)]}
 
     assert (await run(provider)).subject == "subject-1"
+
+
+@pytest.mark.filterwarnings("ignore:EdDSA is deprecated")
+@pytest.mark.parametrize("algorithm", ["EdDSA", "Ed25519"])
+async def test_an_edwards_curve_key_works_under_both_names(
+    provider: Provider, algorithm: str
+) -> None:
+    key = OKPKey.generate_key("Ed25519", parameters={"kid": "first"})
+    provider.signing_key, provider.header["alg"] = key, algorithm
+    provider.published = {"keys": [key.as_dict(private=False)]}
+
+    assert (await run(provider)).subject == "subject-1"
+
+
+UNUSABLE_KEYS = [
+    {"kty": "EC", "crv": "BP-256", "x": "AA", "y": "AA", "kid": "odd"},
+    {"kty": "RSA", "kid": "odd"},
+    {"kty": "unknown", "kid": "odd"},
+    {"kid": "odd"},
+    "text",
+    5,
+    None,
+]
+
+
+@pytest.mark.parametrize("odd", UNUSABLE_KEYS, ids=str)
+async def test_a_key_that_cannot_be_used_does_not_stop_the_others(
+    provider: Provider, odd: object
+) -> None:
+    provider.published = {"keys": [odd, KEY.as_dict(private=False)]}
+
+    assert (await run(provider)).subject == "subject-1"
+
+
+async def test_without_any_usable_key_the_token_is_refused(provider: Provider) -> None:
+    provider.published = {"keys": UNUSABLE_KEYS}
+
+    with pytest.raises(OidcError, match="signing keys: none that can be used"):
+        await run(provider)
 
 
 @pytest.mark.filterwarnings("ignore:JWS algorithm .none. is deprecated")

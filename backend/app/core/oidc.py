@@ -18,7 +18,7 @@ from urllib.parse import quote_plus, urlencode
 import httpx
 from joserfc import jwt
 from joserfc.errors import ClaimError, JoseError
-from joserfc.jwk import KeySet
+from joserfc.jwk import JWKRegistry, KeySet
 from pydantic import TypeAdapter, ValidationError
 
 from app.core.config import settings
@@ -41,7 +41,8 @@ ALGORITHMS = [
     *("RS256", "RS384", "RS512"),
     *("PS256", "PS384", "PS512"),
     *("ES256", "ES384", "ES512"),
-    "EdDSA",
+    # The same signature twice. RFC 9864 replaces the first name by the second.
+    *("EdDSA", "Ed25519"),
 ]
 
 # The error codes of RFC 6749. Any other text from the provider stays out of the log.
@@ -195,15 +196,27 @@ async def _exchange(
     return await _fetch(client, "token exchange", "POST", endpoint, data=form, auth=auth)
 
 
+def _usable_keys(published: dict[str, Any]) -> KeySet:
+    """Without the keys that we cannot read, such as one with an unknown curve. The provider may
+    have them for another application. A token signed with one of them is still refused."""
+    entries = published.get("keys")
+    keys = []
+    for entry in entries if isinstance(entries, list) else []:
+        try:
+            keys.append(JWKRegistry.import_key(entry))
+        except (JoseError, AttributeError, KeyError, TypeError, ValueError) as exc:
+            logger.info("single sign-on skips a key of the provider: %s", type(exc).__name__)
+    if not keys:
+        raise OidcError("signing keys: none that can be used")
+    return KeySet(keys)
+
+
 async def _verify_id_token(
     client: httpx.AsyncClient, metadata: dict[str, Any], id_token: str, nonce: str
 ) -> dict[str, Any]:
     """The claims of the token, once its signature and everything it must say are checked."""
     published = await _fetch(client, "signing keys", "GET", _endpoint(metadata, "jwks_uri"))
-    try:
-        keys = KeySet.import_key_set(published)  # type: ignore[arg-type]
-    except (JoseError, KeyError, TypeError, ValueError) as exc:
-        raise OidcError(f"signing keys: {type(exc).__name__}") from exc
+    keys = _usable_keys(published)
 
     client_id = settings.oidc_client_id or ""
     registry = jwt.JWTClaimsRegistry(
