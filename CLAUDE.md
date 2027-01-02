@@ -150,6 +150,9 @@ npm run lint
 npm run format
 npm run build        # also type checks, tests included
 
+# the production images, run like a server does (how to build them: docs/architecture/deployment.md)
+docker/smoke-test.sh <tag>
+
 # what the pre-commit hook runs, on every file (needs `npm ci` in frontend/)
 pre-commit run --all-files
 
@@ -184,8 +187,10 @@ docker compose exec frontend npm ci && docker compose restart frontend   # packa
 | Setting up a single sign-on provider | [README.md](README.md#single-sign-on) |
 | Who sees a household, its owner, invitations, timezone | [docs/architecture/households.md](docs/architecture/households.md) |
 | API calls, translations, changed components, test helpers | [docs/architecture/frontend.md](docs/architecture/frontend.md) |
-| Tabs, themes and contrast, installing, what 1.5 must serve | [docs/architecture/frontend.md](docs/architecture/frontend.md#the-shell) |
-| Dates in a timezone, deployment | isachore, `docs/architecture/` |
+| Tabs, themes and contrast, installing | [docs/architecture/frontend.md](docs/architecture/frontend.md#the-shell) |
+| Images, publishing, the web server, the address of the client | [docs/architecture/deployment.md](docs/architecture/deployment.md) |
+| Running it on a server | [README.md](README.md#production), `deploy/` |
+| Dates in a timezone | isachore, `docs/architecture/` |
 | Setup for a fresh clone | [README.md](README.md#development-setup) |
 | API routes, settings, database session | `backend/app/`: `api/v1/`, `core/config.py`, `db/session.py` |
 | Who may call a route | `backend/app/api/deps.py`: `CurrentUser`, `AdminUser`, `MyHousehold`, `OwnedHousehold` |
@@ -238,14 +243,26 @@ docker compose exec frontend npm ci && docker compose restart frontend   # packa
 
 - **Do not rename a CI job, and do not add `paths-ignore` or a job-level `if`.** The job names become
   required checks in 1.7. A required check that never reports blocks the PR, and a skipped job counts
-  as passed.
+  as passed. Only `Publish` has an `if`, and it must never be a required check.
 - **CI reads its versions from the repository**: uv and Node from `docker/*.Dockerfile`, Python from
-  `backend/.python-version` and Postgres from `compose.yml`. Never write one in the workflow.
+  `backend/.python-version` and Postgres from `compose.yml`. Never write one in the workflow, and
+  keep one `FROM python:` or `FROM node:` line per Dockerfile.
 - **Some versions are written down twice, and CI fails when they differ**: Python in the Dockerfile
-  and `backend/.python-version`, ruff in `backend/uv.lock` and `.pre-commit-config.yaml`, and the
-  Node major in the Dockerfile and `@types/node`. Dependabot leaves ruff alone for this reason.
+  and `backend/.python-version`, ruff in `backend/uv.lock` and `.pre-commit-config.yaml`, the Node
+  major in the Dockerfile and `@types/node`, and Postgres and Redis in the two Compose files.
+  Dependabot leaves ruff alone for this reason.
 - **Coverage counts files that no test imports.** The settings and the few exclusions, each with its
   reason, are in `backend/pyproject.toml` and `frontend/vite.config.ts`.
+
+**Production**
+
+- **Never use `add_header` in a `location` of `frontend/nginx.conf`.** It drops every security header
+  there.
+- **No page may have a dot in its address.** The web server takes it for a file and answers 404.
+- **Believe `X-Forwarded-For` only from `TRUSTED_PROXY`, and only its last address.** Anything wider
+  lets people get around the login limit.
+- **A new setting also goes into `deploy/.env.example`**, and a change to `deploy/compose.yml` must
+  still start with the `.env` that a server already has.
 
 **This repository is public**
 

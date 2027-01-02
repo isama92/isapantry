@@ -64,6 +64,174 @@ cd frontend && npm ci    # once per checkout, because the hook runs ESLint and P
 
 `docker compose down` stops the stack. Adding `-v` also deletes its database.
 
+## Production
+
+A server needs Docker 25 with Compose 2.24.4, or newer, two files from this repository, and a proxy in front
+that does HTTPS. It builds nothing. The images are for amd64.
+
+### First start
+
+```bash
+mkdir isapantry && cd isapantry
+files=https://raw.githubusercontent.com/isama92/isapantry/main/deploy
+curl -fsSL -o compose.yml "$files/compose.yml"
+curl -fsSL -o .env "$files/.env.example"
+chmod 600 .env
+```
+
+Fill in `POSTGRES_PASSWORD` in `.env`, with the output of `openssl rand -hex 32`, and read the other
+settings there. Then start it, and create the first admin. That asks for a password:
+
+```bash
+docker compose up -d --wait
+docker compose exec backend python -m app.cli init \
+  --email admin@example.com --first-name Test --last-name Admin
+```
+
+The password of the database is set on this first start. To change it later, also run
+`docker compose exec db psql -U isapantry -c '\password'`.
+
+### The proxy in front
+
+It does HTTPS, sends people from HTTP to HTTPS, and adds the address of the client to
+`X-Forwarded-For`. Most proxies do that last one by themselves. **The login limit needs it**, and only
+believes the proxy that `TRUSTED_PROXY` names. There can be exactly one proxy. With a second one in
+front of it, such as a CDN, everybody behind that shares one limit.
+
+**A proxy on the same machine, not in a container**, works with the settings as they are. It sends
+everything to `127.0.0.1:8080`. For Caddy this is all:
+
+```text
+pantry.example.com {
+    reverse_proxy 127.0.0.1:8080
+}
+```
+
+**A proxy in a container, such as Traefik**, reaches the web server over a Docker network that they
+share, and no port is published. Put this in `compose.override.yml`, next to `compose.yml`, with the
+names from your own Traefik:
+
+```yaml
+services:
+  frontend:
+    ports: !reset []
+    networks:
+      default:
+      proxy:
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: proxy
+      traefik.http.routers.isapantry.rule: Host(`pantry.example.com`)
+      traefik.http.routers.isapantry.entrypoints: websecure
+      traefik.http.routers.isapantry.tls.certresolver: letsencrypt
+      traefik.http.services.isapantry.loadbalancer.server.port: "8080"
+
+networks:
+  proxy:
+    external: true
+```
+
+The address of a container changes, so `TRUSTED_PROXY` in `.env` is the whole network:
+
+```bash
+docker network inspect proxy --format '{{(index .IPAM.Config 0).Subnet}}'
+```
+
+Every other container on that network is then trusted as well, and could get around the login limit.
+So keep only what you trust on it.
+
+**A proxy on another machine** needs two settings: `LISTEN` with the address of this machine in your
+own network, and `TRUSTED_PROXY` with the address of the proxy.
+
+### Updating, and going back
+
+Make a [backup](#backup-and-restore) first. The new version changes the database when it starts.
+
+```bash
+docker compose pull
+docker compose up -d --wait
+```
+
+Every merge to `main` makes a new version, called after the full hash of its commit, and `latest` is
+the newest one that passed every check. This shows which one is running:
+
+```bash
+docker inspect "$(docker compose ps -q backend)" \
+  --format '{{index .Config.Labels "org.opencontainers.image.revision"}}'
+```
+
+To go back, put the hash of the older version in `ISAPANTRY_VERSION` in `.env`, and run
+`docker compose up -d --wait`. When the database has changed since that version, the backend refuses to
+start, and its log says `Can't locate revision`. Then the older version needs the older data: restore
+the backup from before the update. What people entered since then is lost.
+
+A new version can also need a newer `compose.yml`. Download it again when an update does not start.
+
+### Backup and restore
+
+The database is the only thing to keep, together with `.env`.
+
+```bash
+docker compose exec -T db pg_dump -U isapantry -Fc isapantry > isapantry.dump
+```
+
+Restoring replaces everything that is there now. On a new server, do the first start up to `.env`,
+and then this:
+
+```bash
+docker compose stop frontend backend
+docker compose up -d --wait db
+docker compose exec -T db dropdb -U isapantry --force isapantry
+docker compose exec -T db createdb -U isapantry isapantry
+docker compose exec -T db pg_restore -U isapantry -d isapantry --exit-on-error < isapantry.dump
+docker compose up -d --wait
+```
+
+Accounts come back as they were too. So look again at who was disabled since the backup.
+
+**`docker compose down -v` deletes the database.** Without `-v` it stays.
+
+### A Postgres of your own
+
+It has to be Postgres 18. Make a user and an empty database there:
+
+```sql
+CREATE ROLE isapantry LOGIN PASSWORD 'PASSWORD';
+CREATE DATABASE isapantry OWNER isapantry;
+```
+
+In `.env`, remove `COMPOSE_PROFILES` and `POSTGRES_PASSWORD`, and fill in `DATABASE_URL`. Backups are then up to you.
+
+When that Postgres is a container, make a network with `docker network create isapantry-db`, for
+only these two. Add Postgres to it, and the backend in `compose.override.yml`:
+
+```yaml
+services:
+  backend:
+    networks:
+      default:
+      isapantry-db:
+
+networks:
+  isapantry-db:
+    external: true
+```
+
+**Do not use a network that other applications are on as well.** The backend believes whoever reaches
+it about the address of the client, so they could get around the login limit.
+
+### Reading the log
+
+```bash
+docker compose logs -f backend    # logins, errors and migrations
+docker compose logs -f frontend   # every request, with the address of the client
+```
+
+Lines with `audit event=` say who logged in, who failed to, and what an admin changed. When the
+backend does not start, its log says what is wrong, with `refusing to start` when it is a setting.
+When all logins seem to come from one address, `TRUSTED_PROXY` is not right. The frontend writes down
+which address it trusts when it starts.
+
 ## On your phone
 
 Open the application in the browser of the phone and choose "Add to Home screen" or "Install app" in
@@ -86,7 +254,8 @@ Register a confidential client with the provider, for the authorisation code flo
 | Scopes | `openid` and `email` |
 | Signing key | A key pair, such as RS256. A token signed with the client secret (HS256) is refused |
 
-Then fill in these settings in `.env` and run `docker compose up -d`. A `restart` does not read them
+Then fill in these settings in `.env`, in production and in development alike, and run
+`docker compose up -d`. A `restart` does not read them
 again.
 
 | Setting | Value |
@@ -214,9 +383,8 @@ Items that can run in parallel may still both add a database migration, and
   - Depends on: 1.3a, 1.3b, 1.3c.
   - Done when: every existing page works at phone width without sideways scrolling, and the app can
     be installed on a phone.
-- [ ] **1.5 Images and production files.** Published images on GHCR and the production Compose
-  files. What the web server must do for the installed app is in
-  [docs/architecture/frontend.md](docs/architecture/frontend.md#for-the-production-server-15).
+- [x] **1.5 Images and production files.** Published images on GHCR and the production Compose
+  files.
   - Depends on: 1.2.
   - Done when: a merge to `main` publishes images, and a server can run them without a clone of
     this repository.

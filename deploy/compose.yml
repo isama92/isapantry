@@ -1,0 +1,112 @@
+# Production. A server needs only this file and a .env next to it, made from .env.example.
+# README.md explains how to run it. It pulls the images and never builds them.
+#
+# It speaks plain HTTP on purpose, for a proxy in front that does HTTPS.
+name: isapantry
+
+# No service needs root, a Linux capability, or a file system that it can write to.
+x-service: &service
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  frontend:
+    <<: *service
+    image: ghcr.io/isama92/isapantry-frontend:${ISAPANTRY_VERSION:-latest}
+    environment:
+      TRUSTED_PROXY: ${TRUSTED_PROXY:?fill it in in .env}
+    ports:
+      - "${LISTEN:-127.0.0.1:8080}:8080"
+    tmpfs: [/tmp]
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      start_interval: 1s
+
+  backend:
+    <<: *service
+    image: ghcr.io/isama92/isapantry-backend:${ISAPANTRY_VERSION:-latest}
+    env_file: .env
+    # These win from .env.
+    environment:
+      ENVIRONMENT: prod
+      COOKIES_SECURE: "true"
+      # Safe, because the web server replaces the headers, and nothing else should reach the
+      # backend. So never put it on a network with other applications.
+      TRUST_FORWARDED_FOR: "true"
+      DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://isapantry:${POSTGRES_PASSWORD:?fill it in in .env}@db:5432/isapantry}
+      REDIS_URL: redis://isapantry-redis:6379/0
+    networks:
+      default:
+        # The name that the web server looks for.
+        aliases: [isapantry-backend]
+    depends_on:
+      db:
+        condition: service_healthy
+        # Without the profile "db" there is an external Postgres.
+        required: false
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/api/v1/health", timeout=3)
+      interval: 30s
+      timeout: 5s
+      # Migrations run first.
+      start_period: 120s
+      start_interval: 2s
+
+  db:
+    <<: *service
+    profiles: [db]
+    image: postgres:18-alpine
+    user: postgres
+    environment:
+      POSTGRES_USER: isapantry
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+      POSTGRES_DB: isapantry
+    volumes:
+      - pgdata:/var/lib/postgresql
+    tmpfs: [/tmp, /var/run/postgresql]
+    # Time to write everything down. The default of 10 seconds ends in a crash recovery.
+    stop_grace_period: 1m
+    healthcheck:
+      # Over TCP, because on first start the image runs a temporary server that only listens on
+      # the Unix socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "isapantry"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 1s
+
+  # Counts the login attempts, and keeps nothing else. So it has no volume.
+  redis:
+    <<: *service
+    image: redis:8-alpine
+    user: redis
+    command: ["redis-server", "--save", ""]
+    tmpfs: [/data]
+    networks:
+      default:
+        # Of its own, for the same reason as the backend. With the Redis of another application the
+        # login limit could be gone without an error.
+        aliases: [isapantry-redis]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      start_interval: 1s
+
+volumes:
+  pgdata:

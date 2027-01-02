@@ -82,18 +82,5 @@
   Latte, because white is not clear enough on that one. The manifest has it too, as `background_color`.
 - `src/install.test.ts` checks the manifest, the sizes of the icons and the head of `index.html`.
 
-### For the production server (1.5)
-
-- **`/manifest.webmanifest` needs the type `application/manifest+json`.** In nginx, use `default_type`
-  in a `location` of its own. A `types` block there would replace the whole list. With the wrong
-  type and `nosniff` a browser may refuse the manifest, and then the app cannot be installed.
-- **Everything outside `/assets/` keeps its name when it changes**, so `index.html`, `theme-init.js`,
-  the manifest and the icons must be checked again each time. Use `expires -1` and not `add_header
-Cache-Control`, because an `add_header` in a `location` drops the security headers that it would
-  inherit. Files in `/assets/` have a hash in their name and can be cached for good.
-- **The Content-Security-Policy can be `default-src 'self'`** with `style-src 'self' 'unsafe-inline'`
-  for the toasts. The build was tried with exactly that.
-- **Leave `Cache-Control` on `/api/` alone.** The backend sends `no-store`, so that no household data
-  stays in the cache of a browser.
-- **No rule for `/sw.js`**, which isachore has and this application does not.
 - **Installing needs HTTPS.**
+- How the files are served is in [deployment.md](deployment.md#the-web-server).

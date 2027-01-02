@@ -1,2 +1,5 @@
+# Vite would read a .env, and could put what is in it in the page.
+**/.env*
 node_modules
 dist
+coverage

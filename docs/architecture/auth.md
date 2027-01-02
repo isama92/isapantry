@@ -34,7 +34,8 @@ are listed at the end.
 - Without Redis the login still works and is not limited.
 - **Behind a proxy, set `TRUST_FORWARDED_FOR=true`.** Without it every request seems to come from
   the proxy, and everybody shares one limit of 20 failures. Only set it when the proxy replaces
-  `X-Real-IP` itself and the backend cannot be reached around it.
+  `X-Real-IP` itself and the backend cannot be reached around it. `deploy/compose.yml` does both, and
+  [deployment.md](deployment.md#the-address-of-the-client) tells how the address gets there.
 
 ## Single sign-on
 
@@ -81,8 +82,8 @@ The [README](../../README.md#single-sign-on) tells an operator how to set it up.
 - **The log never has a code, a state, a token, a subject or an address.** An `OidcError` contains
   only our own words and the known error codes. A filter takes the query of the callback out of the
   access log of Uvicorn.
-- A proxy in front has an access log of its own, with the code and the state in it. They are
-  worthless there: the code works once, and only with the client secret and the verifier, which
+- The log of our web server leaves out everything after the `?`. A proxy in front of it has a log of
+  its own, with the code and the state in it. They are worthless there: the code works once, and only with the client secret and the verifier, which
   never leave the server. The state also works once.
 
 **Trying it out**
