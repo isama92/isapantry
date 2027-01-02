@@ -178,6 +178,18 @@ test.each(['Cancel', 'Escape'])('%s changes nothing', async (how) => {
   expect(api.calls.every(({ method }) => method === 'GET')).toBe(true)
 })
 
+test('saving a name that was not edited sends nothing', async () => {
+  const api = stubApi(pantry('Fridge'))
+  const user = renderApp(PAGE)
+
+  await user.click(await button('Change Fridge'))
+  await user.keyboard('{Enter}')
+
+  expect(await button('Change Fridge')).toHaveFocus()
+  expect(api.sent('PATCH', `${ROOT}/1`)).toEqual([])
+  expect(screen.queryByText('Location renamed')).not.toBeInTheDocument()
+})
+
 test('opens one location at a time', async () => {
   stubApi(pantry('Fridge', 'Attic'))
   const user = renderApp(PAGE)
@@ -206,6 +218,11 @@ test('stays open while it is saved, so that a refusal is seen', async () => {
   await user.click(await button('Cancel'))
   await user.click(await button('Change Attic'))
   expect(screen.getByLabelText('Name')).toHaveValue('Fridge!')
+  // The question opens, but cannot be confirmed yet.
+  await user.click(await button('Remove'))
+  const question = within(await screen.findByRole('alertdialog'))
+  expect(question.getByRole('button', { name: 'Remove' })).toBeDisabled()
+  await user.click(question.getByRole('button', { name: 'Cancel' }))
   await act(async () => answer())
 
   expect(await screen.findByRole('alert')).toHaveTextContent('already a location with this name')

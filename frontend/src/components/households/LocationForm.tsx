@@ -32,11 +32,11 @@ export default function LocationForm({
   onCancel,
 }: Props) {
   const { t } = useTranslation()
-  const [name, setName] = useState(location.name)
+  const [opened] = useState(location.name)
+  const [name, setName] = useState(opened)
   const [error, setError] = useState<{ about: 'name' | 'remove'; text: string } | null>(null)
 
   async function run(about: 'name' | 'remove', request: () => Promise<unknown>, done: () => void) {
-    if (busy) return
     onBusy(true)
     setError(null)
     try {
@@ -55,6 +55,11 @@ export default function LocationForm({
 
   function onSubmit(event: SubmitEvent) {
     event.preventDefault()
+    // Somebody else may have renamed it since, and sending the old name would undo that.
+    if (name === opened) {
+      onCancel()
+      return
+    }
     void run('name', () => api.patch(path, { name }), onRenamed)
   }
 
@@ -98,6 +103,7 @@ export default function LocationForm({
         label={t('locations.remove')}
         title={t('locations.removeTitle', { name: location.name })}
         text={t('locations.removeText')}
+        blocked={busy}
         onConfirm={() => void run('remove', () => api.delete(path), onRemoved)}
       />
     </form>
